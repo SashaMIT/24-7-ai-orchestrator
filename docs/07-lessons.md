@@ -218,6 +218,10 @@ What we do now: one watcher per pull request, always. When re-arming a watcher, 
 
 ---
 
+**A leaked test process held a remote run open for ten hours.**
+What happened: a test on the Linux machine started a deliberately endless helper process to check a refusal, and the helper outlived its test. It kept the run's output pipe open, so the run never finished and every job queued behind it waited. The heartbeat saw a job "running" and raised nothing.
+What we do now: every remote run has a per-command time cap and kills its whole process group when it ends, and the heartbeat flags any remote run whose log has not grown for an hour, then checks the machine for long-running leftovers before anything else.
+
 ## 7. Disks
 
 A full disk breaks builds in confusing ways and makes empty test runs look like passes. These lessons are about keeping space without deleting the wrong thing.
