@@ -19,11 +19,11 @@ A local model server will do work for anyone who can reach it, and a lab network
 
 A model server that listens on every network interface, with no key, is reachable from anything that can reach the machine. Three layers close that: where it listens, who may ask, and what the firewall lets through.
 
-**Bind to a private address, never the public internet.** Start each server on the machine's LAN address or its Tailscale address (the `BIND_ADDRESS` placeholder in [03 · Setup](03-setup.md)), not on every interface, and never forward a model server's port on your router.
+**Bind to a private address, never the public internet.** Start each server on the machine's LAN address or its [Tailscale](https://tailscale.com) address (the `BIND_ADDRESS` placeholder in [03 · Setup](03-setup.md)), not on every interface, and never forward a model server's port on your router.
 
 **Put an API key on every endpoint.** Most OpenAI-compatible servers accept a key that clients must send (check your engine's docs for the option). Keep the key in an environment variable or a file only the orchestrator's user can read, never in a brief, spec or committed file; [scripts/run-review.sh](../scripts/run-review.sh) reads it as `<NAME>_KEY`. If your engine has no key option, put a small reverse proxy in front of it that checks one.
 
-**Firewall them.** On each model server, allow the model port only from the orchestrator host (and Tailscale, if you use it), using the system firewall on Linux or the built-in firewall or a packet filter rule on macOS. Then test from a different device that the port is refused.
+**Firewall them.** On each model server, allow the model port only from the orchestrator host (and [Tailscale](https://tailscale.com), if you use it), using the system firewall on Linux or the built-in firewall or a packet filter rule on macOS. Then test from a different device that the port is refused.
 
 Updates can undo all three, because an app or OS update can reset network settings or permissions. After every update, send a one-word prompt from the orchestrator and try the port from another device.
 
@@ -34,7 +34,7 @@ ssh is how the orchestrator reaches every machine, so whoever holds its access h
 - **Keys only.** Turn off password logins on every lab machine (`PasswordAuthentication no` in the ssh server config), after you have confirmed your key works.
 - **One key per purpose.** The orchestrator host has its own key; do not copy your personal key onto lab machines.
 - **Short names in `~/.ssh/config`,** so scripts never hold addresses or user names.
-- **No ssh exposed to the internet.** Use Tailscale or a similar private network for access from outside.
+- **No ssh exposed to the internet.** Use [Tailscale](https://tailscale.com) or a similar private network for access from outside.
 
 ## Secrets and briefs
 

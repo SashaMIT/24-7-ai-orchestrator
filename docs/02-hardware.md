@@ -10,7 +10,7 @@ Each machine in the lab exists because something kept going wrong without it: mi
 |---|---|---|---|
 | **Mac mini (orchestrator host)** | 1 | Never sleeps, restarts after a power cut | Runs [Claude Code](https://github.com/anthropics/claude-code), the scripts, the alert log and the alarms, 24/7 |
 | **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | 512 GB holds 300B+ mixture-of-experts weights alongside builds and tests: serve [GLM-5.3-Flash](https://huggingface.co/zai-org) with [TensorFold](https://github.com/ashhart/TensorFold) as a local model for building, reviewing or any other slot, run builds, and run every full test-suite run ("receipt") at the exact commit |
-| **NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) served by TensorFold, split across all four: a local model for building, reviewing, designs or any other slot |
+| **NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) served by [TensorFold](https://github.com/ashhart/TensorFold), split across all four: a local model for building, reviewing, designs or any other slot |
 | **x86 Linux box** | 1 | A gaming laptop running Linux under WSL | Linux test runs on the same chip family as GitHub's CI runners |
 | **MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks, carrying the RDMA ring between them |
 | **NAS** | 1 | | Backups and archives of old work folders |
@@ -64,8 +64,8 @@ Reviews read code; they do not run it. In the owner's lab two reviewers passed a
 
 Local models have no per-token bill and nobody can rate-limit them, so they can fill any slot that runs on every change: building, reviewing or designs. Which slot each one fills is your choice, and it can change.
 
-- **The Sparks serve DeepSeek V4 Flash with TensorFold** (a no-spin build), with the model split across all four over an RDMA ring on the fast switch. DeepSeek can build or review, and writes designs. Its queue is a single lane, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)). The Sparks ran [vLLM](https://github.com/vllm-project/vllm) before the lab moved to TensorFold.
-- **The Mac Studios serve GLM-5.3-Flash with TensorFold,** for building or reviewing, alongside their builds and test runs. GLM-5.3-Flash is a 320B mixture-of-experts model with 18B active parameters, and 512 GB of unified memory per Studio holds models that would need several GPUs elsewhere. The owner's published speed results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB).
+- **The Sparks serve DeepSeek V4 Flash with [TensorFold](https://github.com/ashhart/TensorFold)** (a no-spin build), with the model split across all four over an RDMA ring on the fast switch. DeepSeek can build or review, and writes designs. Its queue is a single lane, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)). The Sparks ran [vLLM](https://github.com/vllm-project/vllm) before the lab moved to [TensorFold](https://github.com/ashhart/TensorFold).
+- **The Mac Studios serve GLM-5.3-Flash with [TensorFold](https://github.com/ashhart/TensorFold),** for building or reviewing, alongside their builds and test runs. GLM-5.3-Flash is a 320B mixture-of-experts model with 18B active parameters, and 512 GB of unified memory per Studio holds models that would need several GPUs elsewhere. The owner's published speed results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB).
 
 Scripts and agent tools are simpler when every model looks the same, so expose each local model as an OpenAI-compatible endpoint (`http://GPU_HOST:PORT/v1`). Then you can change engines without changing scripts. Setup is in [03 · Setup](03-setup.md); choosing an engine is in [09 · Local AI engines](09-local-ai-engines.md).
 
@@ -79,8 +79,8 @@ Most of the full kit can be replaced by something you already own, at the cost o
 |---|---|---|
 | Mac mini as host | A Mac you already own, set to never sleep | It cannot travel with you or sleep |
 | 2 x Mac Studio for builds and receipts | Run builds and tests on the orchestrator Mac and rely on GitHub CI | Slower feedback; CI minutes may cost money; the orchestrator gets busy |
-| Mac Studios for local models | One Mac with plenty of unified memory running TensorFold, [MLX](https://github.com/ml-explore/mlx) or [llama.cpp](https://github.com/ggml-org/llama.cpp) | Smaller models, one job at a time |
-| 4 x DGX Spark | One DGX Spark, or a Linux PC with an NVIDIA GPU running TensorFold, vLLM, llama.cpp or [Ollama](https://github.com/ollama/ollama) | Smaller models or slower answers; still no per-token bill |
+| Mac Studios for local models | One Mac with plenty of unified memory running [TensorFold](https://github.com/ashhart/TensorFold), [MLX](https://github.com/ml-explore/mlx) or [llama.cpp](https://github.com/ggml-org/llama.cpp) | Smaller models, one job at a time |
+| 4 x DGX Spark | One DGX Spark, or a Linux PC with an NVIDIA GPU running [TensorFold](https://github.com/ashhart/TensorFold), [vLLM](https://github.com/vllm-project/vllm), [llama.cpp](https://github.com/ggml-org/llama.cpp) or [Ollama](https://github.com/ollama/ollama) | Smaller models or slower answers; still no per-token bill |
 | x86 Linux box | Any spare x86 PC with Linux, or GitHub CI as your Linux check | CI only runs after you push |
 | 400G switch | Your normal home network | Fine for one or two GPU boxes; a fast switch matters when one model is split across several boxes |
 | Remote KVM | None, if you are always near the machine | A power cut while away stops the lab |
@@ -96,7 +96,7 @@ A lab that stops at the first power flicker cannot be left alone. The fix is a s
 - **Auto-restart after power loss** on every machine that supports it.
 - **A smart plug on the Mac mini,** so you can power-cycle it remotely if it ever hangs.
 - **A remote KVM** for the orchestrator host, so you can unlock it after a restart.
-- **Tailscale** (or a similar private network) for access from outside your home, instead of opening ssh ports to the internet.
+- **[Tailscale](https://tailscale.com)** (or a similar private network) for access from outside your home, instead of opening ssh ports to the internet.
 - **A full restart test before you travel:** pull the plug, wait, plug it back in, and check from your phone that the session, the alarms and the guards all come back.
 
 ## Heat management

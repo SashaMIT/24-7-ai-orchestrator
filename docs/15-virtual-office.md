@@ -12,7 +12,7 @@ Status data says a lot about your lab: which machines exist, what they are worki
 1. **A read-only snapshot script** (Python, for example) runs every 15 minutes from a launch agent, a systemd timer or cron. It reads the alert log, the job queues and machine status, and writes one JSON document.
 2. **It writes atomically:** to a temporary file in the same folder, then `mv` over `~/office/state/dashboard.json`, so the page never reads a half-written file.
 3. **One static `index.html`** reads that JSON every minute and draws the office.
-4. **Serve the folder on `127.0.0.1`** (for this machine) or on the machine's Tailscale address (for your phone), never on a public address. Any static file server works, for example `python3 -m http.server 8080 --bind 127.0.0.1`.
+4. **Serve the folder on `127.0.0.1`** (for this machine) or on the machine's [Tailscale](https://tailscale.com) address (for your phone), never on a public address. Any static file server works, for example `python3 -m http.server 8080 --bind 127.0.0.1`.
 
 ## Optional: a hosted view you can share
 
@@ -83,7 +83,7 @@ A small example with fake values, to show the shape:
 
 ## Build your own
 
-You do not need to write the page by hand; Claude can build it. For the local-first version, ask: "Write a read-only snapshot script that collects my alert log, job queues and machine status into this JSON shape and writes it atomically to ~/office/state/dashboard.json, and a single static index.html that reads it every minute and draws my lab as an office." Then schedule the script and serve the folder on 127.0.0.1 or your Tailscale address.
+You do not need to write the page by hand; Claude can build it. For the local-first version, ask: "Write a read-only snapshot script that collects my alert log, job queues and machine status into this JSON shape and writes it atomically to ~/office/state/dashboard.json, and a single static index.html that reads it every minute and draws my lab as an office." Then schedule the script and serve the folder on 127.0.0.1 or your [Tailscale](https://tailscale.com) address.
 
 For the optional hosted view the order matters, because the page needs somewhere to read from before the snapshot has somewhere to write:
 

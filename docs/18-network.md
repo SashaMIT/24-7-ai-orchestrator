@@ -34,7 +34,7 @@ flowchart TB
 
 **A NAS** holds nightly backups of the office folder, memory notes and logs (see [06 · Safety](06-safety.md)).
 
-**Model servers stay off the public internet.** They answer anyone who can reach them, so they listen only on the LAN or a Tailscale address, behind a firewall and an API key.
+**Model servers stay off the public internet.** They answer anyone who can reach them, so they listen only on the LAN or a [Tailscale](https://tailscale.com) address, behind a firewall and an API key.
 
 ## Your choices
 
@@ -42,7 +42,7 @@ Network upgrades are easy to overbuy. Spend where a real delay shows up:
 
 > **Your choice: speed.** Start on plain 1 Gb. Add 10 Gb when copies hurt: when sending code to build and test machines or nightly backups take long enough to hold up the pipeline. A 400G-class switch only matters if you split one model across several GPU boxes.
 
-> **Your choice: remote access.** Tailscale through the always-on Mac is the owner's setup. Any private network that avoids opening ports works; what matters is that nothing in the lab is reachable from the public internet.
+> **Your choice: remote access.** [Tailscale](https://tailscale.com) through the always-on Mac is the owner's setup. Any private network that avoids opening ports works; what matters is that nothing in the lab is reachable from the public internet.
 
 > **Your choice: Wi-Fi or cable.** Cable every lab machine you can. Wi-Fi drops and slows at the worst moments, and a machine that disappears for a minute can fail a test run.
 
@@ -53,6 +53,6 @@ A network change can quietly break what worked yesterday. After you add a switch
 1. From the orchestrator host, run `ssh -o BatchMode=yes -o ConnectTimeout=8 HOST true` for every lab machine.
 2. Send a one-word prompt to every model endpoint.
 3. Check that reserved addresses still match (the router's device list).
-4. From outside the house, reach the orchestrator host through Tailscale.
+4. From outside the house, reach the orchestrator host through [Tailscale](https://tailscale.com).
 
 Next: [19 · GitHub CI](19-github-ci.md)
