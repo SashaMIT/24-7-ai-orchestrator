@@ -20,11 +20,11 @@ flowchart TB
 
 **The home router** from the internet provider does internet, Wi-Fi and addresses. It is enough for most of a starter lab, and it is where you reserve fixed addresses.
 
-**A high-speed switch for the GPU boxes.** When one model is split across several machines, every token needs data to cross between them, so the link between boxes sets the speed. The owner's four DGX Sparks sit on a MikroTik CRS812 with ports at 400G, 200G and 50G, and split one model across all four over RDMA on that switch. RDMA lets one machine read another's memory directly, without the usual network overhead.
+**A high-speed switch for the GPU boxes.** When one model is split across several machines, every token needs data to cross between them, so the link between boxes sets the speed. The owner's four DGX Sparks sit on a MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) with ports at 400G, 200G and 50G, and split one model across all four over RDMA on that switch. RDMA lets one machine read another's memory directly, without the usual network overhead.
 
-**The Mac Studios sit on 1 Gb today.** That is fine for commands, but slow for copying code to test machines and for backups. A 10 Gb switch (MikroTik CRS312) is planned to speed up both.
+**The Mac Studios sit on 1 Gb today.** That is fine for commands, but slow for copying code to test machines and for backups. A 10 Gb switch (MikroTik [CRS312](https://mikrotik.com/product/crs312_4c_8xg_rm)) is planned to speed up both.
 
-**Tailscale** gives private remote access without opening ports to the internet. The always-on Mac acts as the gateway into the home network, so from anywhere you can reach any lab machine through it.
+**[Tailscale](https://tailscale.com)** gives private remote access without opening ports to the internet. The always-on Mac acts as the gateway into the home network, so from anywhere you can reach any lab machine through it.
 
 **ssh keys between machines, no passwords,** so scripts never hold or wait for a password. See [11 · Security for local AI](11-security-local-ai.md).
 

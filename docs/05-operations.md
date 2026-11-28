@@ -57,7 +57,7 @@ A heartbeat that cries wolf gets ignored, and one that misses things gives false
 
 ## Alarms
 
-The heartbeat alone would leave up to 15 minutes between a job ending and the next one starting, every time. Alarms close that gap. They are small scripts that wait, then exit; Claude Code tells the session when a background command exits, so the exit wakes the orchestrator.
+The heartbeat alone would leave up to 15 minutes between a job ending and the next one starting, every time. Alarms close that gap. They are small scripts that wait, then exit; [Claude Code](https://github.com/anthropics/claude-code) tells the session when a background command exits, so the exit wakes the orchestrator.
 
 | Alarm | Exits when | Script |
 |---|---|---|

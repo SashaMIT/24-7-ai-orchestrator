@@ -38,7 +38,7 @@ A UPS covers short cuts. Long cuts and the occasional hang need three more piece
 
 - **`sudo pmset -a autorestart 1`** on every Mac, so a long cut that drains the battery ends with the machine booting by itself.
 - **A smart plug on the Mac mini,** so you can power-cycle it remotely if it ever hangs. Combined with auto-restart, switching the plug off and on is a remote reboot.
-- **A remote KVM** (the owner ordered a GL.iNet Comet, arriving in early December), so you can type the unlock password after a restart from anywhere.
+- **A remote KVM** (the owner ordered a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1), arriving in early December), so you can type the unlock password after a restart from anywhere.
 
 ## Test it before you travel
 

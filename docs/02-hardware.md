@@ -8,15 +8,15 @@ Each machine in the lab exists because something kept going wrong without it: mi
 
 | Machine | Count | Specs | Job |
 |---|---|---|---|
-| **Orchestrator host (today)** | 1 | The owner's laptop: Apple M5 Pro, 48 GB, kept awake | Runs Claude Code, the scripts, the alert log and the alarms |
+| **Orchestrator host (today)** | 1 | The owner's laptop: Apple M5 Pro, 48 GB, kept awake | Runs [Claude Code](https://github.com/anthropics/claude-code), the scripts, the alert log and the alarms |
 | **Mac mini (recommended host)** | 1 | Bought 26 Nov 2026, being set up | The orchestrator's 24/7 home before the owner travels |
-| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | Every full test-suite run ("receipt") at the exact commit, plus GLM-5.3-Flash tests served by TensorFold |
-| **NVIDIA DGX Spark** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | DeepSeek V4 Flash served by TensorFold, split across all four: second reviewer on every change, plus designs |
+| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | Every full test-suite run ("receipt") at the exact commit, plus [GLM-5.3-Flash](https://huggingface.co/zai-org) tests served by [TensorFold](https://github.com/ashhart/TensorFold) |
+| **NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) served by TensorFold, split across all four: second reviewer on every change, plus designs |
 | **x86 Linux box** | 1 | A gaming laptop running Linux under WSL | Linux test runs on the same chip family as GitHub's CI runners |
-| **MikroTik CRS812 switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks, carrying the RDMA ring between them |
+| **MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks, carrying the RDMA ring between them |
 | **NAS** | 1 | | Backups and archives of old work folders |
-| **Tailscale** | | | Private remote access to every machine |
-| **GL.iNet Comet** | 1 | Remote KVM, ordered, arriving early December | See and type on the Mac mini from anywhere, even at the unlock screen after a restart |
+| **[Tailscale](https://tailscale.com)** | | | Private remote access to every machine |
+| **[GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1)** | 1 | Remote KVM, ordered, arriving early December | See and type on the Mac mini from anywhere, even at the unlock screen after a restart |
 | **UPS** | 1 | 2000 VA / 1400 W, line-interactive, ordered, arriving early December | Router, switches, Mac mini, NAS and KVM ride through cuts and dips. See [14 · Power](14-power.md) |
 
 The diagram shows how they connect once the Mac mini takes over: everything is reached from the orchestrator host, and you reach the host from your phone.
@@ -65,7 +65,7 @@ Reviews read code; they do not run it. In the owner's lab two reviewers passed a
 
 Local models have no per-token bill and nobody can rate-limit them, so they are the place for steady work that must happen on every change. In the owner's lab that is the second review and design work.
 
-- **The Sparks serve DeepSeek V4 Flash with TensorFold** (a no-spin build), with the model split across all four over an RDMA ring on the fast switch. DeepSeek is the second review family on every change and does design work. Its queue is a single lane, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)). Until 23 Oct 2026 the Sparks ran vLLM; the lab moved to TensorFold after that.
+- **The Sparks serve DeepSeek V4 Flash with TensorFold** (a no-spin build), with the model split across all four over an RDMA ring on the fast switch. DeepSeek is the second review family on every change and does design work. Its queue is a single lane, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)). Until 23 Oct 2026 the Sparks ran [vLLM](https://github.com/vllm-project/vllm); the lab moved to TensorFold after that.
 - **The Mac Studios serve GLM-5.3-Flash with TensorFold,** for tests only since late November. GLM-5.3-Flash is a 320B mixture-of-experts model with 18B active parameters, and 512 GB of unified memory per Studio holds models that would need several GPUs elsewhere. GLM was tried as a builder and paused after a build timed out. The owner's published speed results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB).
 
 Scripts and agent tools are simpler when every model looks the same, so expose each local model as an OpenAI-compatible endpoint (`http://GPU_HOST:PORT/v1`). Then you can change engines without changing scripts. Setup is in [03 · Setup](03-setup.md); choosing an engine is in [09 · Local AI engines](09-local-ai-engines.md).
@@ -80,8 +80,8 @@ Most of the full kit can be replaced by something you already own, at the cost o
 |---|---|---|
 | Mac mini as host | A Mac you already own, set to never sleep | It cannot travel with you or sleep |
 | 2 x Mac Studio for receipts | Run tests on the orchestrator Mac and rely on GitHub CI | Slower feedback; CI minutes may cost money; the orchestrator gets busy |
-| Mac Studios for local models | One Mac with plenty of unified memory running TensorFold, MLX or llama.cpp | Smaller models, one job at a time |
-| 4 x DGX Spark | One DGX Spark, or a Linux PC with an NVIDIA GPU running TensorFold, vLLM, llama.cpp or Ollama | Smaller models or slower answers; still no per-token bill |
+| Mac Studios for local models | One Mac with plenty of unified memory running TensorFold, [MLX](https://github.com/ml-explore/mlx) or [llama.cpp](https://github.com/ggml-org/llama.cpp) | Smaller models, one job at a time |
+| 4 x DGX Spark | One DGX Spark, or a Linux PC with an NVIDIA GPU running TensorFold, vLLM, llama.cpp or [Ollama](https://github.com/ollama/ollama) | Smaller models or slower answers; still no per-token bill |
 | x86 Linux box | Any spare x86 PC with Linux, or GitHub CI as your Linux check | CI only runs after you push |
 | 400G switch | Your normal home network | Fine for one or two GPU boxes; a fast switch matters when one model is split across several boxes |
 | Remote KVM | None, if you are always near the machine | A power cut while away stops the lab |

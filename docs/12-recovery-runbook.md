@@ -27,7 +27,7 @@ One rule runs through every entry: **look before you restart.** A machine that s
 **Check:** are the scripts, builders and receipts still running? Jobs started outside the session keep going and keep writing to the alert log.
 
 **Fix:**
-1. Start a new Claude Code session in the office folder.
+1. Start a new [Claude Code](https://github.com/anthropics/claude-code) session in the office folder.
 2. Tell it: "Read STANDING-BRIEF.md and LESSONS.md, run scripts/heartbeat-check.sh, read the alert log since the last line handled, and restart the alarms."
 3. It re-arms alert-watch and the idle alarm with the background-task feature, and re-checks every job.
 4. Turn Remote Control back on if needed.

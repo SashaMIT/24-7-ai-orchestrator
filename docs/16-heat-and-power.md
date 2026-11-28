@@ -4,7 +4,7 @@ A GPU box that overheats stops its model, and a stopped model is slower than a s
 
 ## The lever: a GPU clock cap
 
-Heat comes from power, and on most GPUs you would simply set a lower power limit. The DGX Spark (GB10) has no settable power limit: `nvidia-smi -pl` gives N/A. The lever that remains is the GPU clock. A lower maximum clock means less power and less heat, at the cost of fewer tokens per second.
+Heat comes from power, and on most GPUs you would simply set a lower power limit. The [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/) (GB10) has no settable power limit: `nvidia-smi -pl` gives N/A. The lever that remains is the GPU clock. A lower maximum clock means less power and less heat, at the cost of fewer tokens per second.
 
 The cap is set with `nvidia-smi -lgc 0,<MHz>` and made permanent at boot by [sparkLimiter](https://github.com/MiaAI-Lab/sparkLimiter), so a restart cannot quietly remove it.
 

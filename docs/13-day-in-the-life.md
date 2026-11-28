@@ -29,14 +29,14 @@ The four unread lines, from overnight and early morning:
 
 In the session (and on your phone), three lines:
 
-> Slice-2 of feature-x has two passing reviews (the HOLD is a Low only) and a green Mac run, but the Linux run is not clean, so it does not merge yet. I am reading the Linux log now and will start a fix round if the failure is ours. DeepSeek was idle; I gave it the review of bugfix-y and re-armed the idle alarm.
+> Slice-2 of feature-x has two passing reviews (the HOLD is a Low only) and a green Mac run, but the Linux run is not clean, so it does not merge yet. I am reading the Linux log now and will start a fix round if the failure is ours. [DeepSeek](https://huggingface.co/deepseek-ai) was idle; I gave it the review of bugfix-y and re-armed the idle alarm.
 
 ## 09:20 · What it found
 
 The Linux log shows one test failing on code that only builds on Linux. The orchestrator:
 
 1. Writes a fix spec for slice-2, round 4, listing the one failure.
-2. Starts the main builder (Grok via Cursor) on it.
+2. Starts the main builder ([Grok](https://x.ai) via [Cursor](https://cursor.com/cli)) on it.
 3. Removes the round 3 review still queued on the local model, since round 4 replaces it.
 4. Notes the lesson: "run the Linux lint before the Mac receipt when a change touches Linux-only code".
 

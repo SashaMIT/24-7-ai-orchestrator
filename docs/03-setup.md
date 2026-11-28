@@ -6,7 +6,7 @@ A realistic first week, at one or two steps a day, looks like this:
 
 | Day | Steps | You end the day with |
 |---|---|---|
-| 1 | 1 to 4 | An always-on Mac with Claude Code in an office folder, reachable from your phone |
+| 1 | 1 to 4 | An always-on Mac with [Claude Code](https://github.com/anthropics/claude-code) in an office folder, reachable from your phone |
 | 2 | 5 | A standing brief Claude has read and summarised back to you |
 | 3 | 6 | Your first builder running one small spec |
 | 4 | 6 to 8 | A reviewer from another family, and a local model if you have one |
@@ -106,9 +106,9 @@ Builders and reviewers from other AI families are what make the lab more than on
 
 | Tool | Role in the owner's lab | Install (check the vendor's docs; commands change) | Log in |
 |---|---|---|---|
-| Cursor agent CLI | Main builder, using the Grok model | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
-| OpenAI Codex CLI | Builder: test fixes, smaller slices, designs | `npm install -g @openai/codex` | `codex login` |
-| Gemini CLI | First reviewer on every change | `npm install -g @google/gemini-cli` | run `gemini` once and sign in |
+| [Cursor](https://cursor.com/cli) agent CLI | Main builder, using the [Grok](https://x.ai) model | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
+| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder: test fixes, smaller slices, designs | `npm install -g @openai/codex` | `codex login` |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | First reviewer on every change | `npm install -g @google/gemini-cli` | run `gemini` once and sign in |
 
 Then ask Claude to adapt [scripts/run-build.sh](../scripts/run-build.sh) and [scripts/run-review.sh](../scripts/run-review.sh) for the tools you have: spec or brief in, job runs, one `ended:` line to the alert log when it finishes.
 
@@ -133,15 +133,15 @@ Local models have no per-token bill, so they can review every change all night. 
 
 | Server | Good for | Example | Endpoint |
 |---|---|---|---|
-| TensorFold | Large models split across Apple Silicon or NVIDIA machines (what the owner uses) | See its docs for the serve command | `http://GPU_HOST:PORT/v1` |
-| vLLM | NVIDIA GPUs, many requests | `vllm serve MODEL_NAME --host BIND_ADDRESS --port 8000 --api-key YOUR_KEY` | `http://GPU_HOST:8000/v1` |
-| llama.cpp | Any machine, GGUF models | `llama-server -m model.gguf --host BIND_ADDRESS --port 8080 --api-key YOUR_KEY` | `http://GPU_HOST:8080/v1` |
-| Ollama | Easiest start | `ollama pull MODEL_NAME` then `OLLAMA_HOST=BIND_ADDRESS ollama serve` | `http://GPU_HOST:11434/v1` |
-| MLX | Apple Silicon | `mlx_lm.server --model MODEL_NAME --host BIND_ADDRESS --port 8080` | `http://STUDIO_1_HOST:8080/v1` |
+| [TensorFold](https://github.com/ashhart/TensorFold) | Large models split across Apple Silicon or NVIDIA machines (what the owner uses) | See its docs for the serve command | `http://GPU_HOST:PORT/v1` |
+| [vLLM](https://github.com/vllm-project/vllm) | NVIDIA GPUs, many requests | `vllm serve MODEL_NAME --host BIND_ADDRESS --port 8000 --api-key YOUR_KEY` | `http://GPU_HOST:8000/v1` |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Any machine, GGUF models | `llama-server -m model.gguf --host BIND_ADDRESS --port 8080 --api-key YOUR_KEY` | `http://GPU_HOST:8080/v1` |
+| [Ollama](https://github.com/ollama/ollama) | Easiest start | `ollama pull MODEL_NAME` then `OLLAMA_HOST=BIND_ADDRESS ollama serve` | `http://GPU_HOST:11434/v1` |
+| [MLX](https://github.com/ml-explore/mlx) | Apple Silicon | `mlx_lm.server --model MODEL_NAME --host BIND_ADDRESS --port 8080` | `http://STUDIO_1_HOST:8080/v1` |
 
 A model server answers anyone who can reach it, and a box running two jobs gets hot and gives muddled results. So:
 
-- **Listen on your private network only.** `BIND_ADDRESS` is the machine's address on your home network or Tailscale. Never expose a model server to the internet.
+- **Listen on your private network only.** `BIND_ADDRESS` is the machine's address on your home network or [Tailscale](https://tailscale.com). Never expose a model server to the internet.
 - **Put an API key on every endpoint** (or a proxy that checks one, if the engine has no key option), and give it to run-review.sh as `<NAME>_KEY`. See [11 · Security for local AI](11-security-local-ai.md).
 - **One job per GPU box.** Use [scripts/queue-lock.sh](../scripts/queue-lock.sh) so jobs wait their turn.
 - **Check it answers:** `curl -H "Authorization: Bearer YOUR_KEY" http://GPU_HOST:8000/v1/models`.

@@ -4,7 +4,7 @@ A local model server will do work for anyone who can reach it, and a lab network
 
 | Do | Because |
 |---|---|
-| Bind model servers to the LAN or a Tailscale address only | Nobody on the internet can reach them |
+| Bind model servers to the LAN or a [Tailscale](https://tailscale.com) address only | Nobody on the internet can reach them |
 | Put an API key on every endpoint | A device on your network cannot use them by accident or on purpose |
 | Firewall them | Only the orchestrator host can connect |
 | Use ssh keys only, with no password logins | Passwords can be guessed; keys cannot |

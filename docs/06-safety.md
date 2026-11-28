@@ -51,7 +51,7 @@ Every brief that leaves your machines goes to someone else's servers, and some c
 
 ## No approval-prompt commands at night
 
-When Claude Code waits for your approval on a command, the session takes no other turns. Alarms fire and heartbeats arrive, but nothing handles them until you answer. This froze the owner's orchestrator for six hours. So before you sleep or travel:
+When [Claude Code](https://github.com/anthropics/claude-code) waits for your approval on a command, the session takes no other turns. Alarms fire and heartbeats arrive, but nothing handles them until you answer. This froze the owner's orchestrator for six hours. So before you sleep or travel:
 
 - Put routine commands on the allow list.
 - Run destructive cleanup outside the session (the disk guard), not as commands Claude types.

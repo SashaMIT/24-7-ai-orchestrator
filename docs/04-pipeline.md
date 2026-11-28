@@ -30,8 +30,8 @@ What each gate is for, and who runs it in the owner's lab:
 | Gate | Who | What it catches |
 |---|---|---|
 | **1. Spec** | Orchestrator (Claude) | A vague job. Every spec says what, why, how to prove it, and the size limit. Template: [spec-template.md](../templates/spec-template.md) |
-| **2. Build** | One builder: Grok via Cursor (main), or Codex | Writes the change in its own worktree and commits locally. Never pushes |
-| **3. Two reviews** | Gemini (cloud) and DeepSeek (local) | Logic, security, missed callers, weak tests. Prompt: [review-prompt.md](../templates/review-prompt.md) |
+| **2. Build** | One builder: [Grok](https://x.ai) via [Cursor](https://cursor.com/cli) (main), or Codex | Writes the change in its own worktree and commits locally. Never pushes |
+| **3. Two reviews** | Gemini (cloud) and [DeepSeek](https://huggingface.co/deepseek-ai) (local) | Logic, security, missed callers, weak tests. Prompt: [review-prompt.md](../templates/review-prompt.md) |
 | **4. Fix rounds** | Builder, then reviews again | Repeat until no High and no Medium in changed lines |
 | **5. Full test suite** | Mac Studio and Linux box | Anything that breaks elsewhere in the code, or only on one platform |
 | **6. Pull request** | GitHub CI and merge queue | The final automatic proof, run against the latest main |

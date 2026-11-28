@@ -20,7 +20,7 @@ What we do now: test that every alarm and heartbeat actually reaches the orchest
 
 **Alarms started in the background with `&` woke nobody.**
 What happened: alarms restarted as detached shell jobs exited without notifying the session.
-What we do now: start alarms only with Claude Code's background-task feature, and re-arm the alarm that fired in the same turn, every time.
+What we do now: start alarms only with [Claude Code](https://github.com/anthropics/claude-code)'s background-task feature, and re-arm the alarm that fired in the same turn, every time.
 
 **A dead lock stopped the whole night.**
 What happened: a cloud builder's service dropped at 3 a.m. Its job died while holding a folder-based lock. Every other job waited on that lock until 8 a.m.
@@ -282,7 +282,7 @@ What we do now: every time comes from `date`.
 
 ## 12. Running local models as coders and reviewers
 
-A local model with unlimited tokens is only an asset if you know how far to trust it. These lessons come from using DeepSeek on the Sparks and GLM on the Mac Studios as builders and reviewers.
+A local model with unlimited tokens is only an asset if you know how far to trust it. These lessons come from using [DeepSeek](https://huggingface.co/deepseek-ai) on the Sparks and GLM on the Mac Studios as builders and reviewers.
 
 **A method refined on one machine moves to the next.**
 What happened: the review and build method was refined on the Sparks with DeepSeek first. When GLM arrived on the Mac Studios, the same principles applied without starting over.

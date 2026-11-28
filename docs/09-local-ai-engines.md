@@ -8,14 +8,14 @@ Engines change fast, and a comparison full of speed claims would be out of date 
 
 | Engine | Best hardware | Ease of setup | Many users at once | One model across machines | OpenAI-compatible API | When to pick it |
 |---|---|---|---|---|---|---|
-| **TensorFold** | Apple Silicon (Metal), NVIDIA (CUDA); also Vulkan | Moderate: check its docs | Yes, measured in this lab (see below) | Yes: this lab splits one model across two Mac Studios, and another across four DGX Sparks | Check its docs | You want a very large model split across several machines |
-| **MLX (mlx-lm)** | Apple Silicon | Easy: a Python package | Basic: check its docs | Possible with MLX's distributed support: check its docs | Yes (`mlx_lm.server`) | A quick start on one Mac |
-| **MLX-Serve** | Apple Silicon | Check its docs | Check its docs | Check its docs | Check its docs | An MLX-based server to compare against; this lab tested it |
-| **llama.cpp** | Almost anything: CPU, Apple Silicon, NVIDIA, other GPUs | Moderate | Yes, with parallel slots in `llama-server` | Possible with its RPC backend: check its docs | Yes (`llama-server`) | Mixed or modest hardware, quantised GGUF models |
-| **Ollama** | Mac, Linux, Windows; Apple Silicon and NVIDIA | Easiest | Some: built for convenience, not high throughput | No | Yes (`/v1`) | Your first local model, in minutes |
-| **LM Studio** | Desktop: Mac, Windows, Linux | Easiest, with a graphical app | Limited | No | Yes (local server) | You prefer an app to the command line |
-| **vLLM** | NVIDIA GPUs (others: check its docs) | Moderate to hard | Excellent: built to batch many requests | Yes, across GPUs and across machines | Yes | Many requests at once on NVIDIA |
-| **SGLang** | NVIDIA GPUs (others: check its docs) | Moderate to hard | Excellent | Yes: check its docs | Yes | Many requests on NVIDIA, as an alternative to vLLM |
+| **[TensorFold](https://github.com/ashhart/TensorFold)** | Apple Silicon (Metal), NVIDIA (CUDA); also Vulkan | Moderate: check its docs | Yes, measured in this lab (see below) | Yes: this lab splits one model across two Mac Studios, and another across four DGX Sparks | Check its docs | You want a very large model split across several machines |
+| **[MLX](https://github.com/ml-explore/mlx) ([mlx-lm](https://github.com/ml-explore/mlx-lm))** | Apple Silicon | Easy: a Python package | Basic: check its docs | Possible with MLX's distributed support: check its docs | Yes (`mlx_lm.server`) | A quick start on one Mac |
+| **[MLX-Serve](https://github.com/ddalcu/mlx-serve)** | Apple Silicon | Check its docs | Check its docs | Check its docs | Check its docs | An MLX-based server to compare against; this lab tested it |
+| **[llama.cpp](https://github.com/ggml-org/llama.cpp)** | Almost anything: CPU, Apple Silicon, NVIDIA, other GPUs | Moderate | Yes, with parallel slots in `llama-server` | Possible with its RPC backend: check its docs | Yes (`llama-server`) | Mixed or modest hardware, quantised GGUF models |
+| **[Ollama](https://github.com/ollama/ollama)** | Mac, Linux, Windows; Apple Silicon and NVIDIA | Easiest | Some: built for convenience, not high throughput | No | Yes (`/v1`) | Your first local model, in minutes |
+| **[LM Studio](https://lmstudio.ai)** | Desktop: Mac, Windows, Linux | Easiest, with a graphical app | Limited | No | Yes (local server) | You prefer an app to the command line |
+| **[vLLM](https://github.com/vllm-project/vllm)** | NVIDIA GPUs (others: check its docs) | Moderate to hard | Excellent: built to batch many requests | Yes, across GPUs and across machines | Yes | Many requests at once on NVIDIA |
+| **[SGLang](https://github.com/sgl-project/sglang)** | NVIDIA GPUs (others: check its docs) | Moderate to hard | Excellent | Yes: check its docs | Yes | Many requests on NVIDIA, as an alternative to vLLM |
 
 Whatever you pick, you will want to change it one day without rewriting your scripts. So expose it as an OpenAI-compatible endpoint (`http://HOST:PORT/v1`) if it can. Then every script and agent tool in this repo can use any engine the same way.
 
@@ -25,8 +25,8 @@ The owner's two groups of machines have different hardware and different jobs, b
 
 | Machines | Model | Engine | Job today |
 |---|---|---|---|
-| 4 x NVIDIA DGX Spark | DeepSeek V4 Flash | **TensorFold** (no-spin build), the model split across all four over an RDMA ring on the fast switch | Second reviewer on every change, plus design work |
-| 2 x Mac Studio (Apple M5 Ultra, 512 GB each) | GLM-5.3-Flash (320B mixture-of-experts, 18B active) | **TensorFold**, the model split across both Macs | Tests only since late November |
+| 4 x NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/) | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) | **TensorFold** (no-spin build), the model split across all four over an RDMA ring on the fast switch | Second reviewer on every change, plus design work |
+| 2 x Mac Studio (Apple M5 Ultra, 512 GB each) | [GLM-5.3-Flash](https://huggingface.co/zai-org) (320B mixture-of-experts, 18B active) | **TensorFold**, the model split across both Macs | Tests only since late November |
 
 [TensorFold](https://github.com/ashhart/TensorFold) is an open LLM inference engine for Metal, CUDA and Vulkan, maintained by GitHub user [ashhart](https://github.com/ashhart). TensorFold's maintainer added the lab's M5 Ultra results to TensorFold's recipe table, credited to SashaMIT.
 

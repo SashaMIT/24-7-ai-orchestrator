@@ -37,7 +37,7 @@ They appear on live dashboard pages that the orchestrator keeps current (see [15
 A check is usually too big to build in one go, and building before understanding what already exists leads to duplicate or misplaced work. So Claude first scopes it:
 
 - **What exists and what is missing,** from a census of the code: where the relevant paths are, what tests already cover them, and what the check's wording still needs.
-- **A design from a local model** (DeepSeek) when the shape is unclear, so the orchestrator has a second opinion before committing builders to a direction.
+- **A design from a local model** ([DeepSeek](https://huggingface.co/deepseek-ai)) when the shape is unclear, so the orchestrator has a second opinion before committing builders to a direction.
 - **Slices of about 250 product lines,** stacked when they depend on each other, so each one can be reviewed in full and merged on its own (see [04 · Pipeline](04-pipeline.md)).
 
 ## 4. A written spec for each slice

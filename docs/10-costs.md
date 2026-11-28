@@ -8,8 +8,8 @@ You cannot weigh cloud against local until every cost is on the table, including
 
 | Cost | What it is | One-off or ongoing | Your figure |
 |---|---|---|---|
-| **Orchestrator subscription** | Claude with Claude Code, on a plan that allows heavy daily use | Monthly | |
-| **Builder subscriptions** | For example Cursor (the owner's main builder, using Grok) and Codex | Monthly | |
+| **Orchestrator subscription** | Claude with [Claude Code](https://github.com/anthropics/claude-code), on a plan that allows heavy daily use | Monthly | |
+| **Builder subscriptions** | For example [Cursor](https://cursor.com/cli) (the owner's main builder, using [Grok](https://x.ai)) and Codex | Monthly | |
 | **Reviewer subscription** | For example Gemini | Monthly | |
 | **Extra usage** | Paid credits when a plan runs out mid-week | When it happens | |
 | **Orchestrator host** | An always-on Mac (a Mac mini, or one you own) | One-off | |
@@ -31,7 +31,7 @@ Money spent on hardware before you know which jobs you will run locally is often
 
 1. **Use what you have.** A Mac you already own, set to never sleep, is a fine first orchestrator host. The owner still runs the orchestrator on a laptop today, while moving it to a Mac mini.
 2. **Buy one orchestrator plan plus one other tool.** That gives you a builder and a reviewer from different families (Tier 1 in the [README](../README.md)).
-3. **Try free local models before new hardware.** Run a small model on the Mac you have, with Ollama or LM Studio, to learn which jobs you would move local.
+3. **Try free local models before new hardware.** Run a small model on the Mac you have, with [Ollama](https://github.com/ollama/ollama) or [LM Studio](https://lmstudio.ai), to learn which jobs you would move local.
 4. **Use GitHub CI as your Linux test machine** until you need faster feedback.
 5. **Buy hardware for a job you already run,** not for a job you might run. The first buy is usually a dedicated always-on host, then one GPU box for a local reviewer.
 
