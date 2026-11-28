@@ -33,7 +33,7 @@ Then close the remaining gaps:
 - Put the Mac and your router on a UPS (see [14 · Power](14-power.md)).
 - If you travel, attach a remote KVM so you can unlock the Mac after a restart.
 
-> **Your choice:** the owner runs the orchestrator on a laptop kept awake today and is moving it to a Mac mini before travelling. A laptop works while you are home; a dedicated host is better once you are not.
+> **Your choice:** a laptop kept awake works while you are home; a dedicated host such as a Mac mini is better once you are not.
 
 **Check:** leave it overnight and confirm it is still awake in the morning.
 

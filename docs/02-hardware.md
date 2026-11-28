@@ -8,16 +8,15 @@ Each machine in the lab exists because something kept going wrong without it: mi
 
 | Machine | Count | Specs | Job |
 |---|---|---|---|
-| **Orchestrator host (today)** | 1 | The owner's laptop: Apple M5 Pro, 48 GB, kept awake | Runs [Claude Code](https://github.com/anthropics/claude-code), the scripts, the alert log and the alarms |
-| **Mac mini (recommended host)** | 1 | Bought 26 Nov 2026, being set up | The orchestrator's 24/7 home before the owner travels |
+| **Mac mini (orchestrator host)** | 1 | Never sleeps, restarts after a power cut | Runs [Claude Code](https://github.com/anthropics/claude-code), the scripts, the alert log and the alarms, 24/7 |
 | **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | The most powerful machines in the lab: serve [GLM-5.3-Flash](https://huggingface.co/zai-org) with [TensorFold](https://github.com/ashhart/TensorFold) as a local model for building, reviewing or any other slot, run builds, and run every full test-suite run ("receipt") at the exact commit |
 | **NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) served by TensorFold, split across all four: a local model for building, reviewing, designs or any other slot |
 | **x86 Linux box** | 1 | A gaming laptop running Linux under WSL | Linux test runs on the same chip family as GitHub's CI runners |
 | **MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks, carrying the RDMA ring between them |
 | **NAS** | 1 | | Backups and archives of old work folders |
 | **[Tailscale](https://tailscale.com)** | | | Private remote access to every machine |
-| **[GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1)** | 1 | Remote KVM, ordered, arriving early December | See and type on the Mac mini from anywhere, even at the unlock screen after a restart |
-| **UPS** | 1 | 2000 VA / 1400 W, line-interactive, ordered, arriving early December | Router, switches, Mac mini, NAS and KVM ride through cuts and dips. See [14 · Power](14-power.md) |
+| **[GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1)** | 1 | Remote KVM | See and type on the Mac mini from anywhere, even at the unlock screen after a restart |
+| **UPS** | 1 | 2000 VA / 1400 W, line-interactive | Router, switches, Mac mini, NAS and KVM ride through cuts and dips. See [14 · Power](14-power.md) |
 
 The diagram shows how they connect once the Mac mini takes over: everything is reached from the orchestrator host, and you reach the host from your phone.
 
@@ -26,7 +25,7 @@ flowchart LR
     phone["Your phone<br/>Claude app"] -->|Remote Control| mini
     kvm["Remote KVM"] --- mini
     ups["UPS: router, switches,<br/>Mac mini, NAS, KVM"] --- mini
-    mini["Orchestrator host<br/>(moving to a Mac mini)"] -->|ssh| studios["2 x Mac Studio<br/>GLM-5.3-Flash on TensorFold,<br/>builds + full test receipts"]
+    mini["Orchestrator host<br/>(Mac mini)"] -->|ssh| studios["2 x Mac Studio<br/>GLM-5.3-Flash on TensorFold,<br/>builds + full test receipts"]
     mini -->|ssh| linux["x86 Linux<br/>receipts"]
     mini -->|OpenAI-compatible API| sparks["4 x DGX Spark<br/>DeepSeek V4 Flash on TensorFold<br/>building or reviewing, plus designs"]
     sparks --- switch["CRS812 switch<br/>RDMA ring"]
@@ -45,12 +44,12 @@ Each setting below closes one of those gaps:
 - **Never sleep** (`sudo pmset -a sleep 0`), because a sleeping host misses every job that ends.
 - **Restart after a power cut** (`sudo pmset -a autorestart 1`), because otherwise a long cut leaves it off until someone presses the button.
 - **A UPS,** so short cuts and dips do not restart it at all. Details in [14 · Power](14-power.md).
-- **A remote KVM** (the owner ordered a GL.iNet Comet). After a restart, a Mac with FileVault waits at the unlock screen before any software runs, and a KVM lets you type the password from anywhere. Without one, a power cut while you travel stops the lab until you get home.
+- **A remote KVM** (the lab uses a GL.iNet Comet). After a restart, a Mac with FileVault waits at the unlock screen before any software runs, and a KVM lets you type the password from anywhere. Without one, a power cut while you travel stops the lab until you get home.
 - **Login agents for anything that must survive a reboot.** In the owner's lab a heat guard was started by hand, did not come back after a crash, and stayed off for four days. Anything that guards the lab now starts as a launch agent or system service.
 
 Heavy builds and test runs slow the orchestrator down, so the host should do orchestration only, and heavy work goes to other machines.
 
-> **Your choice:** a dedicated host is not required to start. A Mac you already own works if you keep it awake and at home, as the owner does today. Move to a dedicated host when you start travelling or when other work on the same machine slows the orchestrator down.
+> **Your choice:** a dedicated host is not required to start. A Mac you already own works if you keep it awake and at home,. Move to a dedicated host when you start travelling or when other work on the same machine slows the orchestrator down.
 
 ### Build, test and local-model machines: Mac Studios and a Linux box
 
@@ -122,7 +121,7 @@ Most "crashed" machines in the owner's lab were not crashed at all: they had a n
 - **Give GPU boxes a fast switch** if they split one model between them. The owner's Sparks sit on a MikroTik CRS812 with 400G, 200G and 50G ports, carrying the RDMA ring that links them.
 - **Use one Thunderbolt cable between two Macs** on the default Thunderbolt Bridge. Several cables between the same two Macs on that default setup caused kernel panics in the owner's lab. Set up the network deliberately before adding more.
 - **Lock it down** with API keys on model endpoints, firewalls and keys-only ssh. See [11 · Security for local AI](11-security-local-ai.md).
-- **Plan for faster copies later.** The Mac Studios sit on 1 Gb today; a 10 Gb switch is planned for copies to build and test machines and for backups. The whole network, and when each upgrade is worth it, is in [18 · Network](18-network.md).
+- **Faster copies.** On 1 Gb, copying code to build and test machines and running backups is the slow part; a 10 Gb switch speeds both. The whole network, and when each upgrade is worth it, is in [18 · Network](18-network.md).
 - **Replace the placeholders** in this repo (`STUDIO_1_HOST`, `STUDIO_2_HOST`, `GPU_HOST`, `LINUX_HOST`) with your own ssh host names, set in `~/.ssh/config`.
 
 Next: [03 · Setup](03-setup.md)

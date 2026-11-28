@@ -31,7 +31,7 @@ A lab that only acts when you message it is not running 24/7, so everything is b
 ```mermaid
 flowchart TB
     you["You<br/>Claude app on your phone<br/>goals, decisions, approvals"]
-    orch["Orchestrator: Claude Code, Opus 5.5, high effort<br/>always-on Mac (moving to a Mac mini)<br/>plans, assigns, checks, merges, reports"]
+    orch["Orchestrator: Claude Code, Opus 5.5, high effort<br/>always-on Mac mini<br/>plans, assigns, checks, merges, reports"]
     alerts[("Alert log<br/>one 'ended:' line per job")]
     subgraph slots["Slots: each filled by a cloud AI or a local model"]
         builders["Builder<br/>cloud: Grok via Cursor agent CLI, Codex CLI<br/>local: DeepSeek on the Sparks, GLM on the Mac Studios<br/>own git worktree, commit locally, never push"]
@@ -94,7 +94,7 @@ Buying the full lab before you know what you need is the most expensive way to s
 
 | | Tier 1: Start | Tier 2: Grow | Tier 3: Full lab (the owner's setup) |
 |---|---|---|---|
-| **Orchestrator host** | A Mac you already own, set to never sleep | A dedicated Mac mini on a UPS | Today the owner's laptop, kept awake; moving to a Mac mini with UPS, remote KVM and [Tailscale](https://tailscale.com) |
+| **Orchestrator host** | A Mac you already own, set to never sleep | A dedicated Mac mini on a UPS | A Mac mini on a UPS, with a remote KVM and [Tailscale](https://tailscale.com) |
 | **Orchestrator** | Claude Code on a plan that allows heavy daily use | Same | Claude Code, Opus 5.5, high effort, 24/7 |
 | **Other AI tools** | One CLI from another family (for example Gemini via the Antigravity CLI, or Codex CLI) | Two or three CLIs or local models, so builder and both reviewers are different families | Cursor agent CLI (Grok) and Codex CLI, Gemini via the Antigravity CLI, plus local models in any builder or reviewer slot |
 | **Local models** | None yet | One GPU box (one [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/), or a Linux PC with an NVIDIA GPU) serving an open model as a builder or reviewer | 4 x DGX Spark (DeepSeek V4 Flash on TensorFold); GLM-5.3-Flash on TensorFold on the Mac Studios |
@@ -171,7 +171,7 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 The questions people asked most after the owner described the lab:
 
 **What are the specs of the machines?**
-Orchestrator: today the owner's laptop (Apple M5 Pro, 48 GB), kept awake. A Mac mini bought on 26 Nov 2026 is being set up as its 24/7 home before the owner travels, with a UPS and a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1) remote KVM ordered for early December. Local AI: 4 x NVIDIA DGX Spark serving DeepSeek V4 Flash with TensorFold for building or reviewing, plus designs, the model split across all four over an RDMA ring, GPU clock capped at about 1300 MHz, with a heat guard and a cooling gate. Local models, builds and tests: 2 x Mac Studio, Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each, the most powerful machines in the lab, serving GLM-5.3-Flash with TensorFold, running builds and running full test suites, at the same time with care. Published results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB). Linux tests: one x86 gaming laptop running Linux under WSL, which matches the chip family of GitHub's CI runners. A MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch (400G/200G/50G ports) for the Sparks, a NAS for backups, Tailscale for remote access. Details in [docs/02-hardware.md](docs/02-hardware.md).
+Orchestrator: a Mac mini that never sleeps, with a UPS and a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1) remote KVM. Local AI: 4 x NVIDIA DGX Spark serving DeepSeek V4 Flash with TensorFold for building or reviewing, plus designs, the model split across all four over an RDMA ring, GPU clock capped at about 1300 MHz, with a heat guard and a cooling gate. Local models, builds and tests: 2 x Mac Studio, Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each, the most powerful machines in the lab, serving GLM-5.3-Flash with TensorFold, running builds and running full test suites, at the same time with care. Published results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB). Linux tests: one x86 gaming laptop running Linux under WSL, which matches the chip family of GitHub's CI runners. A MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch (400G/200G/50G ports) for the Sparks, a NAS for backups, Tailscale for remote access. Details in [docs/02-hardware.md](docs/02-hardware.md).
 
 **Can a non-technical person do this?**
 Yes, if you start small and accept a learning curve. Claude does the technical setup: it writes the scripts, explains what each one does, and asks before anything risky. Your job is to set the goal, log in to each tool yourself, and say yes or no to the decisions it brings you. Start with Tier 1 (one Mac, Claude and one other tool) and get that running for a week before adding machines. Expect to ask "what does this mean?" a lot. Plain-language explanations are part of the orchestrator's job, and the standing brief says so.

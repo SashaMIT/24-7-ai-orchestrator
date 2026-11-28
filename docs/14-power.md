@@ -14,7 +14,7 @@ A UPS is a battery between the wall and your devices. When the mains power cuts 
 
 A UPS that is too small shuts off under load at the exact moment you need it. Its size is set by the watts of what you plug in, with headroom. Add up the power draw of every device that goes on it (from the label or the maker's specs), then choose a unit rated comfortably above that total.
 
-The owner ordered a 2000 VA / 1400 W line-interactive unit, arriving in early December. Line-interactive units correct small voltage dips without switching to battery, which suits a home lab.
+The lab uses a 2000 VA / 1400 W line-interactive unit. Line-interactive units correct small voltage dips without switching to battery, which suits a home lab.
 
 > **Your choice:** more headroom means longer runtime and less strain on the battery; less headroom is cheaper. If you only need to ride through short dips and let machines restart on their own after long cuts, you do not need a large battery.
 
@@ -38,7 +38,7 @@ A UPS covers short cuts. Long cuts and the occasional hang need three more piece
 
 - **`sudo pmset -a autorestart 1`** on every Mac, so a long cut that drains the battery ends with the machine booting by itself.
 - **A smart plug on the Mac mini,** so you can power-cycle it remotely if it ever hangs. Combined with auto-restart, switching the plug off and on is a remote reboot.
-- **A remote KVM** (the owner ordered a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1), arriving in early December), so you can type the unlock password after a restart from anywhere.
+- **A remote KVM** (the lab uses a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1)), so you can type the unlock password after a restart from anywhere.
 
 ## Test it before you travel
 

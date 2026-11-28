@@ -8,7 +8,7 @@ Simplified: exact cabling varies.
 flowchart TB
     isp["Internet"] --- router["Home router + 1 Gb switch<br/>internet, Wi-Fi, addresses"]
     router --- host["Always-on Mac<br/>orchestrator, Tailscale gateway"]
-    router --- studios["2 x Mac Studio<br/>1 Gb today"]
+    router --- studios["2 x Mac Studio<br/>1 Gb"]
     router --- linux["x86 Linux box"]
     router --- nas["NAS<br/>nightly backups"]
     router --- fast["MikroTik CRS812<br/>400G / 200G / 50G"]
@@ -22,7 +22,7 @@ flowchart TB
 
 **A high-speed switch for the GPU boxes.** When one model is split across several machines, every token needs data to cross between them, so the link between boxes sets the speed. The owner's four DGX Sparks sit on a MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) with ports at 400G, 200G and 50G, and split one model across all four over RDMA on that switch. RDMA lets one machine read another's memory directly, without the usual network overhead.
 
-**The Mac Studios sit on 1 Gb today.** That is fine for commands, but slow for copying code to build and test machines and for backups. A 10 Gb switch (MikroTik [CRS312](https://mikrotik.com/product/crs312_4c_8xg_rm)) is planned to speed up both.
+**1 Gb is fine for commands, but slow for copying code to build and test machines and for backups.** A 10 Gb switch (for example the MikroTik [CRS312](https://mikrotik.com/product/crs312_4c_8xg_rm)) speeds up both.
 
 **[Tailscale](https://tailscale.com)** gives private remote access without opening ports to the internet. The always-on Mac acts as the gateway into the home network, so from anywhere you can reach any lab machine through it.
 
