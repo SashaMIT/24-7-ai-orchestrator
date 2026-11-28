@@ -4,6 +4,8 @@ An orchestrator that works alone most of the time will sooner or later meet a de
 
 ## What it may do alone, and what needs your yes
 
+<p align="center"><img src="../images/autonomy-boundary.svg" alt="Two-column autonomy boundary split by the standing brief: routine reversible work the orchestrator runs alone on the left, public or costly or destructive actions requiring the owner's yes on the right, and three core approval rules below." width="760"></p>
+
 The line falls between actions that are routine and reversible, and actions that are public, costly, destructive or hard to undo. The first kind would stall the lab if each needed you; the second kind should never happen without you. The owner's split:
 
 | May do alone | Needs your yes, every time |

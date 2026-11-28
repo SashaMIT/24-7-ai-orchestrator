@@ -153,6 +153,8 @@ A local model on one machine is a single lane: one job at a time, in order, whet
 
 ## Disk guard
 
+<p align="center"><img src="../images/disk-guard.svg" alt="Flow of the disk guard launch agent running every 15 minutes outside Claude Code, checking free space against the floor and skipping .git repos and active folders before removing build outputs." width="760"></p>
+
 Build folders fill disks fast. Each worktree with a build can take many gigabytes, and the owner's orchestrator host once got down to a few hundred megabytes free. A full disk breaks builds in confusing ways and makes test runs pass with zero tests.
 
 [scripts/disk-guard.sh](../scripts/disk-guard.sh) runs every 15 minutes from a launch agent, outside the Claude session, so it never waits on an approval prompt. Below a floor it prints an ACTION line; in clean mode it removes regenerable build folders that match a pattern, largest first, until the floor is met. It is careful in two ways, each learned from a mistake:
@@ -193,6 +195,8 @@ Nights are when the lab gains the most hours and loses them most easily, because
 - **Give every wait loop a deadline.** Every "wait until this line appears" has a time limit and writes `TIMED OUT` to the alert log when it passes.
 
 ## Quota pacing
+
+<p align="center"><img src="../images/quota-pacing.svg" alt="Side-by-side weekly usage charts contrasting an unpaced subscription that runs dry mid-week against a paced 14 percent daily share across all seven days, with the four daily pacing moves below." width="760"></p>
 
 A subscription that runs out mid-week leaves its lane empty until the reset. Pacing spreads each weekly allowance evenly across the days:
 

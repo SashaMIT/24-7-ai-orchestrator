@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" width="800" height="540" role="img" aria-label="Every lab role shown as a slot with its cloud option and local option side by side, plus the fixed rule that reviewers always come from different AI families than the builder">
+<title>Every lab role shown as a slot with its cloud option and local option side by side, plus the fixed rule that reviewers always come from different AI families than the builder</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hb{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ha{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .sa{font:600 12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .mut{stroke:#d0d7de;fill:#f6f8fa;stroke-width:1}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .acc1{stroke:#d9774b;fill:none;stroke-width:1.5}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .dash{stroke-dasharray:5 4}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="799" height="539" rx="10" class="bg"/>
+<text x="20" y="30" class="h">Every role is a slot: fill it with cloud or local</text>
+<text x="20" y="48" class="s">Swap cloud and local options per slot whenever hardware, quotas or results change.</text>
+
+<text x="24" y="72" class="s">Role slot</text>
+<text x="312" y="72" class="s" text-anchor="middle">Cloud option</text>
+<text x="600" y="72" class="s" text-anchor="middle">Local option</text>
+
+<!-- Row 1: Orchestrator -->
+<rect x="20" y="82" width="160" height="42" rx="6" class="mut"/>
+<text x="100" y="107" class="hb" text-anchor="middle">Orchestrator</text>
+<rect x="192" y="82" width="240" height="42" rx="6" class="ln"/>
+<text x="312" y="100" class="t" text-anchor="middle">Claude Code</text>
+<text x="312" y="116" class="s" text-anchor="middle">Opus 5.5, high effort</text>
+<rect x="480" y="82" width="240" height="42" rx="6" class="mut dash"/>
+<text x="600" y="107" class="s" text-anchor="middle">Frontier cloud only</text>
+
+<!-- Row 2: Main builder -->
+<rect x="20" y="134" width="160" height="46" rx="6" class="mut"/>
+<text x="100" y="161" class="hb" text-anchor="middle">Main builder</text>
+<rect x="192" y="134" width="240" height="46" rx="6" class="ln"/>
+<text x="312" y="154" class="t" text-anchor="middle">Grok 4.7 (Cursor)</text>
+<text x="312" y="170" class="s" text-anchor="middle">grok-4.7-xhigh</text>
+<line x1="438" y1="157" x2="474" y2="157" class="acc1" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="456" y="150" class="sa" text-anchor="middle">or</text>
+<rect x="480" y="134" width="240" height="46" rx="6" class="ln"/>
+<text x="600" y="154" class="t" text-anchor="middle">DeepSeek V4 Flash</text>
+<text x="600" y="170" class="s" text-anchor="middle">DGX Sparks · TensorFold</text>
+
+<!-- Row 3: Builder -->
+<rect x="20" y="190" width="160" height="46" rx="6" class="mut"/>
+<text x="100" y="217" class="hb" text-anchor="middle">Builder</text>
+<rect x="192" y="190" width="240" height="46" rx="6" class="ln"/>
+<text x="312" y="210" class="t" text-anchor="middle">Codex CLI</text>
+<text x="312" y="226" class="s" text-anchor="middle">gpt-6-astra · xhigh</text>
+<line x1="438" y1="213" x2="474" y2="213" class="acc1" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="456" y="206" class="sa" text-anchor="middle">or</text>
+<rect x="480" y="190" width="240" height="46" rx="6" class="ln"/>
+<text x="600" y="210" class="t" text-anchor="middle">GLM-5.3-Flash (4-bit)</text>
+<text x="600" y="226" class="s" text-anchor="middle">Mac Studios · TensorFold</text>
+
+<!-- Row 4: First reviewer -->
+<rect x="20" y="246" width="160" height="46" rx="6" class="mut"/>
+<text x="100" y="273" class="hb" text-anchor="middle">First reviewer</text>
+<rect x="192" y="246" width="240" height="46" rx="6" class="ln"/>
+<text x="312" y="266" class="t" text-anchor="middle">Gemini 4 (Antigravity CLI)</text>
+<text x="312" y="282" class="s" text-anchor="middle">neon-high · carbon-high</text>
+<line x1="438" y1="269" x2="474" y2="269" class="acc1" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="456" y="262" class="sa" text-anchor="middle">or</text>
+<rect x="480" y="246" width="240" height="46" rx="6" class="ln"/>
+<text x="600" y="266" class="t" text-anchor="middle">GLM-5.3-Flash</text>
+<text x="600" y="282" class="s" text-anchor="middle">Mac Studios · strict prompt</text>
+
+<!-- Row 5: Second reviewer -->
+<rect x="20" y="302" width="160" height="46" rx="6" class="mut"/>
+<text x="100" y="329" class="hb" text-anchor="middle">Second reviewer</text>
+<rect x="192" y="302" width="240" height="46" rx="6" class="ln"/>
+<text x="312" y="322" class="t" text-anchor="middle">Codex CLI or Gemini</text>
+<text x="312" y="338" class="s" text-anchor="middle">not the builder's family</text>
+<line x1="438" y1="325" x2="474" y2="325" class="acc1" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="456" y="318" class="sa" text-anchor="middle">or</text>
+<rect x="480" y="302" width="240" height="46" rx="6" class="ln"/>
+<text x="600" y="322" class="t" text-anchor="middle">DeepSeek V4 Flash</text>
+<text x="600" y="338" class="s" text-anchor="middle">DGX Sparks</text>
+
+<!-- Row 6: Build and test machines -->
+<rect x="20" y="358" width="160" height="46" rx="6" class="mut"/>
+<text x="100" y="378" class="hb" text-anchor="middle">Build and test</text>
+<text x="100" y="394" class="hb" text-anchor="middle">machines</text>
+<rect x="192" y="358" width="240" height="46" rx="6" class="ln"/>
+<text x="312" y="378" class="t" text-anchor="middle">GitHub CI runners</text>
+<text x="312" y="394" class="s" text-anchor="middle">PR checks and merge queue</text>
+<line x1="438" y1="381" x2="474" y2="381" class="acc1" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="456" y="374" class="sa" text-anchor="middle">or</text>
+<rect x="480" y="358" width="240" height="46" rx="6" class="ln"/>
+<text x="600" y="378" class="t" text-anchor="middle">Mac Studios + x86 Linux</text>
+<text x="600" y="394" class="s" text-anchor="middle">full test receipts and builds</text>
+
+<!-- Row 7: Owner -->
+<rect x="20" y="414" width="160" height="40" rx="6" class="mut"/>
+<text x="100" y="438" class="hb" text-anchor="middle">Owner</text>
+<rect x="192" y="414" width="528" height="40" rx="6" class="ln"/>
+<text x="456" y="438" class="t" text-anchor="middle">You, on your phone: goals, decisions, logins, approvals</text>
+
+<!-- Right bracket linking Builders != Reviewers -->
+<path d="M730 140 L738 140 L738 230 L730 230" class="ln"/>
+<path d="M730 252 L738 252 L738 342 L730 342" class="ln"/>
+<path d="M738 185 L758 185 L758 297 L738 297" class="acc"/>
+<circle cx="758" cy="241" r="14" fill="#ffffff" stroke="#d9774b" stroke-width="2.5"/>
+<text x="758" y="246" class="ha" text-anchor="middle">&#x2260;</text>
+
+<!-- Fixed rule banner -->
+<rect x="20" y="468" width="760" height="54" rx="8" class="soft"/>
+<rect x="20" y="468" width="760" height="54" rx="8" class="acc"/>
+<text x="36" y="490" class="ha">Fixed rule: nothing approves its own work</text>
+<text x="36" y="509" class="t">Every reviewer comes from a different AI family than the builder (at least one strict family on core code).</text>
+</svg>

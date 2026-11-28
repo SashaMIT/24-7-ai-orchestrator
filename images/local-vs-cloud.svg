@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390" width="800" height="390" role="img" aria-label="Comparison of cloud slots and local slots feeding a hybrid lab that shifts proven work local over time">
+<title>Comparison of cloud slots and local slots feeding a hybrid lab that shifts proven work local over time</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hb{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ha{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .sa{font:600 12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .mut{stroke:#d0d7de;fill:#f6f8fa;stroke-width:1}
+  .mutln{stroke:#8c959f;fill:none;stroke-width:1.5}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .div{stroke:#d0d7de;stroke-width:1}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="799" height="389" rx="10" class="bg"/>
+<text x="20" y="30" class="h">Cloud vs local: why the lab stays hybrid</text>
+<text x="20" y="48" class="s">Combine frontier strength with owned hardware, and shift slots local as models hold up.</text>
+
+<!-- Left: Cloud slots -->
+<rect x="20" y="68" width="228" height="228" rx="8" class="ln"/>
+<text x="36" y="92" class="h">Cloud slots</text>
+<text x="36" y="108" class="s">Frontier strength, no hardware</text>
+<line x1="20" y1="118" x2="248" y2="118" class="div"/>
+<text x="36" y="144" class="t">+ Strongest models today</text>
+<text x="36" y="174" class="t">+ Zero local hardware</text>
+<text x="36" y="204" class="s">&#x2013; Weekly quota limits</text>
+<text x="36" y="234" class="s">&#x2013; Briefs leave your network</text>
+<text x="36" y="264" class="s">&#x2013; Vendor can change models</text>
+
+<!-- Center: Hybrid lab -->
+<rect x="274" y="68" width="252" height="228" rx="8" class="soft"/>
+<rect x="274" y="68" width="252" height="228" rx="8" class="acc"/>
+<text x="290" y="92" class="ha">Hybrid lab</text>
+<text x="290" y="108" class="s">Pick per slot, move local over time</text>
+<line x1="274" y1="118" x2="526" y2="118" class="div"/>
+<text x="290" y="144" class="t">Orchestrator: cloud frontier</text>
+<text x="290" y="174" class="t">Builders: cloud or local</text>
+<text x="290" y="204" class="t">Reviewers: 2 other families</text>
+<text x="290" y="234" class="t">Full test runs: always local</text>
+<text x="290" y="264" class="t">Secrets and data: stay local</text>
+
+<!-- Right: Local slots -->
+<rect x="552" y="68" width="228" height="228" rx="8" class="ln"/>
+<text x="568" y="92" class="h">Local slots</text>
+<text x="568" y="108" class="s">Owned, private, all night</text>
+<line x1="552" y1="118" x2="780" y2="118" class="div"/>
+<text x="568" y="144" class="t">+ Unlimited tokens all night</text>
+<text x="568" y="174" class="t">+ Code and data stay on LAN</text>
+<text x="568" y="204" class="t">+ Yours, never rate-limited</text>
+<text x="568" y="234" class="s">&#x2013; Needs hardware and cooling</text>
+<text x="568" y="264" class="s">&#x2013; Below frontier on hard jobs</text>
+
+<!-- Connectors -->
+<line x1="248" y1="182" x2="271" y2="182" class="mutln" marker-end="url(#g)"/>
+<line x1="552" y1="182" x2="529" y2="182" class="mutln" marker-end="url(#g)"/>
+
+<!-- Direction bar -->
+<rect x="20" y="312" width="760" height="60" rx="8" class="mut"/>
+<text x="36" y="340" class="hb">Start: cloud</text>
+<line x1="130" y1="336" x2="660" y2="336" class="acc" marker-end="url(#a)"/>
+<text x="395" y="328" class="sa" text-anchor="middle">Benchmark on known bugs, then shift proven slots local</text>
+<text x="672" y="340" class="hb">Grow: local</text>
+<text x="400" y="361" class="s" text-anchor="middle">Five gains: ownership &#xb7; IP protection &#xb7; privacy &#xb7; no per-token bill &#xb7; cross-family quality</text>
+</svg>

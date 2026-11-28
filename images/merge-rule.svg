@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" width="800" height="410" role="img" aria-label="The five conditions required before any code change merges into main, plus the rules for Lows, late Highs in the queue, and non-product changes">
+<title>The five conditions required before any code change merges into main, plus the rules for Lows, late Highs in the queue, and non-product changes</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hbig{font:600 16px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hb{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ha{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .sa{font:600 12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .mut{stroke:#d0d7de;fill:#f6f8fa;stroke-width:1}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .acc1{stroke:#d9774b;fill:none;stroke-width:1.5}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="799" height="409" rx="10" class="bg"/>
+<text x="20" y="30" class="h">The merge rule: all five must hold</text>
+<text x="20" y="48" class="s">One missing item blocks the merge. Orchestrator merges alone only when the standing brief allows it.</text>
+
+<!-- Item 1 -->
+<rect x="20" y="66" width="544" height="44" rx="7" class="ln"/>
+<rect x="34" y="78" width="20" height="20" rx="4" class="soft"/>
+<rect x="34" y="78" width="20" height="20" rx="4" class="acc1"/>
+<path d="M39 88 L43 92 L50 83" class="acc1"/>
+<text x="66" y="84" class="hb">1. Two independent reviews</text>
+<text x="66" y="101" class="s">Two families other than the builder, both on the final round</text>
+
+<!-- Item 2 -->
+<rect x="20" y="118" width="544" height="44" rx="7" class="ln"/>
+<rect x="34" y="130" width="20" height="20" rx="4" class="soft"/>
+<rect x="34" y="130" width="20" height="20" rx="4" class="acc1"/>
+<path d="M39 140 L43 144 L50 135" class="acc1"/>
+<text x="66" y="136" class="hb">2. No blocking findings</text>
+<text x="66" y="153" class="s">Zero Highs anywhere; zero Mediums in changed lines</text>
+
+<!-- Item 3 -->
+<rect x="20" y="170" width="544" height="44" rx="7" class="ln"/>
+<rect x="34" y="182" width="20" height="20" rx="4" class="soft"/>
+<rect x="34" y="182" width="20" height="20" rx="4" class="acc1"/>
+<path d="M39 192 L43 196 L50 187" class="acc1"/>
+<text x="66" y="188" class="hb">3. Full Mac and Linux receipts</text>
+<text x="66" y="205" class="s">Full test suites green on both platforms at the exact commit</text>
+
+<!-- Item 4 -->
+<rect x="20" y="222" width="544" height="44" rx="7" class="ln"/>
+<rect x="34" y="234" width="20" height="20" rx="4" class="soft"/>
+<rect x="34" y="234" width="20" height="20" rx="4" class="acc1"/>
+<path d="M39 244 L43 248 L50 239" class="acc1"/>
+<text x="66" y="240" class="hb">4. Green pull request CI</text>
+<text x="66" y="257" class="s">Required CI check passes on the pull request</text>
+
+<!-- Item 5 -->
+<rect x="20" y="274" width="544" height="44" rx="7" class="ln"/>
+<rect x="34" y="286" width="20" height="20" rx="4" class="soft"/>
+<rect x="34" y="286" width="20" height="20" rx="4" class="acc1"/>
+<path d="M39 296 L43 300 L50 291" class="acc1"/>
+<text x="66" y="292" class="hb">5. Merge queue passed</text>
+<text x="66" y="309" class="s">Tested against the latest main before landing</text>
+
+<!-- Convergence bracket to Merged -->
+<line x1="564" y1="88" x2="586" y2="88" class="ln"/>
+<line x1="564" y1="140" x2="586" y2="140" class="ln"/>
+<line x1="564" y1="192" x2="586" y2="192" class="ln"/>
+<line x1="564" y1="244" x2="586" y2="244" class="ln"/>
+<line x1="564" y1="296" x2="586" y2="296" class="ln"/>
+<line x1="586" y1="88" x2="586" y2="296" class="ln"/>
+<line x1="586" y1="192" x2="620" y2="192" class="acc" marker-end="url(#a)"/>
+
+<rect x="624" y="146" width="156" height="92" rx="10" class="soft"/>
+<rect x="624" y="146" width="156" height="92" rx="10" class="acc"/>
+<text x="702" y="176" class="sa" text-anchor="middle">All 5 hold</text>
+<text x="702" y="199" class="hbig" text-anchor="middle">Merged</text>
+<text x="702" y="220" class="s" text-anchor="middle">into main</text>
+
+<!-- Bottom policy cards -->
+<rect x="20" y="334" width="244" height="60" rx="8" class="mut"/>
+<text x="34" y="354" class="hb">Does not block</text>
+<text x="34" y="371" class="s">Lows, and non-security Mediums</text>
+<text x="34" y="386" class="s">in untouched code (log follow-up)</text>
+
+<rect x="278" y="334" width="244" height="60" rx="8" class="soft"/>
+<rect x="278" y="334" width="244" height="60" rx="8" class="acc1"/>
+<text x="292" y="354" class="ha">Late High in the queue</text>
+<text x="292" y="371" class="s">Queued is not merged yet: pull</text>
+<text x="292" y="386" class="s">it back and fix like a review High</text>
+
+<rect x="536" y="334" width="244" height="60" rx="8" class="mut"/>
+<text x="550" y="354" class="hb">No product code (optional)</text>
+<text x="550" y="371" class="s">Docs, tests or scripts only:</text>
+<text x="550" y="386" class="s">1 reviewer plus green CI</text>
+</svg>

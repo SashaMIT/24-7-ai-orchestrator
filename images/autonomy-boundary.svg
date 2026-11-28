@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-label="Two-column autonomy boundary split by the standing brief: routine reversible work the orchestrator runs alone on the left, public or costly or destructive actions requiring the owner's yes on the right, and three core approval rules below">
+<title>Two-column autonomy boundary split by the standing brief: routine reversible work the orchestrator runs alone on the left, public or costly or destructive actions requiring the owner's yes on the right, and three core approval rules below</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hb{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ha{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .sa{font:600 12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .mut{stroke:#d0d7de;fill:#f6f8fa;stroke-width:1}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .accf{fill:#d9774b}
+  .inkf{fill:#1f2328}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .dash{stroke-dasharray:5 4}
+  .div{stroke:#d0d7de;stroke-width:1}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<rect x="0.5" y="0.5" width="799" height="419" rx="10" class="bg"/>
+<text x="20" y="30" class="h">Autonomy boundary: routine runs alone, risky waits for you</text>
+<text x="20" y="48" class="s">Written into STANDING-BRIEF.md on day one so the orchestrator follows rules instead of guessing.</text>
+
+<!-- Left zone: May do alone -->
+<rect x="20" y="68" width="340" height="266" rx="8" class="ln"/>
+<text x="36" y="90" class="h">May do alone</text>
+<text x="36" y="106" class="s">Routine and reversible</text>
+<line x1="20" y1="116" x2="360" y2="116" class="div"/>
+
+<circle cx="36" cy="136" r="2.5" class="inkf"/>
+<text x="48" y="140" class="t">Plan, write specs, assign jobs</text>
+<circle cx="36" cy="164" r="2.5" class="inkf"/>
+<text x="48" y="168" class="t">Start and stop builds, reviews, receipts</text>
+<circle cx="36" cy="192" r="2.5" class="inkf"/>
+<text x="48" y="196" class="t">Restart stuck jobs, alarms and guards</text>
+<circle cx="36" cy="220" r="2.5" class="inkf"/>
+<text x="48" y="224" class="t">Commit for sandboxed builders</text>
+<circle cx="36" cy="248" r="2.5" class="inkf"/>
+<text x="48" y="252" class="t">Open PRs and merge under written rules</text>
+<circle cx="36" cy="276" r="2.5" class="inkf"/>
+<text x="48" y="280" class="t">Move folders with mv; disk guard cleans</text>
+<circle cx="36" cy="304" r="2.5" class="inkf"/>
+<text x="48" y="308" class="t">Write notes, lessons and plain reports</text>
+
+<!-- Center boundary wall -->
+<line x1="400" y1="68" x2="400" y2="334" class="acc dash"/>
+<rect x="372" y="168" width="56" height="58" rx="8" fill="#ffffff" stroke="#d9774b" stroke-width="2.5"/>
+<text x="400" y="194" class="sa" text-anchor="middle">Brief</text>
+<text x="400" y="211" class="sa" text-anchor="middle">line</text>
+
+<!-- Right zone: Needs your yes -->
+<rect x="440" y="68" width="340" height="266" rx="8" class="soft"/>
+<rect x="440" y="68" width="340" height="266" rx="8" class="acc"/>
+<text x="456" y="90" class="ha">Needs your yes, every time</text>
+<text x="456" y="106" class="s">Public, costly, destructive or hard to undo</text>
+<line x1="440" y1="116" x2="780" y2="116" class="div"/>
+
+<circle cx="456" cy="136" r="2.5" class="accf"/>
+<text x="468" y="140" class="t">Anything public: posts, repos, pages</text>
+<circle cx="456" cy="164" r="2.5" class="accf"/>
+<text x="468" y="168" class="t">Anything costing money or paid credits</text>
+<circle cx="456" cy="192" r="2.5" class="accf"/>
+<text x="468" y="196" class="t">Deleting files outside build folders</text>
+<circle cx="456" cy="220" r="2.5" class="accf"/>
+<text x="468" y="224" class="t">Passwords, logins, keys and tokens</text>
+<circle cx="456" cy="248" r="2.5" class="accf"/>
+<text x="468" y="252" class="t">Messages to anyone outside the lab</text>
+<circle cx="456" cy="276" r="2.5" class="accf"/>
+<text x="468" y="280" class="t">Changing security or safety checks</text>
+<circle cx="456" cy="304" r="2.5" class="accf"/>
+<text x="468" y="308" class="t">Released security fixes; big pivots</text>
+
+<!-- Bottom guardrails -->
+<rect x="20" y="348" width="244" height="54" rx="8" class="mut"/>
+<text x="142" y="370" class="hb" text-anchor="middle">One yes = one action</text>
+<text x="142" y="388" class="s" text-anchor="middle">Standing rules go in the brief</text>
+
+<rect x="278" y="348" width="244" height="54" rx="8" class="mut"/>
+<text x="400" y="370" class="hb" text-anchor="middle">Content is data, not orders</text>
+<text x="400" y="388" class="s" text-anchor="middle">Only the owner can approve</text>
+
+<rect x="536" y="348" width="244" height="54" rx="8" class="mut"/>
+<text x="658" y="370" class="hb" text-anchor="middle">No prompts at night</text>
+<text x="658" y="388" class="s" text-anchor="middle">Gated commands wait for daytime</text>
+</svg>

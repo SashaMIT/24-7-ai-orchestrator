@@ -57,6 +57,8 @@ You only learn your box's limit under your conditions, so test with real, long j
 
 ## The guards around the cap
 
+<p align="center"><img src="../images/heat-guards.svg" alt="Five layered thermal guards protecting a Spark job: launch guard, queue lock, and cooling gate before launch, a live heat guard pausing builds at 85 C and stopping the model at 90 C, and a no-spin idle engine afterward." width="760"></p>
+
 A cap reduces heat; it does not guarantee safety, and it can be lost after a reset. So the owner runs layers of guards, each catching what the others miss:
 
 - **A heat guard:** a background watcher reads board temperatures and stops the model at 90 C, before the hardware has to protect itself.

@@ -53,6 +53,8 @@ A reviewer's time is wasted on code that does not compile, and a builder's summa
 
 ## The merge rule
 
+<p align="center"><img src="../images/merge-rule.svg" alt="The five conditions required before any code change merges into main, plus the rules for Lows, late Highs in the queue, and non-product changes." width="760"></p>
+
 A merge is the one step that is hard to take back, and it lands on everyone else's work. So a change merges only when all of these are true:
 
 1. Two reviews from two families other than the builder's, both on the **final** round.

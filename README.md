@@ -11,6 +11,8 @@ The pattern works with whatever local hardware you have: one Mac, a gaming PC wi
 
 ## Why hybrid
 
+<p align="center"><img src="images/local-vs-cloud.svg" alt="Comparison of cloud slots and local slots feeding a hybrid lab that shifts proven work local over time." width="760"></p>
+
 Going fully local today means giving up the strongest models. Going fully cloud means renting all of your intelligence, sending all of your code out, and stopping when a quota runs out. A hybrid lab sits in between and moves toward local over time.
 
 | Reason | What it means in practice |
@@ -73,6 +75,8 @@ Two things wake the orchestrator: a heartbeat every 15 minutes, and the alert lo
 
 ## Who does what
 
+<p align="center"><img src="images/roles-slots.svg" alt="Every lab role shown as a slot with its cloud option and local option side by side, plus the fixed rule that reviewers always come from different AI families than the builder." width="760"></p>
+
 Every role in the lab is a slot, not a fixed product: each one can be filled by a cloud AI or by a model on your own hardware, and you can move a slot between them whenever your hardware, quotas or results change. The only fixed rules are that every worker has one clear job and none approves its own work, so a reviewer always comes from a different AI family than the builder. The options this lab uses for each slot:
 
 | Role | Cloud option (model, setting) | Local option (model, engine) | What the role does |
@@ -92,6 +96,8 @@ Pick per slot. Local models give unlimited tokens and keep that slot's work on y
 ---
 
 ## What you need: three budget tiers
+
+<p align="center"><img src="images/budget-tiers.svg" alt="Three budget tiers from Start to Grow to Full lab, with the key items in each tier and upgrade arrows naming the bottleneck each step fixes." width="760"></p>
 
 Buying the full lab before you know what you need is the most expensive way to start. Each tier below works on its own, and each upgrade fixes the bottleneck of the tier before it.
 

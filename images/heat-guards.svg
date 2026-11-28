@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 368" width="800" height="368" role="img" aria-label="Five layered thermal guards protecting a Spark job: launch guard, queue lock, and cooling gate before launch, a live heat guard pausing builds at 85 C and stopping the model at 90 C, and a no-spin idle engine afterward">
+<title>Five layered thermal guards protecting a Spark job: launch guard, queue lock, and cooling gate before launch, a live heat guard pausing builds at 85 C and stopping the model at 90 C, and a no-spin idle engine afterward</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hb{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ha{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .sa{font:600 12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .mut{stroke:#d0d7de;fill:#f6f8fa;stroke-width:1}
+  .mutln{stroke:#8c959f;fill:none;stroke-width:1.5}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .acc1{stroke:#d9774b;fill:none;stroke-width:1.5}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="799" height="367" rx="10" class="bg"/>
+<text x="20" y="30" class="h">Five layered guards around the GPU clock cap</text>
+<text x="20" y="48" class="s">Each layer catches what the others miss, from before launch through idle cooldown.</text>
+
+<!-- Phase labels -->
+<text x="246" y="72" class="s" text-anchor="middle">Before a job starts</text>
+<text x="559" y="72" class="sa" text-anchor="middle">While running</text>
+<text x="713" y="72" class="s" text-anchor="middle">When idle</text>
+
+<!-- Stage 1: Launch guard -->
+<rect x="20" y="84" width="134" height="82" rx="8" class="ln"/>
+<text x="87" y="106" class="hb" text-anchor="middle">1. Launch guard</text>
+<text x="87" y="126" class="t" text-anchor="middle">Cap applied?</text>
+<text x="87" y="146" class="s" text-anchor="middle">e.g. 1300 MHz</text>
+
+<line x1="87" y1="166" x2="87" y2="201" class="acc" marker-end="url(#a)"/>
+<text x="97" y="188" class="sa">missing</text>
+<rect x="26" y="204" width="122" height="34" rx="6" class="soft"/>
+<rect x="26" y="204" width="122" height="34" rx="6" class="acc1"/>
+<text x="87" y="225" class="sa" text-anchor="middle">Refuse job</text>
+
+<line x1="154" y1="125" x2="174" y2="125" class="mutln" marker-end="url(#g)"/>
+
+<!-- Stage 2: Queue lock -->
+<rect x="176" y="84" width="134" height="82" rx="8" class="ln"/>
+<text x="243" y="106" class="hb" text-anchor="middle">2. Queue lock</text>
+<text x="243" y="126" class="t" text-anchor="middle">1 job per Spark</text>
+<text x="243" y="146" class="s" text-anchor="middle">loads never stack</text>
+
+<line x1="243" y1="166" x2="243" y2="201" class="mutln" marker-end="url(#g)"/>
+<text x="253" y="188" class="s">busy</text>
+<rect x="182" y="204" width="122" height="34" rx="6" class="mut"/>
+<text x="243" y="225" class="s" text-anchor="middle">Wait in queue</text>
+
+<line x1="310" y1="125" x2="330" y2="125" class="mutln" marker-end="url(#g)"/>
+
+<!-- Stage 3: Cooling gate -->
+<rect x="332" y="84" width="140" height="82" rx="8" class="ln"/>
+<text x="402" y="106" class="hb" text-anchor="middle">3. Cooling gate</text>
+<text x="402" y="126" class="t" text-anchor="middle">Boards under 80 C</text>
+<text x="402" y="146" class="s" text-anchor="middle">builds: 78 C + idle</text>
+
+<line x1="402" y1="166" x2="402" y2="201" class="mutln" marker-end="url(#g)"/>
+<text x="412" y="188" class="s">too hot</text>
+<rect x="342" y="204" width="118" height="34" rx="6" class="mut"/>
+<text x="401" y="225" class="s" text-anchor="middle">Wait to cool</text>
+
+<line x1="472" y1="125" x2="494" y2="125" class="acc" marker-end="url(#a)"/>
+
+<!-- Stage 4: Job runs -->
+<rect x="496" y="84" width="126" height="82" rx="8" class="soft"/>
+<rect x="496" y="84" width="126" height="82" rx="8" class="acc"/>
+<text x="559" y="114" class="ha" text-anchor="middle">Job runs</text>
+<text x="559" y="134" class="s" text-anchor="middle">model or build</text>
+<text x="559" y="150" class="s" text-anchor="middle">on the Spark</text>
+
+<line x1="622" y1="125" x2="644" y2="125" class="mutln" marker-end="url(#g)"/>
+
+<!-- Stage 5: No-spin engine -->
+<rect x="646" y="84" width="134" height="82" rx="8" class="ln"/>
+<text x="713" y="106" class="hb" text-anchor="middle">5. No-spin idle</text>
+<text x="713" y="126" class="t" text-anchor="middle">RDMA proxies nap</text>
+<text x="713" y="146" class="s" text-anchor="middle">boards cool down</text>
+
+<!-- Live watcher: 4. Heat guard -->
+<line x1="559" y1="204" x2="559" y2="169" class="acc" marker-end="url(#a)"/>
+<text x="569" y="190" class="sa">watches temp</text>
+<rect x="476" y="204" width="304" height="86" rx="8" class="soft"/>
+<rect x="476" y="204" width="304" height="86" rx="8" class="acc"/>
+<text x="492" y="228" class="ha">4. Heat guard (boot service)</text>
+<text x="492" y="250" class="t">85 C or busy GPU: pause builds</text>
+<text x="492" y="272" class="t">90 C: stop model before throttle</text>
+
+<!-- Bottom note -->
+<rect x="20" y="308" width="760" height="42" rx="8" class="mut"/>
+<text x="400" y="333" class="s" text-anchor="middle">Heartbeat checks the heat guard is running; every new or reset Spark gets cap + no-spin build + heat guard.</text>
+</svg>

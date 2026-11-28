@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 374" width="800" height="374" role="img" aria-label="Flow of the disk guard launch agent running every 15 minutes outside Claude Code, checking free space against the floor and skipping .git repos and active folders before removing build outputs">
+<title>Flow of the disk guard launch agent running every 15 minutes outside Claude Code, checking free space against the floor and skipping .git repos and active folders before removing build outputs</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hb{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ha{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .sa{font:600 12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .mut{stroke:#d0d7de;fill:#f6f8fa;stroke-width:1}
+  .mutln{stroke:#8c959f;fill:none;stroke-width:1.5}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .acc1{stroke:#d9774b;fill:none;stroke-width:1.5}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="799" height="373" rx="10" class="bg"/>
+<text x="20" y="30" class="h">Disk guard: automatic cleanup with two hard safety locks</text>
+<text x="20" y="48" class="s">Runs every 15 min from a launch agent outside Claude Code, so it never triggers an approval prompt.</text>
+
+<!-- Row 1 -->
+<rect x="20" y="76" width="142" height="58" rx="8" class="ln"/>
+<text x="91" y="100" class="hb" text-anchor="middle">Launch agent</text>
+<text x="91" y="118" class="s" text-anchor="middle">every 15 min</text>
+
+<line x1="162" y1="105" x2="194" y2="105" class="mutln" marker-end="url(#g)"/>
+
+<rect x="196" y="76" width="150" height="58" rx="8" class="ln"/>
+<text x="271" y="100" class="hb" text-anchor="middle">Free below floor?</text>
+<text x="271" y="118" class="s" text-anchor="middle">default 40 GB</text>
+
+<!-- No branch -->
+<line x1="271" y1="134" x2="271" y2="165" class="mutln" marker-end="url(#g)"/>
+<text x="281" y="154" class="s">No</text>
+<rect x="206" y="168" width="130" height="32" rx="6" class="mut"/>
+<text x="271" y="188" class="s" text-anchor="middle">OK &#xb7; exit</text>
+
+<!-- Yes branch -->
+<line x1="346" y1="105" x2="394" y2="105" class="acc" marker-end="url(#a)"/>
+<text x="370" y="96" class="sa" text-anchor="middle">Yes</text>
+
+<rect x="396" y="76" width="168" height="58" rx="8" class="soft"/>
+<rect x="396" y="76" width="168" height="58" rx="8" class="acc"/>
+<text x="480" y="100" class="ha" text-anchor="middle">ACTION disk-low</text>
+<text x="480" y="118" class="s" text-anchor="middle">report-only stops here</text>
+
+<line x1="564" y1="105" x2="610" y2="105" class="acc" marker-end="url(#a)"/>
+<text x="587" y="96" class="sa" text-anchor="middle">clean</text>
+
+<rect x="612" y="76" width="168" height="58" rx="8" class="ln"/>
+<text x="696" y="100" class="hb" text-anchor="middle">Scan build folders</text>
+<text x="696" y="118" class="s" text-anchor="middle">largest first</text>
+
+<!-- Clean connector from Row 1 to Row 2 -->
+<path d="M696 134 L696 213 L123 213 L123 228" class="ln" marker-end="url(#g)"/>
+
+<!-- Row 2: Safety checks and clean action -->
+<rect x="20" y="230" width="206" height="64" rx="8" class="acc1"/>
+<text x="123" y="249" class="sa" text-anchor="middle">Safety lock 1</text>
+<text x="123" y="267" class="hb" text-anchor="middle">Has a .git?</text>
+<text x="123" y="284" class="s" text-anchor="middle">Main repo holds worktrees</text>
+
+<line x1="123" y1="294" x2="123" y2="321" class="acc" marker-end="url(#a)"/>
+<text x="133" y="312" class="sa">Yes</text>
+<rect x="48" y="324" width="150" height="30" rx="6" class="soft"/>
+<rect x="48" y="324" width="150" height="30" rx="6" class="acc1"/>
+<text x="123" y="343" class="sa" text-anchor="middle">NEVER touch &#xb7; skip</text>
+
+<line x1="226" y1="262" x2="270" y2="262" class="mutln" marker-end="url(#g)"/>
+<text x="248" y="254" class="s" text-anchor="middle">No</text>
+
+<rect x="272" y="230" width="224" height="64" rx="8" class="acc1"/>
+<text x="384" y="249" class="sa" text-anchor="middle">Safety lock 2</text>
+<text x="384" y="267" class="hb" text-anchor="middle">Written under 15m or open?</text>
+<text x="384" y="284" class="s" text-anchor="middle">Active build or test folder</text>
+
+<line x1="384" y1="294" x2="384" y2="321" class="mutln" marker-end="url(#g)"/>
+<text x="394" y="312" class="s">Yes</text>
+<rect x="309" y="324" width="150" height="30" rx="6" class="mut"/>
+<text x="384" y="343" class="s" text-anchor="middle">In use &#xb7; skip</text>
+
+<line x1="496" y1="262" x2="540" y2="262" class="acc" marker-end="url(#a)"/>
+<text x="518" y="254" class="sa" text-anchor="middle">No</text>
+
+<rect x="542" y="230" width="238" height="64" rx="8" class="ln"/>
+<text x="661" y="253" class="hb" text-anchor="middle">Remove build folder</text>
+<text x="661" y="271" class="t" text-anchor="middle">Re-check free space</text>
+<text x="661" y="286" class="s" text-anchor="middle">next largest until floor met</text>
+
+<line x1="661" y1="294" x2="661" y2="321" class="mutln" marker-end="url(#g)"/>
+<rect x="556" y="324" width="210" height="30" rx="6" class="mut"/>
+<text x="661" y="343" class="s" text-anchor="middle">Free space above floor &#xb7; exit</text>
+</svg>

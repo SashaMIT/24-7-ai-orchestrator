@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Three budget tiers from Start to Grow to Full lab, with the key items in each tier and upgrade arrows naming the bottleneck each step fixes">
+<title>Three budget tiers from Start to Grow to Full lab, with the key items in each tier and upgrade arrows naming the bottleneck each step fixes</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .hb{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ha{font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#d9774b}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .mut{stroke:#d0d7de;fill:#f6f8fa;stroke-width:1}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .acc1{stroke:#d9774b;fill:none;stroke-width:1.5}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .div{stroke:#d0d7de;stroke-width:1}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="799" height="449" rx="10" class="bg"/>
+<text x="20" y="30" class="h">Three budget tiers: start small, upgrade at the bottleneck</text>
+<text x="20" y="48" class="s">Each tier works on its own. Add hardware only when you hit the bottleneck of the tier before it.</text>
+
+<!-- Tier 1: Start -->
+<rect x="20" y="66" width="232" height="284" rx="8" class="ln"/>
+<text x="34" y="88" class="h">Tier 1: Start</text>
+<text x="34" y="104" class="s">Working pattern tonight</text>
+<line x1="20" y1="114" x2="252" y2="114" class="div"/>
+<text x="34" y="132" class="s">Orchestrator host</text>
+<text x="34" y="148" class="t">Mac you own, never sleep</text>
+<text x="34" y="170" class="s">Orchestrator</text>
+<text x="34" y="186" class="t">Claude Code (daily use)</text>
+<text x="34" y="208" class="s">Other AI tools</text>
+<text x="34" y="224" class="t">1 CLI from another family</text>
+<text x="34" y="246" class="s">Local models</text>
+<text x="34" y="262" class="t">None yet</text>
+<text x="34" y="284" class="s">Build and test</text>
+<text x="34" y="300" class="t">Same Mac + GitHub CI</text>
+<text x="34" y="322" class="s">Network and backup</text>
+<text x="34" y="338" class="t">Your home router</text>
+
+<!-- Tier 2: Grow -->
+<rect x="284" y="66" width="232" height="284" rx="8" class="ln"/>
+<text x="298" y="88" class="h">Tier 2: Grow</text>
+<text x="298" y="104" class="s">Always-on + first local AI</text>
+<line x1="284" y1="114" x2="516" y2="114" class="div"/>
+<text x="298" y="132" class="s">Orchestrator host</text>
+<text x="298" y="148" class="t">Dedicated Mac mini + UPS</text>
+<text x="298" y="170" class="s">Orchestrator</text>
+<text x="298" y="186" class="t">Claude Code (24/7)</text>
+<text x="298" y="208" class="s">Other AI tools</text>
+<text x="298" y="224" class="t">2 to 3 CLIs or local models</text>
+<text x="298" y="246" class="s">Local models</text>
+<text x="298" y="262" class="t">1 GPU box (Spark or PC)</text>
+<text x="298" y="284" class="s">Build and test</text>
+<text x="298" y="300" class="t">Add 1 Linux machine</text>
+<text x="298" y="322" class="s">Network and backup</text>
+<text x="298" y="338" class="t">Fixed router addresses</text>
+
+<!-- Tier 3: Full lab -->
+<rect x="548" y="66" width="232" height="284" rx="8" class="acc"/>
+<text x="562" y="88" class="h">Tier 3: Full lab</text>
+<text x="562" y="104" class="s">Full hybrid capacity</text>
+<line x1="548" y1="114" x2="780" y2="114" class="div"/>
+<text x="562" y="132" class="s">Orchestrator host</text>
+<text x="562" y="148" class="t">Mac mini + UPS + KVM</text>
+<text x="562" y="170" class="s">Orchestrator</text>
+<text x="562" y="186" class="t">Claude Code (Opus 5.5, high)</text>
+<text x="562" y="208" class="s">Other AI tools</text>
+<text x="562" y="224" class="t">Grok, Codex, Gemini + local</text>
+<text x="562" y="246" class="s">Local models</text>
+<text x="562" y="262" class="t">4x Spark + GLM on Studios</text>
+<text x="562" y="284" class="s">Build and test</text>
+<text x="562" y="300" class="t">2x Mac Studio + x86 Linux</text>
+<text x="562" y="322" class="s">Network and backup</text>
+<text x="562" y="338" class="t">400G switch + NAS + Tailscale</text>
+
+<!-- Header progression arrows -->
+<line x1="252" y1="90" x2="281" y2="90" class="acc" marker-end="url(#a)"/>
+<line x1="516" y1="90" x2="545" y2="90" class="acc" marker-end="url(#a)"/>
+
+<!-- Bottleneck bridge 1: Start -> Grow -->
+<line x1="136" y1="350" x2="136" y2="374" class="acc"/>
+<line x1="330" y1="374" x2="330" y2="353" class="acc" marker-end="url(#a)"/>
+<rect x="40" y="374" width="346" height="58" rx="8" class="soft"/>
+<rect x="40" y="374" width="346" height="58" rx="8" class="acc1"/>
+<text x="213" y="396" class="ha" text-anchor="middle">Start &#x2192; Grow fixes:</text>
+<text x="213" y="416" class="t" text-anchor="middle">Host sleep, 1-family review, quota and CI wait</text>
+
+<!-- Bottleneck bridge 2: Grow -> Full lab -->
+<line x1="470" y1="350" x2="470" y2="374" class="acc"/>
+<line x1="664" y1="374" x2="664" y2="353" class="acc" marker-end="url(#a)"/>
+<rect x="414" y="374" width="346" height="58" rx="8" class="soft"/>
+<rect x="414" y="374" width="346" height="58" rx="8" class="acc1"/>
+<text x="587" y="396" class="ha" text-anchor="middle">Grow &#x2192; Full lab fixes:</text>
+<text x="587" y="416" class="t" text-anchor="middle">Large-model split, test speed and remote unlock</text>
+</svg>
