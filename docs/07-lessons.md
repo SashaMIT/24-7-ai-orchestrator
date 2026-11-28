@@ -32,6 +32,10 @@ What we do now: anything that guards the lab runs as a launch agent or system se
 
 ---
 
+**Side work let the alarms lapse for six hours.**
+What happened: while the orchestrator spent an afternoon on a non-code task with the owner, the alert watcher fired once and was not re-armed, and the recurring heartbeat had quietly expired (scheduled tasks in a session end after a fixed number of days). Two finished builds and three review results sat unread for six hours.
+What we do now: re-arm every alarm in the same turn it fires, whatever else is going on; keep a recurring heartbeat as the backstop and note its expiry date in STATE.md so it is renewed before it lapses.
+
 ## 2. Evidence beats opinions
 
 Reviewers and builders both sound confident when they are wrong. Only evidence at the exact commit settles a question, and these lessons show how evidence itself can mislead.
@@ -237,6 +241,14 @@ What we do now: old build folders are cleaned after every merge, and a pre-fligh
 
 ---
 
+**The disk guard failed silently for a day.**
+What happened: the guard ran its clean-up from a folder that a later tidy-up archived. Every clean-up then failed, and the guard hid the error, so free space fell to 10 GB while it reported nothing.
+What we do now: a guard logs its own failures loudly, never sends them to /dev/null; any script that removes folders first checks no running tool still points at them.
+
+**A rerun into the same backup file mixed two copies.**
+What happened: a backup streamed to the NAS was stopped and rerun into the same file name. Stopping the local side did not stop the writer on the NAS, so both runs wrote into one file and every entry appeared twice. The file-by-file check caught it and nothing was deleted.
+What we do now: write each attempt to a fresh file name, check for leftover writers on the far side, and delete originals only after a file-by-file match.
+
 ## 8. Sandboxed builders
 
 Sandboxes make builders safer and also stop them doing ordinary things. These lessons are about working with those limits instead of around them.
@@ -316,6 +328,10 @@ What happened: a script wrote a brief to the same path it was reading from, so t
 What we do now: copy to a temporary file before transforming.
 
 ---
+
+**A headless browser asked for the owner's password.**
+What happened: a full desktop browser run headless to turn diagrams into images popped a system keychain prompt in front of the owner.
+What we do now: render with a headless-only browser build, always with a mock keychain and a fresh profile, so nothing can ask for a password.
 
 ## 11. Reporting
 
