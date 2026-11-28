@@ -47,7 +47,7 @@ Linux hosts and WSL build boxes have their own recovery notes in [20 · Linux an
 
 **Symptom:** the session has ended or crashed; the phone shows nothing new.
 
-**Check:** are the scripts, builders and receipts still running? Jobs started outside the session keep going and keep writing to the alert log.
+**Check:** are the scripts, builders and receipts still running? Jobs started detached with `bash scripts/launch.sh ...` keep going without the session and keep writing to the alert log; `ls ~/office/running` shows them.
 
 **Fix:**
 1. Start a new [Claude Code](https://github.com/anthropics/claude-code) session in the office folder.

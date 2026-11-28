@@ -71,6 +71,21 @@ Every new or reset Spark gets the same defaults: the clock cap, the no-spin engi
 
 > **Your choice:** the guard and gate temperatures above are the owner's. A lower gate means more waiting between jobs and cooler running; a higher one means less waiting and more heat stops. Keep the guard below the temperature where the hardware throttles or shuts itself down.
 
+## Checks the scripts can run
+
+A guard nobody checks can be off for days. Two settings in `~/office/lab.env` turn the guards above into checks the lab scripts actually run (adapt the host name, service name and sensor path to your machines):
+
+```bash
+# Every heartbeat: each command must pass, or the heartbeat prints "ACTION guard-down".
+GUARD_CHECK_CMDS="ssh -o BatchMode=yes GPU_HOST systemctl is-active --quiet heat-guard"
+
+# Before any local model job (run-build.sh and run-review.sh): the cooling gate.
+# Passes only when the hottest thermal zone on the box is below 80 C.
+PRE_LOCAL_CMD="ssh -o BatchMode=yes GPU_HOST 'cat /sys/class/thermal/thermal_zone*/temp' | awk '{ if (\$1 > m) m = \$1 } END { exit !(m < 80000) }'"
+```
+
+A clock-cap check belongs in `GUARD_CHECK_CMDS` too: a command on the box that exits non-zero when the cap is missing (read the locked clock from your driver's `nvidia-smi -q -d CLOCK` output, or from the status your cap service writes). Test each command by hand once, with the guard stopped, to see it fail.
+
 ## Physical cooling
 
 Settings can only do so much if hot air has nowhere to go. The owner stands the boxes upright with space between them, and stands them over an air purifier. An air purifier helps with dust, but it is not cooling: what keeps boards cool is plain airflow, meaning fans that move room air past the boxes and a clear path for warm exhaust to leave. Watch for a box stuck in a low-power state: in the owner's lab, a full power cycle cleared one.

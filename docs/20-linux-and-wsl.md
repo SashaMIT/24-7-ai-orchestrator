@@ -41,6 +41,16 @@ systemctl --user enable --now lab-heartbeat.timer
 systemctl --user list-timers          # check it is scheduled
 ```
 
+The disk guard is the same pair of files with `disk-guard.sh` in place of the heartbeat. systemd user units also start with a minimal `PATH`, so set it in the service:
+
+```ini
+# lab-disk-guard.service (with a lab-disk-guard.timer like the one above)
+[Service]
+Type=oneshot
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash -c '"$HOME/office/scripts/disk-guard.sh" --clean'
+```
+
 A local model server is the same idea as a long-running service: a `.service` file with `Restart=always`, enabled with `systemctl --user enable --now`, so the engine comes back after a crash or a reboot. Keep its API key in a file only that user can read (see [06 · Safety](06-safety.md#secrets-for-jobs-that-run-without-you)), never in the unit file itself if the unit lives in a shared or backed-up folder.
 
 ## Power on after a power cut

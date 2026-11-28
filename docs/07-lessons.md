@@ -109,7 +109,7 @@ What we do now: re-read any cited line before copying it into a fix spec.
 
 **A local model wrote only the header of its report.**
 What happened: long reviews hit the model's output limit (its thinking counts toward it) and ended with only a title written, yet exited "successfully".
-What we do now: the first line of work in every spec is "create the report file now and append each finding as you go". Big reviews become delta reviews after one full pass.
+What we do now: review briefs ask for the findings first and the long tables last, a review whose last line is not a verdict is booked NO-VERDICT and rerun, and big reviews become delta reviews after one full pass. Builders, who do write files, get the same idea as their first line of work: create `.build-report.md` now and append as you go.
 
 **A read-only reviewer edited files.**
 What happened: a local model told not to edit anything renamed the builder's report and wrote its own.
@@ -345,7 +345,7 @@ What we do now: before a new reviewer counts, run it side by side with a trusted
 
 **A strict prompt helped the lenient reviewer.**
 What happened: a prompt that lists every claim the change makes and records a break attempt for each one (feature off and on, a crash between steps, two callers, old and new files, bounds) made GLM find 3 of 3 known faults while still passing the clean case. That is an initial check on four cases, not proof, which is why the re-measurement below matters.
-What we do now: that method is in [templates/review-prompt.md](../templates/review-prompt.md), with three rules on top. A local PASS that still lists a Medium counts as a HOLD. A local model is never the only strict review family on core code. Each local reviewer is re-measured after about 20 strict reviews.
+What we do now: that method is in [templates/review-prompt.md](../templates/review-prompt.md), with three rules on top. A PASS that still lists a High, or a Medium in changed lines, counts as a HOLD (run-review.sh enforces this for every reviewer, local or cloud). A local model is never the only strict review family on core code. Each local reviewer is re-measured after about 20 strict reviews.
 
 **Give local models focused jobs.**
 What happened: focused reviews and small builds worked well. But 3 of 10 GLM builds timed out at about 90 minutes, and very large reviews stalled.

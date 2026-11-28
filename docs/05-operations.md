@@ -71,7 +71,9 @@ The orchestrator treats every ACTION line as a task for this turn, not a note. R
 
 A heartbeat that cries wolf gets ignored, and one that misses things gives false comfort. So teach it about your lab over time:
 
-- **Put jobs that wait by design** (a watcher waiting for a merge) on a skip list, or every heartbeat flags them as stuck.
+- **Keep jobs that wait by design off the stuck list.** PR watchers (`guard__pr-<n>`) are skipped automatically; add any other by-design waiter to `SKIP_STUCK` in `lab.env`, or every heartbeat flags it as stuck.
+- **Start long jobs detached with [scripts/launch.sh](../scripts/launch.sh),** so a six-hour build or a ten-hour PR watcher survives a session restart and never blocks a turn. Each launched script writes its own pid file and ended line.
+- **Teach it your outside guards.** `GUARD_CHECK_CMDS` in `lab.env` lists commands that must pass (a heat guard running, a clock cap set); each failure is an `ACTION guard-down` line. See [16 · Heat and power](16-heat-and-power.md#checks-the-scripts-can-run).
 - **Count only jobs that really run.** A job waiting in a queue for a lock is not busy.
 - **Keep a pointer to the last alert handled,** so a burst of alerts is never half-read. The heartbeat compares the log length with the pointer.
 

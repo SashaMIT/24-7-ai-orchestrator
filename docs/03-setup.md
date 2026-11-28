@@ -123,7 +123,7 @@ Builders and reviewers from other AI families are what make the lab more than on
 | Tool | Role in the owner's lab | Install (check the vendor's docs; commands change) | Log in |
 |---|---|---|---|
 | [Cursor](https://cursor.com/cli) agent CLI | Builder slot, model `grok-4.7-xhigh` (Grok 4.7, extra-high reasoning) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
-| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder slot (test fixes, smaller slices, designs) and reviewer slot. This lab sets `model = "gpt-6-astra"` in `~/.codex/config.toml`. run-build.sh passes `model_reasoning_effort=xhigh` with `--sandbox workspace-write` for builds; run-review.sh passes `high` (one step lower, to save quota) with `--sandbox read-only` for reviews | `npm install -g @openai/codex` | `codex login` |
+| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder slot (test fixes, smaller slices, designs) and reviewer slot. Both scripts pass the model from `CODEX_MODEL` in `lab.env` (`gpt-6-astra` here): run-build.sh with `model_reasoning_effort=xhigh` and `--sandbox workspace-write` for builds, run-review.sh with `high` (one step lower, to save quota) and `--sandbox read-only` for reviews | `npm install -g @openai/codex` | `codex login` |
 | Google's [Antigravity CLI](https://antigravity.google) (`agy`), which this lab uses for Gemini 4; the [Gemini CLI](https://github.com/google-gemini/gemini-cli) is an alternative | Reviewer slot: reviews every change | `brew install --cask antigravity-cli` (or `npm install -g @google/gemini-cli`) | run it once and sign in |
 
 Then ask Claude to adapt [scripts/run-build.sh](../scripts/run-build.sh) and [scripts/run-review.sh](../scripts/run-review.sh) for the tools you have: spec or brief in, job runs, one `ended:` line to the alert log when it finishes.
@@ -221,6 +221,24 @@ The launch agent, saved as `~/Library/LaunchAgents/lab.heartbeat.plist` and load
 </dict></plist>
 ```
 
+The disk guard runs the same way, every 15 minutes, outside the session, so cleanup never waits on an approval prompt. Launch agents start with a minimal `PATH` that leaves out Homebrew, so set it explicitly. Save as `~/Library/LaunchAgents/lab.disk-guard.plist` and load it with `launchctl load`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>lab.disk-guard</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>-c</string>
+    <string>"$HOME/office/scripts/disk-guard.sh" --clean</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>StartInterval</key><integer>900</integer>
+</dict></plist>
+```
+
+Add the same `EnvironmentVariables` block to the heartbeat's plist, so `gh` and other Homebrew tools are found. Leave out `--clean` until you trust the folder patterns in `lab.env`; then it only reports. On Linux, the equivalent systemd units are in [20 · Linux and WSL](20-linux-and-wsl.md).
+
 > **Your choice:** 15 minutes balances fast reaction against waking the orchestrator (and spending its quota) for nothing. Shorter suits a lab with many short jobs; longer suits one with a few long ones. The alarms below catch job ends at once either way.
 
 The end of a job is caught by alarms: small scripts that wait, then exit when something happens. Claude Code tells the session when a background command exits, so an exit is a wake-up.
@@ -253,7 +271,7 @@ Reason: the review queue backed up behind the night cut-off.
 
 One command waiting for approval froze the owner's orchestrator for six hours. Claude Code asks before running commands that are not on its allow list, and while a prompt waits, the session takes no turns, so alarms and heartbeats pile up unanswered. Before you leave it running:
 
-- Add the routine commands your scripts use to the allow list in your Claude Code settings. [templates/claude-settings.json](../templates/claude-settings.json) is a minimal example: it allows the office scripts (including [scripts/lab-ctl.sh](../scripts/lab-ctl.sh), which pauses lanes, marks reviews superseded, stops its own jobs, removes clean worktrees, deletes merged branches, restores files and probes hosts), git and gh commands that do not push (status, log, diff, add, commit, fetch, merge, worktree add and prune, branch -d, restore, pr create, pr view), `ssh -o BatchMode=yes` probes, `mv`, and the one push wrapper ([scripts/push-branch.sh](../scripts/push-branch.sh)). It keeps `rm`, raw `git push`, uploads and settings edits gated. Gated commands are meant to wait for you, so never plan them for the night. Check the rule format against the official docs for your version.
+- Add the routine commands your scripts use to the allow list in your Claude Code settings. [templates/claude-settings.json](../templates/claude-settings.json) is a minimal example: it allows the office scripts (including [scripts/lab-ctl.sh](../scripts/lab-ctl.sh), which pauses lanes, marks reviews superseded, stops its own jobs, removes clean worktrees, deletes merged branches, restores files and probes hosts), git and gh commands that do not push (status, log, diff, add, commit, fetch, merge, worktree add and prune, branch -d, restore, pr create, pr view; git in a worktree goes through `lab-ctl.sh git <worktree> ...`, because `git -C` matches no rule), [scripts/launch.sh](../scripts/launch.sh) for starting long jobs detached, edits to `specs/`, `STATE.md`, `NEXT-UP.md` and `LESSONS.md`, `ssh -o BatchMode=yes` probes, `mv`, and the one push wrapper ([scripts/push-branch.sh](../scripts/push-branch.sh)). It keeps `rm`, raw `git push`, uploads and settings edits gated. Gated commands are meant to wait for you, so never plan them for the night. Check the rule format against the official docs for your version.
 - Let destructive cleanup run outside the session: [scripts/disk-guard.sh](../scripts/disk-guard.sh) from a launch agent, not `rm -rf` typed by Claude.
 - Add a night rule to the standing brief: "Never run a command that might need my approval while I am away. Use `mv` to move things aside instead of deleting."
 
