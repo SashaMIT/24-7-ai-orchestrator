@@ -177,11 +177,15 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 ```
 24-7-ai-orchestrator/
 ├── README.md
-├── docs/          01 to 20, read in order
-├── images/      diagrams and photos
-├── templates/     standing brief, first prompt, spec, pre-flight, review and grader prompts, settings, checks ledger, CI workflow
-└── scripts/       generic bash templates: heartbeat, alarms, build, review, receipts, locks, disk, PR guard
+├── simple-guide.pdf     the 7-page overview, for anyone
+├── advanced-guide.pdf   the whole blueprint in one document
+├── docs/                01 to 20, read in order
+├── images/              diagrams and photos
+├── templates/           standing brief, first prompt, spec, pre-flight, review and grader prompts, settings, lab.env, checks ledger, CI workflow
+└── scripts/             bash templates: heartbeat, alarms, build, review, receipts, locks, disk, PR guard, overnight helper
 ```
+
+Each folder has its own index: [docs](docs/README.md) · [images](images/README.md) · [templates](templates/README.md) · [scripts](scripts/README.md).
 
 ---
 
