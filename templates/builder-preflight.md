@@ -4,8 +4,8 @@
 TEMPLATE. Repeated fix rounds in the owner's lab traced back to the same few causes: missed
 callers, tests checked against the wrong shape, tests that could not fail, stale counts,
 overlap with sibling branches. Catching those before review saves a whole round each time.
-Every builder spec ends with: "Before you report, work through templates/builder-preflight.md
-and say which items you checked." Adapt the commands to your toolchain.
+run-build.sh appends this checklist to every spec, because a builder inside its worktree
+cannot read the office folder. Adapt the commands to your toolchain.
 -->
 
 Work through every item before you write `BUILD: DONE`. In your report, list each item with "checked", "not applicable" or "could not check (why)".
@@ -39,4 +39,4 @@ Work through every item before you write `BUILD: DONE`. In your report, list eac
 
 ## Size and overlap
 
-10. **Check the slice size** against the spec's limit, check overlap with sibling branches (other open pieces of the same goal), then update the PR description so its counts and claims match the code.
+10. **Check the slice size** against the spec's limit, check overlap with sibling branches (other open pieces of the same goal), then update the size, counts and claims in `.build-report.md` so they match the code. (The orchestrator writes the PR description from them; builders never touch GitHub.)

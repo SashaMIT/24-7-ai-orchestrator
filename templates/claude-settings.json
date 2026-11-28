@@ -37,7 +37,16 @@
       "Bash(gh run view:*)",
       "Bash(mv:*)",
       "Bash(df:*)",
-      "Bash(date:*)"
+      "Bash(date:*)",
+      "Bash(bash scripts/launch.sh:*)",
+      "Edit(specs/**)",
+      "Write(specs/**)",
+      "Edit(STATE.md)",
+      "Write(STATE.md)",
+      "Edit(NEXT-UP.md)",
+      "Write(NEXT-UP.md)",
+      "Edit(LESSONS.md)",
+      "Write(LESSONS.md)"
     ],
     "ask": [
       "Bash(rm:*)",

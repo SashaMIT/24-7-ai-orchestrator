@@ -23,11 +23,15 @@ Then, one step at a time, checking each works before the next:
    background-task feature, and re-arm each one every time it wakes you.
 5. Set up [Cursor agent CLI / Codex CLI / the local model at http://GPU_HOST:PORT/v1] as a builder with scripts/run-build.sh.
    I have already logged in. Run one tiny test spec.
-6. Set up [Gemini via the Antigravity CLI / the local model at http://GPU_HOST:PORT/v1] as a reviewer
-   with scripts/run-review.sh, using templates/review-prompt.md.
-7. Set up a full-test receipt on [STUDIO_1_HOST / LINUX_HOST] with
+6. Set up [Gemini via the Antigravity CLI / the local model at http://GPU_HOST:PORT/v1 /
+   Tier 1: a separate read-only Claude run, REVIEWERS="claude:claude" and MIN_REVIEWERS=1]
+   as a reviewer with scripts/run-review.sh, using templates/review-prompt.md.
+7. Set up a full-test receipt on [STUDIO_1_HOST / LINUX_HOST / Tier 1: local, this Mac] with
    scripts/receipt-remote.sh. Run it once on current main and tell me the counts.
-8. List every command you will run overnight and confirm none will wait for my approval.
+8. Install the disk guard as a launch agent (lab.disk-guard.plist in docs/03, with PATH set),
+   report-only until I approve its folder patterns.
+9. List every command you will run overnight and confirm none will wait for my approval:
+   start long jobs with bash scripts/launch.sh, worktree git with bash scripts/lab-ctl.sh git.
 
 Rules: keep every worker busy. Workers never push; you push pull-request branches and
 merge only when every gate in STANDING-BRIEF.md holds. Never post, spend money, delete
