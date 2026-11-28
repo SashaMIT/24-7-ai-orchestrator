@@ -31,7 +31,12 @@ Every slot except the orchestrator can run locally: building, both reviews and d
 
 ## How it fits together
 
-A lab that only acts when you message it is not running 24/7, so everything is built around waking the orchestrator the moment something happens. The picture:
+A lab that only acts when you message it is not running 24/7, so everything is built around waking the orchestrator the moment something happens. Here is the lab as its owner sees it, live: every worker and machine with its current state.
+
+<p align="center"><img src="images/photos/virtual-office.jpg" alt="The Virtual Office: every worker and machine in the lab with its live state." width="760"></p>
+<p align="center"><em>The Virtual Office: the whole lab at a glance, from a phone or a laptop. See <a href="docs/15-virtual-office.md">docs/15</a> to build your own.</em></p>
+
+And the same lab as an architecture, showing who wakes whom:
 
 ```mermaid
 flowchart TB
