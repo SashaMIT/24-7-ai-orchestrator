@@ -65,20 +65,20 @@ Two things wake the orchestrator: a heartbeat every 15 minutes, and the alert lo
 
 ## Who does what
 
-Every worker has one clear job, and none approves its own work. In the owner's lab today:
+Every role in the lab is a slot, not a fixed product. Any slot can be filled by a cloud AI or by a model on your own hardware, and you can move a slot between them whenever your hardware, quotas or results change. The only fixed rules are that every worker has one clear job and none approves its own work. Here is how the owner's lab fills each slot today, and what it has also run locally:
 
-| Role | Who | Where | What it does |
+| Role | Today in the owner's lab | Also run locally in this lab | What the role does |
 |---|---|---|---|
-| **Orchestrator** | Claude Code (Opus, high effort) | Cloud model, running on the owner's Mac | Plans, writes specs, assigns jobs, checks results, merges under written rules, reports in plain words. Commits for sandboxed builders and makes tiny merge fixes |
-| **Main builder** | Grok, via Cursor's agent CLI | Cloud | Writes most of the code. Not a reviewer |
-| **Builder** | OpenAI Codex CLI | Cloud | Test fixes, smaller slices, designs. Its sandbox cannot commit or reach other machines, so Claude commits for it |
-| **First reviewer** | Gemini CLI | Cloud | Reviews every change (fast model by default, strongest model for the hardest reviews). Also did an independent audit of the whole program |
-| **Second reviewer** | DeepSeek V4 Flash on 4 x DGX Spark, served by TensorFold | Local | The second review family on every change, plus design work |
-| **Test machines** | 2 x Mac Studio and an x86 Linux box | Local | Every full test-suite run, at the exact commit |
-| **Local model tests** | GLM-5.3-Flash on the Mac Studios, served by TensorFold | Local | Test use only since late November. Tried as a builder and paused after a build timed out |
-| **Owner** | You | Phone | Goals, decisions, logins, approvals |
+| **Orchestrator** | Claude Code (Opus, high effort), on the owner's Mac | | Plans, writes specs, assigns jobs, checks results, merges under written rules, reports in plain words |
+| **Main builder** | Grok, via Cursor's agent CLI (cloud) | DeepSeek V4 Flash on the 4 DGX Sparks wrote code for top jobs in mid-November | Writes the code, one spec at a time, in its own git worktree, and never pushes |
+| **Builder** | OpenAI Codex CLI (cloud) | GLM-5.3-Flash on the Mac Studios built code from 22 to 25 November | Test fixes, smaller slices, designs |
+| **First reviewer** | Gemini CLI (cloud) | GLM-5.3-Flash on the Mac Studios reviewed, after its strict-prompt calibration | Reviews every change; also audits the whole program |
+| **Second reviewer** | DeepSeek V4 Flash on the 4 DGX Sparks (local, TensorFold) | (local today) | The second review family on every change, plus designs |
+| **Test machines** | 2 x Mac Studio and an x86 Linux box (local) | (local today) | Every full test-suite run, at the exact commit |
+| **Owner** | You, on your phone | | Goals, decisions, logins, approvals |
 
-The split today: **cloud** does building (Grok, Codex), orchestration (Claude) and the first review (Gemini). **Local** does the second review and designs (DeepSeek), every test run, and GLM tests. Local machines can write code too: the split is the owner's current choice, not a limit (see [docs/01-concepts.md](docs/01-concepts.md#local-machines-can-code-review-or-both)).
+Today the owner runs building in the cloud and keeps reviews, designs and every test run local. That is a choice for this month's quotas and jobs, not a limit: both local models have written code in this lab through the same builder lane (written spec, time cap, removed-line check, review by another family), and either can take a builder slot again. See [01 Concepts](docs/01-concepts.md) for how to decide, and [07 Lessons](docs/07-lessons.md) for what running local coders taught us.
+
 
 ---
 

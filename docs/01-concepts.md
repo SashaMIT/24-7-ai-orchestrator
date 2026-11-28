@@ -10,12 +10,12 @@ When one AI plans, writes and approves its own work, its mistakes go straight th
 |---|---|---|---|
 | **Owner** | You | Sets goals, makes decisions, logs in to tools, approves anything public, costly or destructive | Babysits jobs |
 | **Orchestrator** | Claude Code, Opus, high effort, on an always-on Mac | Plans, writes specs, assigns jobs, checks every result, commits for sandboxed builders, makes tiny merge fixes, opens PRs, merges under written rules, reports in plain words | Writes most of the code; acts outside its standing brief |
-| **Main builder** | Grok, via Cursor's agent CLI (cloud) | Writes most of the code, one spec at a time, in its own git worktree, and commits locally | Push, merge, review |
-| **Builder** | OpenAI Codex CLI (cloud) | Test fixes, smaller slices, designs. Its sandbox cannot commit or reach other machines, so the orchestrator commits for it | Push, merge, review its own work |
+| **Main builder** | Grok, via Cursor's agent CLI (cloud) today; DeepSeek on the local Sparks filled this slot in mid-November | Writes most of the code, one spec at a time, in its own git worktree, and commits locally | Push, merge, review |
+| **Builder** | OpenAI Codex CLI (cloud) today; GLM on the local Mac Studios filled this slot from 22 to 25 November | Test fixes, smaller slices, designs. Its sandbox cannot commit or reach other machines, so the orchestrator commits for it | Push, merge, review its own work |
 | **First reviewer** | Gemini CLI (cloud): fast model by default, strongest model for the hardest reviews | Reviews every change; also did an independent audit of the whole program | Edit the code it reviews |
 | **Second reviewer** | DeepSeek V4 Flash on 4 x DGX Spark, served by TensorFold (local) | The second review family on every change, plus design work | Edit the code it reviews; get briefs with secrets in them |
 | **Test machines** | 2 x Mac Studio and an x86 Linux box (local) | Every full test-suite run, at the exact commit, saved as a receipt | Test a commit other than the one named |
-| **Local model tests** | GLM-5.3-Flash on the Mac Studios, served by TensorFold (local) | Test use only since late November. It was tried as a builder and paused after a build timed out | Build production code today |
+| **Local model** | GLM-5.3-Flash on the Mac Studios, served by TensorFold (local): builder and reviewer in late November, test use today | Test use only since late November. It was tried as a builder and paused after a build timed out | Build production code today |
 | **GitHub** | Pull requests, CI, merge queue | Final automatic proof, tested against the latest main | Merge anything with a red check |
 
 ### The orchestrator is a manager, not a typist
