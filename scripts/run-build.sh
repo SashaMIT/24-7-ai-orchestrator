@@ -75,7 +75,9 @@ case "$last" in
 esac
 [ "$rc" -eq 143 ] && res="TIMED-OUT (${CAP_HOURS}h cap)"
 
-ended "$res commits=$commits uncommitted=$dirty exit=$rc head=$(git -C "$wt" rev-parse --short HEAD)"
+# Removed lines get a human look: one builder deleted code it should not have touched.
+removed=$(git -C "$wt" diff --numstat "$start_head" HEAD | awk '{s += $2} END {print s + 0}')
+ended "$res commits=$commits uncommitted=$dirty removed=$removed exit=$rc head=$(git -C "$wt" rev-parse --short HEAD)"
 
 # Chain the next gate only for a clean, committed DONE.
 if [ "$res" = DONE ] && [ "$dirty" = 0 ] && [ "$commits" -gt 0 ] && [ "$AUTO_ROUND" = 1 ]; then

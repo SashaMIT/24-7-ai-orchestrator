@@ -40,6 +40,16 @@ Engines that link machines often keep threads spinning, checking for new data as
 
 GLM was tried as a builder and paused after a build timed out. Since late November it is for tests only, and most Studio time goes to full test-suite runs, because receipts are what let changes merge.
 
+## Coding, reviewing, or both
+
+An engine choice is not a role choice. Once a model is served locally with unlimited tokens, it can write code, review it, or do both, and the lab moves it between roles as needs change. Today the Sparks review every change and write designs, the Mac Studios run full test suites, and GLM is in test use. In mid-November DeepSeek on the Sparks also built code for top jobs, and from 22 to 25 Nov GLM on the Studios built code and reviewed, until its builds were paused after timeouts and the cloud builders took over building. Any local model can go back to building through the same builder lane.
+
+A large-memory machine can also do several jobs at once: a Mac Studio with 512 GB can serve a model while running builds and tests, and the owner approved that. A model beside a full test suite slows the test run, though, so protect the test run (fresh checkout at the exact commit, its own build folder), cap builds while it runs, and give each machine a main job.
+
+Before trusting a local model in either role, measure it against a trusted one. The lab's numbers and rules for doing that are in [07 · Lessons, section 12](07-lessons.md#12-running-local-models-as-coders-and-reviewers).
+
+> **Your choice:** use your local model where it is strongest. A model that writes well but reviews leniently makes a better builder (with a cloud reviewer); one that reads carefully makes a better second reviewer.
+
 ## How to choose in five questions
 
 Most engine choices come down to five questions. Answer them in order, because each one narrows the next:

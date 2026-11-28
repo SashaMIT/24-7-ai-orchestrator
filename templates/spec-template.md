@@ -49,6 +49,8 @@ No secrets, private paths or customer data.
 
 ## Report
 
+Before you report, work through [builder-preflight.md](builder-preflight.md) and say which items you checked.
+
 The report ends with these sections, in this order:
 
 1. **What changed:** files and a one-line reason each.

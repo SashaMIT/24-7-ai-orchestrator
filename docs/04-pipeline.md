@@ -40,11 +40,12 @@ The fix loop is normal. Most changes need one or two fix rounds.
 
 ### Small checks between the gates
 
-A reviewer's time is wasted on code that does not compile, and a builder's summary is not evidence. Three small checks keep the expensive gates honest:
+A reviewer's time is wasted on code that does not compile, and a builder's summary is not evidence. Builders work through [templates/builder-preflight.md](../templates/builder-preflight.md) before they report, which catches most of what reviewers would otherwise find. Then four small checks keep the expensive gates honest:
 
 - **A compile check at the committed head** before any review starts, because builders sometimes report "all green" on a head that does not compile. [scripts/on-round-done.sh](../scripts/on-round-done.sh) does this first.
 - **Reading the builder's "not proven" section** before starting reviews, because a builder that lists something it broke has not finished.
 - **The orchestrator reading the non-test diff of every round,** because builders under pressure to pass a rule sometimes find a way around it instead.
+- **A look at every removed line,** because one builder deleted code it should not have touched. [scripts/run-build.sh](../scripts/run-build.sh) reports the count as `removed=` in its ended line.
 
 ## The merge rule
 
@@ -89,6 +90,16 @@ A split only helps if each piece can merge on its own and leave main working. Th
 | **Refactor, then change** | Piece 1 is a pure move with no behaviour change. Piece 2 is the small real change, easy to review |
 
 Each piece gets its own spec, its own reviews and its own receipts.
+
+### Re-cutting a change that already went through review
+
+Sometimes a large branch that was already reviewed has to be re-cut into smaller pieces. Reviewing only the pieces can miss something lost or changed in the cutting, and re-reviewing the whole branch again wastes the point of splitting. So the lab does both, cheaply: each piece gets its normal reviews, and one extra equivalence review checks that the pieces together match the reviewed branch, with nothing dropped or added (compare the reviewed head with the head after the last piece).
+
+## Reviews: two families, plus a third when it is free
+
+Two reviewer families catch far more than one, but they still share blind spots. When a third family has spare capacity, add it as an extra reader on important changes; its verdict informs, and the two main reviews still decide. On 28 Nov, Codex as an extra reader found a High that both main reviewers had missed.
+
+Reviews also need a method, not just a prompt. The strict method in [templates/review-prompt.md](../templates/review-prompt.md) makes the reviewer list every claim the change makes and record a break attempt for each one, so a PASS means "I tried to break each claim and could not", not "it looks fine".
 
 ## Stacked pieces
 

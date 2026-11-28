@@ -35,6 +35,19 @@ If you cannot see the diff, say so in your first line and stop. A review of file
 - **Untouched code** is everything else.
 - Label every finding `[changed]` or `[untouched]`. A Medium in untouched code is a follow-up, not a blocker. A High is a High anywhere.
 
+## Claims and break attempts
+
+A review that only reads the code tends to agree with it. So, before anything else:
+
+1. List every claim the change makes: what the spec, the commit messages and the tests say it does.
+2. For each claim, try to break it and record the attempt and its result. Always try at least:
+   - the feature off, and on;
+   - a crash between two steps;
+   - two callers at once;
+   - old files and new files;
+   - bounds (empty, one, maximum, over the maximum).
+3. A claim you could not try to break is "not checked", never "passed".
+
 ## Where reviewers miss things: check each
 
 1. **Other callers of a changed function.** Search for every caller. Does each still get what it expects?
@@ -62,6 +75,10 @@ If you cannot see the diff, say so in your first line and stop. A review of file
 Reviewed: <change name> at <commit>
 Diff seen: yes
 
+Claims:
+C1 <claim>. Break attempt: <what you tried>. Result: held / broke (see H1) / not checked.
+C2 ...
+
 Findings:
 H1 [changed] file:line: <what is wrong>. Trigger: <how>. Fix: <shortest sound fix>.
 M1 [changed] file:line: ...
@@ -75,7 +92,7 @@ VERDICT: PASS
 
 The last line must be exactly one of:
 
-- `VERDICT: PASS` when there is no High and no Medium in changed lines (Lows and untouched Mediums are allowed).
+- `VERDICT: PASS` when there is no High and no Medium in changed lines (Lows and untouched Mediums are allowed). A PASS that lists a Medium in changed lines is treated as a HOLD.
 - `VERDICT: HOLD (n, H1 short reason, M1 short reason, ...)` where n is the number of blocking findings.
 
 Nothing may follow the verdict line.

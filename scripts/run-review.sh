@@ -65,7 +65,11 @@ esac
 # itself contains "VERDICT: PASS", so never grep the whole file for it.
 last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`')
 case "$last" in
-  "VERDICT: PASS"*) v=PASS ;;
+  "VERDICT: PASS"*) v=PASS
+     # A PASS that still lists a High or a changed-line Medium counts as HOLD.
+     # ("file:line" lines are the prompt's own example, in case the reviewer echoed it.)
+     grep -E '^(H[0-9]+|M[0-9]+ \[changed\])' "$out" | grep -qv 'file:line' \
+       && v="HOLD (PASS listed a High or changed-line Medium)" ;;
   "VERDICT: HOLD"*) v="${last#VERDICT: }" ;;
   *) if grep -Eiq "can.?not help|unable to (help|assist)|refuse" "$out"; then
        v="REFUSED (reviewer declined; read reviews/$fam-$job.txt)"

@@ -78,7 +78,7 @@ Every worker has one clear job, and none approves its own work. In the owner's l
 | **Local model tests** | GLM-5.3-Flash on the Mac Studios, served by TensorFold | Local | Test use only since late November. Tried as a builder and paused after a build timed out |
 | **Owner** | You | Phone | Goals, decisions, logins, approvals |
 
-The split today: **cloud** does building (Grok, Codex), orchestration (Claude) and the first review (Gemini). **Local** does the second review and designs (DeepSeek), every test run, and GLM tests.
+The split today: **cloud** does building (Grok, Codex), orchestration (Claude) and the first review (Gemini). **Local** does the second review and designs (DeepSeek), every test run, and GLM tests. Local machines can write code too: the split is the owner's current choice, not a limit (see [docs/01-concepts.md](docs/01-concepts.md#local-machines-can-code-review-or-both)).
 
 ---
 
@@ -146,7 +146,7 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 | [18 Network](docs/18-network.md) | Router, fast switch, Tailscale, fixed addresses, and when to upgrade |
 | [19 GitHub CI](docs/19-github-ci.md) | One workflow, one required check, safe caches, the merge queue, and saving time without losing tests |
 
-**Templates:** [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [spec-template.md](templates/spec-template.md), [review-prompt.md](templates/review-prompt.md)
+**Templates:** [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [spec-template.md](templates/spec-template.md), [builder-preflight.md](templates/builder-preflight.md), [review-prompt.md](templates/review-prompt.md)
 
 **Scripts (templates to adapt):** [heartbeat-check.sh](scripts/heartbeat-check.sh), [alert-watch.sh](scripts/alert-watch.sh), [idle-alarm.sh](scripts/idle-alarm.sh), [run-build.sh](scripts/run-build.sh), [run-review.sh](scripts/run-review.sh), [on-round-done.sh](scripts/on-round-done.sh), [receipt-remote.sh](scripts/receipt-remote.sh), [queue-lock.sh](scripts/queue-lock.sh), [disk-guard.sh](scripts/disk-guard.sh), [guard-pr.sh](scripts/guard-pr.sh)
 
@@ -154,7 +154,7 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 24-7-ai-orchestrator/
 ├── README.md
 ├── docs/          01 to 19, read in order
-├── templates/     standing brief, first prompt, spec, strict review prompt
+├── templates/     standing brief, first prompt, spec, builder pre-flight, strict review prompt
 └── scripts/       generic bash templates: heartbeat, alarms, build, review, receipts, locks, disk, PR guard
 ```
 

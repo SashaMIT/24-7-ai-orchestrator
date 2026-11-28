@@ -75,7 +75,27 @@ Two reviews only help if their verdicts are read honestly, so two more rules com
 - **A PASS from one family does not cancel a specific HOLD from another.** If one reviewer names a concrete fault, the orchestrator checks that fault against the code before booking either verdict.
 - **Some reviewers are too lenient.** Test every reviewer's prompt against bugs you already know about. If it misses them, make the prompt stricter or use that model only as an extra reader.
 
+Two families still share some blind spots. When a third family has spare capacity, it costs little to add it as an extra reader on important changes. On 28 Nov, Codex as an extra reader found a High that both main reviewers had missed.
+
 > **Your choice: how many reviewers.** Two families is the owner's rule for every change, because one reviewer alone passed faults the other caught. With only one other tool, one review plus a full test run still beats no review; add the second family as soon as you can. For changes with no product code (docs, tests, scripts), you may decide one reviewer plus green CI is enough. Write whichever you choose into the standing brief.
+
+## Local machines can code, review, or both
+
+A machine with no per-token bill is wasted if it is locked into one role while other work queues. So local machines in this lab do whatever the lab needs most at the time: writing code, reviewing it, or both. The split you see today is a choice, not a limit:
+
+- the Sparks (DeepSeek) review every change and write designs;
+- the Mac Studios run full test suites;
+- GLM on the Studios is in test use.
+
+It has been different before. In mid-November DeepSeek on the Sparks was also a builder, writing code for top jobs. From 22 to 25 Nov GLM on the Studios built code and reviewed. Its builds were paused after timeouts, and the cloud builders (Grok via Cursor, Codex) took over building. The lab can switch a local model back to building at any time, through the same builder lane and the same rules as any cloud builder (written spec, time cap, review by a different family).
+
+A Mac Studio with 512 GB can serve a model and run builds and tests on the same machine, and the owner approved running builders, testers and local AI together on the Studios. The lab learned that a model running beside a full test suite slows the test run, so sharing needs care:
+
+- **Protect test-run integrity:** a fresh checkout at the exact commit, its own build folder, never a builder's folder.
+- **Cap builds while a test run is going.**
+- **Give each machine a main job.** For a while Studio 1 ran GLM full time while Studio 2 ran every test suite.
+
+> **Your choice:** what your local machines do. If your local model is strong at writing code, let it build and keep a reviewer from another family. If it is a better reader than writer, use it for reviews. Measure it first either way (see [07 · Lessons](07-lessons.md#12-running-local-models-as-coders-and-reviewers)).
 
 ## Quotas
 
