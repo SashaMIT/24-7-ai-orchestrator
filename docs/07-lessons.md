@@ -379,4 +379,8 @@ What we do now: every builder, local or cloud, gets a written spec, a time cap, 
 What happened: long local jobs on the Sparks overheated the boards until the clock was capped and jobs were limited to one per box.
 What we do now: one job per GPU box, a cooling gate before each job, and a clock cap chosen by testing. See [16 · Heat and power](16-heat-and-power.md).
 
+**A builder that runs out of quota looks like a builder that finished.**
+What happened: one frontier builder hit its weekly limit overnight. Every queued job for it "ended" within a minute with an empty verdict, and the alert log made that look like normal endings.
+What we do now: the heartbeat scans recent builder logs for "usage limit" and raises an action; an empty verdict always means read the log first; and a pause file with an end date stops the idle alarm from nagging about a lane that is out until its reset, while the work moves to another builder.
+
 Next: [08 · Beyond code](08-beyond-code.md)
