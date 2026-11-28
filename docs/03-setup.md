@@ -106,9 +106,9 @@ Builders and reviewers from other AI families are what make the lab more than on
 
 | Tool | Role in the owner's lab | Install (check the vendor's docs; commands change) | Log in |
 |---|---|---|---|
-| [Cursor](https://cursor.com/cli) agent CLI | Main builder, using the [Grok](https://x.ai) model | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
-| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder: test fixes, smaller slices, designs | `npm install -g @openai/codex` | `codex login` |
-| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | First reviewer on every change | `npm install -g @google/gemini-cli` | run `gemini` once and sign in |
+| [Cursor](https://cursor.com/cli) agent CLI | Main builder, model `grok-4.7-xhigh` (Grok 4.7, extra-high reasoning) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
+| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder: test fixes, smaller slices, designs. This lab sets `model = "gpt-6-astra"` and `model_reasoning_effort = "xhigh"` in `~/.codex/config.toml`, and runs builds with `--sandbox workspace-write` and reviews with `--sandbox read-only` | `npm install -g @openai/codex` | `codex login` |
+| Google's [Antigravity CLI](https://antigravity.google) (`agy`), which this lab uses for Gemini 4; the [Gemini CLI](https://github.com/google-gemini/gemini-cli) is an alternative | First reviewer on every change | `brew install --cask antigravity-cli` (or `npm install -g @google/gemini-cli`) | run it once and sign in |
 
 Then ask Claude to adapt [scripts/run-build.sh](../scripts/run-build.sh) and [scripts/run-review.sh](../scripts/run-review.sh) for the tools you have: spec or brief in, job runs, one `ended:` line to the alert log when it finishes.
 

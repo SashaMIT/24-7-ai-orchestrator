@@ -35,7 +35,7 @@ flowchart TB
     alerts[("Alert log<br/>one 'ended:' line per job")]
     subgraph cloud["Cloud (subscriptions, paced quotas)"]
         builders["Builders<br/>Grok via Cursor agent CLI (main), Codex CLI<br/>own git worktree, commit locally, never push"]
-        gemini["Reviewer 1: Gemini CLI<br/>every change"]
+        gemini["Reviewer 1: Gemini 4 via Antigravity CLI<br/>every change"]
     end
     subgraph local["Local machines (no per-token bill)"]
         sparks["Reviewer 2: DeepSeek V4 Flash<br/>4 x DGX Spark, TensorFold<br/>every change, plus designs"]
@@ -67,15 +67,17 @@ Two things wake the orchestrator: a heartbeat every 15 minutes, and the alert lo
 
 Every role in the lab is a slot, not a fixed product: each one can be filled by a cloud AI or by a model on your own hardware, and you can move a slot between them whenever your hardware, quotas or results change. The only fixed rules are that every worker has one clear job and none approves its own work, so a reviewer always comes from a different AI family than the builder. The options this lab uses for each slot:
 
-| Role | Cloud option | Local option | What the role does |
+| Role | Cloud option (model, setting) | Local option (model, engine) | What the role does |
 |---|---|---|---|
-| **Orchestrator** | [Claude Code](https://github.com/anthropics/claude-code) (Opus, high effort) | | Plans, writes specs, assigns jobs, checks results, merges under written rules, reports in plain words |
-| **Main builder** | [Grok](https://x.ai), via [Cursor](https://cursor.com/cli)'s agent CLI | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) on DGX Sparks, served by [TensorFold](https://github.com/ashhart/TensorFold) | Writes the code, one spec at a time, in its own git worktree, and never pushes |
-| **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex) | [GLM-5.3-Flash](https://huggingface.co/zai-org) on Mac Studios, served by TensorFold | Test fixes, smaller slices, designs |
-| **First reviewer** | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | GLM-5.3-Flash on Mac Studios, with the strict review prompt | Reviews every change; also audits the whole program |
-| **Second reviewer** | Codex CLI or Gemini CLI, whichever is not the builder's family | DeepSeek V4 Flash on DGX Sparks | A second, independent review of every change, plus designs |
+| **Orchestrator** | [Claude Code](https://github.com/anthropics/claude-code): Claude Opus 5.5, high effort | | Plans, writes specs, assigns jobs, checks results, merges under written rules, reports in plain words |
+| **Main builder** | [Grok](https://x.ai) 4.7 via [Cursor](https://cursor.com/cli)'s agent CLI: model `grok-4.7-xhigh` (extra-high reasoning) | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) on DGX Sparks, served by [TensorFold](https://github.com/ashhart/TensorFold) | Writes the code, one spec at a time, in its own git worktree, and never pushes |
+| **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex): model `gpt-6-astra`, reasoning `xhigh`, `workspace-write` sandbox | [GLM-5.3-Flash](https://huggingface.co/zai-org) (4-bit, MTP drafting) on Mac Studios, served by TensorFold | Test fixes, smaller slices, designs |
+| **First reviewer** | Gemini 4 via Google's [Antigravity CLI](https://antigravity.google) (`agy`): `gemini-4-neon-high` by default, `gemini-4-carbon-high` for the hardest reviews, read-only plan mode, paced to about 14% of the weekly quota a day | GLM-5.3-Flash on Mac Studios, with the strict review prompt | Reviews every change; also audits the whole program |
+| **Second reviewer** | Codex CLI (read-only sandbox) or Gemini, whichever is not the builder's family | DeepSeek V4 Flash on DGX Sparks | A second, independent review of every change, plus designs |
 | **Test machines** | GitHub CI runners | Mac Studios and an x86 Linux box | Every full test-suite run, at the exact commit |
 | **Owner** | You, on your phone | | Goals, decisions, logins, approvals |
+
+Model names and settings change often; treat these as the lab's current picks and check each vendor's docs for what is available to you. The settings matter more than they look: builders run at the highest reasoning level because a wrong build costs a whole review and test cycle, while reviewers mostly run one step lower to save quota and are moved up only for the hardest changes.
 
 Pick per slot. Local models give unlimited tokens and keep your code in the building; cloud models give the strongest results today without hardware. Every local option above runs through the same builder lane and review rules as the cloud ones (written spec, time cap, removed-line check, review by another family). See [01 Concepts](docs/01-concepts.md) for how to decide, and [07 Lessons](docs/07-lessons.md) for what running local coders and reviewers taught us.
 
@@ -89,7 +91,7 @@ Buying the full lab before you know what you need is the most expensive way to s
 |---|---|---|---|
 | **Orchestrator host** | A Mac you already own, set to never sleep | A dedicated Mac mini on a UPS | Today the owner's laptop, kept awake; moving to a Mac mini with UPS, remote KVM and [Tailscale](https://tailscale.com) |
 | **Orchestrator** | Claude Code on a plan that allows heavy daily use | Same | Claude Code, Opus, high effort, 24/7 |
-| **Other AI tools** | One CLI from another family (for example Gemini CLI or Codex CLI) | Two or three CLIs, so builder and both reviewers are different families | Cursor agent CLI (Grok) and Codex CLI to build, Gemini CLI to review |
+| **Other AI tools** | One CLI from another family (for example Gemini via the Antigravity CLI, or Codex CLI) | Two or three CLIs, so builder and both reviewers are different families | Cursor agent CLI (Grok) and Codex CLI to build, Gemini CLI to review |
 | **Local models** | None yet | One GPU box (one [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/), or a Linux PC with an NVIDIA GPU) serving an open model as second reviewer | 4 x DGX Spark (DeepSeek V4 Flash on TensorFold); GLM-5.3-Flash on TensorFold on the Mac Studios for tests |
 | **Test machines** | The same Mac, plus GitHub CI | Add one Linux machine | 2 x Mac Studio and one x86 Linux box, receipts at the exact commit |
 | **Network and backup** | Your home router | Fixed addresses for every machine | 400G-class switch for the Sparks, NAS backups, Tailscale |

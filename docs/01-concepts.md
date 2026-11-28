@@ -12,7 +12,7 @@ When one AI plans, writes and approves its own work, its mistakes go straight th
 | **Orchestrator** | [Claude Code](https://github.com/anthropics/claude-code), Opus, high effort, on an always-on Mac | Plans, writes specs, assigns jobs, checks every result, commits for sandboxed builders, makes tiny merge fixes, opens PRs, merges under written rules, reports in plain words | Writes most of the code; acts outside its standing brief |
 | **Main builder** | [Grok](https://x.ai), via [Cursor](https://cursor.com/cli)'s agent CLI (cloud) or [DeepSeek](https://huggingface.co/deepseek-ai) V4 Flash on DGX Sparks (local) | Writes most of the code, one spec at a time, in its own git worktree, and commits locally | Push, merge, review |
 | **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex) (cloud) or GLM-5.3-Flash on Mac Studios (local) | Test fixes, smaller slices, designs. Its sandbox cannot commit or reach other machines, so the orchestrator commits for it | Push, merge, review its own work |
-| **First reviewer** | [Gemini CLI](https://github.com/google-gemini/gemini-cli) (cloud): fast model by default, strongest model for the hardest reviews | Reviews every change; also did an independent audit of the whole program | Edit the code it reviews |
+| **First reviewer** | Gemini 4 via Google's [Antigravity CLI](https://antigravity.google) (cloud): `gemini-4-neon-high` by default, `gemini-4-carbon-high` for the hardest reviews, read-only plan mode | Reviews every change; also did an independent audit of the whole program | Edit the code it reviews |
 | **Second reviewer** | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) on 4 x [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/), served by [TensorFold](https://github.com/ashhart/TensorFold) (local) | The second review family on every change, plus design work | Edit the code it reviews; get briefs with secrets in them |
 | **Test machines** | 2 x Mac Studio and an x86 Linux box (local) | Every full test-suite run, at the exact commit, saved as a receipt | Test a commit other than the one named |
 | **Local model** | [GLM-5.3-Flash](https://huggingface.co/zai-org) on the Mac Studios, served by TensorFold (local): a local builder or reviewer option | A local option for building or reviewing | Build production code today |
@@ -104,7 +104,7 @@ A subscription that runs out on Thursday leaves its lane empty until the reset, 
 | Worker | How it is used | Pacing rule |
 |---|---|---|
 | Claude (orchestrator) | Planning, specs, checking, commits, merging, reporting | Codes little. Spends quota on decisions, not typing |
-| Gemini CLI | First review of every change: fast model by default, strongest model for the hardest reviews | About 13 to 14% of the weekly limit per day, so the allowance lasts all seven days |
+| Gemini (Antigravity CLI) | First review of every change: `gemini-4-neon-high` by default, `gemini-4-carbon-high` for the hardest reviews | About 13 to 14% of the weekly limit per day, so the allowance lasts all seven days |
 | Grok (Cursor) and Codex | Builds | Watch each account's usage; when one runs out, move builds to the other |
 | DeepSeek (local) | Second review, designs | No quota. Keep it busy, one job at a time |
 | Test machines (local) | Every full test run | No quota. One suite per machine at a time |
