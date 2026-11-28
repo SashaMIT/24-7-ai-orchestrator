@@ -117,12 +117,12 @@ Buying the full lab before you know what you need is the most expensive way to s
 |---|---|---|---|
 | **Orchestrator host** | A Mac you already own, set to never sleep | A dedicated Mac mini on a UPS | A Mac mini on a UPS, with a remote KVM and [Tailscale](https://tailscale.com) |
 | **Orchestrator** | Claude Code on a plan that allows heavy daily use | Same | Claude Code, Opus 5.5, high effort, 24/7 |
-| **Other AI tools** | One CLI from another family (for example Gemini via the Antigravity CLI, or Codex CLI) | Two or three CLIs or local models, so builder and both reviewers are different families | Cursor agent CLI (Grok) and Codex CLI, Gemini via the Antigravity CLI, plus local models in any builder or reviewer slot |
+| **Other AI tools** | One CLI from another family that can build (Codex CLI or Cursor's agent CLI). Claude, in a separate read-only run, is the reviewer from another family, with `MIN_REVIEWERS=1` | Two or three CLIs or local models, so builder and both reviewers are different families | Cursor agent CLI (Grok) and Codex CLI, Gemini via the Antigravity CLI, plus local models in any builder or reviewer slot |
 | **Local models** | None yet | One GPU box (one [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/), or a Linux PC with an NVIDIA GPU) serving an open model as a builder or reviewer | 4 x DGX Spark (DeepSeek V4 Flash on TensorFold); GLM-5.3-Flash on TensorFold on the Mac Studios |
-| **Build and test machines** | The same Mac, plus GitHub CI | Add one Linux machine | 2 x Mac Studio (local models, builds and full test runs) and one x86 Linux box (Linux test runs) |
+| **Build and test machines** | The same Mac (`TEST_HOSTS="local"`), plus GitHub CI | Add one Linux machine | 2 x Mac Studio (local models, builds and full test runs) and one x86 Linux box (Linux test runs) |
 | **Network and backup** | Your home router | Fixed addresses for every machine | 400G-class switch for the Sparks, NAS backups, Tailscale |
 
-Full specs and cheaper alternatives are in [docs/02-hardware.md](docs/02-hardware.md). What it costs to run, without price figures: [docs/10-costs.md](docs/10-costs.md).
+Tier 1 really runs on one Mac: Claude orchestrates, one other CLI builds, a separate read-only Claude run reviews (`MIN_REVIEWERS=1`, so one review instead of two), and the full test suite runs on the same Mac (`TEST_HOSTS="local"`), all set in `~/office/lab.env`. Add a second reviewer family as soon as you can. Full specs and cheaper alternatives are in [docs/02-hardware.md](docs/02-hardware.md). What it costs to run, without price figures: [docs/10-costs.md](docs/10-costs.md).
 
 
 ---
@@ -170,9 +170,9 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 | [19 GitHub CI](docs/19-github-ci.md) | One workflow, one required check, safe caches, the merge queue, and saving time without losing tests |
 | [20 Linux and WSL](docs/20-linux-and-wsl.md) | Linux host equivalents (systemd, power-on after AC loss, ufw, disk unlock) and keeping a WSL build box alive |
 
-**Templates:** [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [spec-template.md](templates/spec-template.md), [builder-preflight.md](templates/builder-preflight.md), [review-prompt.md](templates/review-prompt.md), [claude-settings.json](templates/claude-settings.json), [checks-ledger.md](templates/checks-ledger.md), [grader-prompt.md](templates/grader-prompt.md), [ci-workflow.yml](templates/ci-workflow.yml)
+**Templates:** [lab.env](templates/lab.env) (every script setting), [STATE.md](templates/STATE.md), [NEXT-UP.md](templates/NEXT-UP.md), [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [spec-template.md](templates/spec-template.md), [builder-preflight.md](templates/builder-preflight.md), [review-prompt.md](templates/review-prompt.md), [claude-settings.json](templates/claude-settings.json), [checks-ledger.md](templates/checks-ledger.md), [grader-prompt.md](templates/grader-prompt.md), [ci-workflow.yml](templates/ci-workflow.yml)
 
-**Scripts (templates to adapt):** [heartbeat-check.sh](scripts/heartbeat-check.sh), [alert-watch.sh](scripts/alert-watch.sh), [idle-alarm.sh](scripts/idle-alarm.sh), [run-build.sh](scripts/run-build.sh), [run-review.sh](scripts/run-review.sh), [on-round-done.sh](scripts/on-round-done.sh), [receipt-remote.sh](scripts/receipt-remote.sh), [queue-lock.sh](scripts/queue-lock.sh), [disk-guard.sh](scripts/disk-guard.sh), [guard-pr.sh](scripts/guard-pr.sh), [push-branch.sh](scripts/push-branch.sh)
+**Scripts (templates to adapt):** [heartbeat-check.sh](scripts/heartbeat-check.sh), [alert-watch.sh](scripts/alert-watch.sh), [idle-alarm.sh](scripts/idle-alarm.sh), [run-build.sh](scripts/run-build.sh), [run-review.sh](scripts/run-review.sh), [on-round-done.sh](scripts/on-round-done.sh), [receipt-remote.sh](scripts/receipt-remote.sh), [queue-lock.sh](scripts/queue-lock.sh), [disk-guard.sh](scripts/disk-guard.sh), [guard-pr.sh](scripts/guard-pr.sh), [push-branch.sh](scripts/push-branch.sh), [lab-ctl.sh](scripts/lab-ctl.sh)
 
 ```
 24-7-ai-orchestrator/

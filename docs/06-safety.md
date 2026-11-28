@@ -55,7 +55,7 @@ Every brief that leaves your machines goes to someone else's servers, and some c
 
 When [Claude Code](https://github.com/anthropics/claude-code) waits for your approval on a command, the session takes no other turns. Alarms fire and heartbeats arrive, but nothing handles them until you answer. This froze the owner's orchestrator for six hours. So before you sleep or travel:
 
-- Put routine commands on the allow list. [templates/claude-settings.json](../templates/claude-settings.json) is a minimal starting point: office scripts, read-only git and gh, `mv` and the push wrapper allowed; `rm`, raw `git push`, uploads and settings edits gated.
+- Put routine commands on the allow list. [templates/claude-settings.json](../templates/claude-settings.json) is a minimal starting point: office scripts (with `lab-ctl.sh` for routine writes such as pausing a lane or stopping a job), git and gh commands that do not push, `ssh -o BatchMode=yes` probes, `mv` and the push wrapper allowed; `rm`, raw `git push`, uploads and settings edits gated.
 - Run destructive cleanup outside the session (the disk guard), not as commands Claude types.
 - Prefer `mv` to `rm -rf`. Moving needs no prompt and can be undone.
 - Write in the standing brief: "Never run a command that might need my approval while I am away."
@@ -83,7 +83,7 @@ Some scripts need a secret with nobody at the keyboard: a model server's API key
 - **macOS:** the login Keychain, read by the script with `security find-generic-password -w -s YOUR_SERVICE`.
 - **Linux:** a file owned by the service user with mode `600` (or root-only for system services), read by the script or loaded by the systemd unit.
 
-The AI CLIs never read these stores, the values never appear in briefs, specs or logs, and scripts pass them to the tool that needs them (for example as `<NAME>_KEY` for [scripts/run-review.sh](../scripts/run-review.sh)) without printing them.
+The AI CLIs never read these stores, the values never appear in briefs, specs or logs, and scripts pass them to the tool that needs them without printing them: for example `~/office/lab.env` sets `SPARKS_KEY="$(security find-generic-password -w -s lab-sparks)"`, which [scripts/run-review.sh](../scripts/run-review.sh) reads as `<NAME>_KEY`.
 
 ## Backups
 

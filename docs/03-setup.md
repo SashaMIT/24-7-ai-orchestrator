@@ -87,10 +87,14 @@ Create it with:
 
 ```bash
 mkdir -p ~/office/{scripts,specs,briefs,reviews,receipts,logs,running,alarms,locks,superseded,paused,state}
-touch ~/office/alerts.log ~/office/LESSONS.md ~/office/STATE.md ~/office/NEXT-UP.md
+touch ~/office/alerts.log ~/office/LESSONS.md
 cp -R YOUR_COPY_OF_THIS_REPO/scripts/. ~/office/scripts/
 cp -R YOUR_COPY_OF_THIS_REPO/templates ~/office/templates
+cp ~/office/templates/lab.env ~/office/lab.env        # then fill in REPO, CHECK_CMD, TEST_CMD, REPO_SLUG
+cp ~/office/templates/STATE.md ~/office/templates/NEXT-UP.md ~/office/
 ```
+
+Every script reads its settings from `~/office/lab.env`, so the orchestrator's commands never need `VAR=...` in front: an allow list matches the start of a command, and a prefixed command would wait for approval. [templates/lab.env](../templates/lab.env) lists every setting with its default. Keys never go in it; it reads them at run time (see [06 · Safety](06-safety.md#secrets-for-jobs-that-run-without-you)). For a one-Mac Tier 1 lab, set `TEST_HOSTS="local"` and `MIN_REVIEWERS=1`.
 
 The scripts look for `~/office/templates/review-prompt.md` and `~/office/templates/builder-preflight.md`, and stop loudly if they are missing, because a review without its prompt is refused and a build without its checklist skips the checks that save rounds.
 
@@ -119,7 +123,7 @@ Builders and reviewers from other AI families are what make the lab more than on
 | Tool | Role in the owner's lab | Install (check the vendor's docs; commands change) | Log in |
 |---|---|---|---|
 | [Cursor](https://cursor.com/cli) agent CLI | Builder slot, model `grok-4.7-xhigh` (Grok 4.7, extra-high reasoning) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
-| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder slot (test fixes, smaller slices, designs) and reviewer slot. This lab sets `model = "gpt-6-astra"` and `model_reasoning_effort = "xhigh"` in `~/.codex/config.toml`, and runs builds with `--sandbox workspace-write` and reviews with `--sandbox read-only` | `npm install -g @openai/codex` | `codex login` |
+| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder slot (test fixes, smaller slices, designs) and reviewer slot. This lab sets `model = "gpt-6-astra"` in `~/.codex/config.toml`. run-build.sh passes `model_reasoning_effort=xhigh` with `--sandbox workspace-write` for builds; run-review.sh passes `high` (one step lower, to save quota) with `--sandbox read-only` for reviews | `npm install -g @openai/codex` | `codex login` |
 | Google's [Antigravity CLI](https://antigravity.google) (`agy`), which this lab uses for Gemini 4; the [Gemini CLI](https://github.com/google-gemini/gemini-cli) is an alternative | Reviewer slot: reviews every change | `brew install --cask antigravity-cli` (or `npm install -g @google/gemini-cli`) | run it once and sign in |
 
 Then ask Claude to adapt [scripts/run-build.sh](../scripts/run-build.sh) and [scripts/run-review.sh](../scripts/run-review.sh) for the tools you have: spec or brief in, job runs, one `ended:` line to the alert log when it finishes.
@@ -154,7 +158,7 @@ Local models have no per-token bill, so they can build or review all night, in a
 A model server answers anyone who can reach it, and a box running two jobs gets hot and gives muddled results. So:
 
 - **Listen on your private network only.** `BIND_ADDRESS` is the machine's address on your home network or [Tailscale](https://tailscale.com). Never expose a model server to the internet.
-- **Put an API key on every endpoint** (or a proxy that checks one, if the engine has no key option), and give it to run-review.sh as `<NAME>_KEY`. See [11 · Security for local AI](11-security-local-ai.md).
+- **Put an API key on every endpoint** (or a proxy that checks one, if the engine has no key option), and let `~/office/lab.env` read it at run time as `<NAME>_KEY` (from the Keychain or a protected file, never written in the file itself). See [11 · Security for local AI](11-security-local-ai.md).
 - **One job per GPU box.** Use [scripts/queue-lock.sh](../scripts/queue-lock.sh) so jobs wait their turn.
 - **Check it answers:** `curl -H "Authorization: Bearer YOUR_KEY" http://GPU_HOST:8000/v1/models`.
 - **After any app or OS update, send a one-word prompt** to every endpoint. An update can change network permissions and quietly cut a tool off.
@@ -249,7 +253,7 @@ Reason: the review queue backed up behind the night cut-off.
 
 One command waiting for approval froze the owner's orchestrator for six hours. Claude Code asks before running commands that are not on its allow list, and while a prompt waits, the session takes no turns, so alarms and heartbeats pile up unanswered. Before you leave it running:
 
-- Add the routine commands your scripts use to the allow list in your Claude Code settings. [templates/claude-settings.json](../templates/claude-settings.json) is a minimal example: it allows the office scripts, read-only git and gh, `mv`, and the one push wrapper ([scripts/push-branch.sh](../scripts/push-branch.sh)), and keeps `rm`, raw `git push`, uploads and settings edits gated. Gated commands are meant to wait for you, so never plan them for the night. Check the rule format against the official docs for your version.
+- Add the routine commands your scripts use to the allow list in your Claude Code settings. [templates/claude-settings.json](../templates/claude-settings.json) is a minimal example: it allows the office scripts (including [scripts/lab-ctl.sh](../scripts/lab-ctl.sh), which pauses lanes, marks reviews superseded, stops its own jobs, removes clean worktrees, deletes merged branches, restores files and probes hosts), git and gh commands that do not push (status, log, diff, add, commit, fetch, merge, worktree add and prune, branch -d, restore, pr create, pr view), `ssh -o BatchMode=yes` probes, `mv`, and the one push wrapper ([scripts/push-branch.sh](../scripts/push-branch.sh)). It keeps `rm`, raw `git push`, uploads and settings edits gated. Gated commands are meant to wait for you, so never plan them for the night. Check the rule format against the official docs for your version.
 - Let destructive cleanup run outside the session: [scripts/disk-guard.sh](../scripts/disk-guard.sh) from a launch agent, not `rm -rf` typed by Claude.
 - Add a night rule to the standing brief: "Never run a command that might need my approval while I am away. Use `mv` to move things aside instead of deleting."
 

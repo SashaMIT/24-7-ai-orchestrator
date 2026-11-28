@@ -9,7 +9,7 @@ Every 15 minutes the heartbeat check runs. This morning it prints:
 ```
 ACTION idle-worker: deepseek has no running job
 ACTION alarm-down: idle-alarm is not running (restart it with the background-task feature)
-ACTION unhandled-alerts: 4 new lines since last handled
+ACTION unhandled-alerts: 4 lines not yet delivered
 ```
 
 The orchestrator handles them in order: alarm first, then the unread alerts, then the idle worker.

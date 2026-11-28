@@ -51,7 +51,7 @@ Linux hosts and WSL build boxes have their own recovery notes in [20 · Linux an
 
 **Fix:**
 1. Start a new [Claude Code](https://github.com/anthropics/claude-code) session in the office folder.
-2. Tell it: "Read STANDING-BRIEF.md and LESSONS.md, run bash scripts/heartbeat-check.sh, read the alert log since the last line handled, and restart the alarms."
+2. Tell it: "Read STANDING-BRIEF.md, STATE.md, NEXT-UP.md and LESSONS.md, run bash scripts/heartbeat-check.sh, read the alert log after the line in state/alerts.handled, and restart the alarms."
 3. It re-arms alert-watch and the idle alarm with the background-task feature, and re-checks every job.
 4. Turn Remote Control back on if needed.
 
@@ -144,7 +144,7 @@ Prevention: a UPS, `sudo pmset -a autorestart 1`, guards as login agents, and a 
 3. Compact the virtual disk with `diskpart`: `select vdisk file="PATH_TO_VHDX"`, `attach vdisk readonly`, `compact vdisk`, `detach vdisk`.
 4. Restart WSL and check free space.
 
-Prevention: clean old build folders after every merge, and a pre-flight that refuses a run below 30 GB free.
+Prevention: clean old build folders after every merge, and a pre-flight that refuses a run below 30 GB free ([scripts/receipt-remote.sh](../scripts/receipt-remote.sh) does this with `MIN_FREE_GB`, 30 by default).
 
 ## A job "finished" but nothing happened next
 

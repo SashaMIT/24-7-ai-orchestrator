@@ -30,7 +30,7 @@ Your time is the cost people forget. Expect the first week to take real effort, 
 Money spent on hardware before you know which jobs you will run locally is often money spent on the wrong hardware. Starting with what you have shows you where the real bottleneck is:
 
 1. **Use what you have.** A Mac you already own, set to never sleep, is a fine first orchestrator host.
-2. **Buy one orchestrator plan plus one other tool.** That gives you a builder and a reviewer from different families (Tier 1 in the [README](../README.md)).
+2. **Buy one orchestrator plan plus one other tool that can build** (Codex CLI or Cursor's agent CLI). It builds; a separate, read-only Claude run reviews, so builder and reviewer still come from different families. Set `MIN_REVIEWERS=1` (one review instead of two) and `TEST_HOSTS="local"` (full test runs on the same Mac) in `~/office/lab.env`. That is Tier 1 in the [README](../README.md).
 3. **Try free local models before new hardware.** Run a small model on the Mac you have, with [Ollama](https://github.com/ollama/ollama) or [LM Studio](https://lmstudio.ai), to learn which jobs you would move local.
 4. **Use GitHub CI as your Linux test machine** until you need faster feedback.
 5. **Buy hardware for a job you already run,** not for a job you might run. The first buy is usually a dedicated always-on host, then one GPU box for a local builder or reviewer.

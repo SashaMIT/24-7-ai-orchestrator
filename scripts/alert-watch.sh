@@ -21,7 +21,7 @@ OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 POINTER="$OFFICE/state/alerts.handled"
 PIDFILE="$OFFICE/alarms/alert-watch.pid"
-MAX_HOURS="${MAX_HOURS:-6}"      # wake anyway after this long, as a check-in
+WATCH_MAX_HOURS="${WATCH_MAX_HOURS:-6}"      # wake anyway after this long, as a check-in
 SETTLE_SEC="${SETTLE_SEC:-3}"    # let a burst of lines land before printing
 
 mkdir -p "$OFFICE/alarms" "$OFFICE/state"
@@ -39,7 +39,7 @@ count() { wc -l < "$ALERTS" | tr -d ' '; }
 [ -s "$POINTER" ] || count > "$POINTER"     # first run ever: do not replay old history
 start=$(cat "$POINTER")
 [ "$(count)" -ge "$start" ] || start=0       # the log was rotated: start from its top
-deadline=$(( $(date +%s) + MAX_HOURS * 3600 ))
+deadline=$(( $(date +%s) + WATCH_MAX_HOURS * 3600 ))
 
 while :; do
   now=$(count)
@@ -53,7 +53,7 @@ while :; do
     exit 0
   fi
   if [ "$(date +%s)" -ge "$deadline" ]; then
-    echo "alert-watch: no alerts for ${MAX_HOURS}h. Check in, run heartbeat-check.sh, re-arm."
+    echo "alert-watch: no alerts for ${WATCH_MAX_HOURS}h. Check in, run heartbeat-check.sh, re-arm."
     exit 0
   fi
   sleep 5

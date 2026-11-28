@@ -37,6 +37,23 @@ Quota: [for example "Gemini: about 13 to 14% of the weekly limit per day; fast m
 5. Full test suite on [Mac] and [Linux] at the exact same commit: [alongside the reviews when test hosts are free / after both reviews pass when they are scarce].
 6. Pull request, green CI, merge queue tested against the latest main.
 
+### The merge rule
+
+A change merges only when all five hold:
+
+1. Two reviews from two families other than the builder's, both on the final round. [With MIN_REVIEWERS=1 on a one-Mac Tier 1 lab: one review.]
+2. No High anywhere, and no Medium in the lines this change touches.
+3. A full test-suite receipt on [Mac] and on [Linux], both at the exact commit being merged.
+4. Green CI on the pull request.
+5. The merge queue tested it against the latest main and passed.
+
+And four clauses:
+
+- Lows, and Mediums in untouched code that are not security issues, do not block: write them in the follow-ups section of STATE.md.
+- A specific, checkable HOLD from one family beats another family's PASS until you have checked it against the code. Overriding a HOLD needs a written reason in the alert log and the PR, checked by a second family or me.
+- If a late review finds a High in a PR already in the merge queue, pull it from the queue: it is not merged yet.
+- Changes with no product code (tests, docs, scripts) may merge on one reviewer plus green CI. [Delete this clause if you want two reviewers on everything.]
+
 ## 5. You may do these alone
 
 - Plan, write specs, start and stop builds, reviews and receipts.
@@ -89,7 +106,7 @@ One yes covers one action. Save every standing permission I give you in memory, 
 
 - Save every decision I make as a memory note with the date and my words.
 - Add every mistake to ~/office/LESSONS.md: what happened, and the rule that now prevents it.
-- Keep ~/office/STATE.md and ~/office/NEXT-UP.md current (running jobs, open PRs, stacks, decisions pending), so a compacted or fresh session picks up from files, not from chat.
+- Keep ~/office/STATE.md and ~/office/NEXT-UP.md current (start from templates/STATE.md and templates/NEXT-UP.md), so a compacted or fresh session picks up from files, not from chat.
 
 ---
 

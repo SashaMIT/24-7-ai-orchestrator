@@ -32,6 +32,9 @@ CHECK_CMD="${CHECK_CMD:-}"   # for example 'cargo check --locked --all-targets' 
 # Reviewer slots in order of preference, cloud or local; the first two families that are
 # not the builder's are picked. Add more families as fallbacks.
 REVIEWERS="${REVIEWERS:-gemini:gemini-fast deepseek:local-SPARKS}"
+# How many reviewer families each change needs: 2 is the rule; 1 only for a one-Mac Tier 1
+# lab with a single other family (docs/01, "Your choice: how many reviewers").
+MIN_REVIEWERS="${MIN_REVIEWERS:-2}"
 TEST_HOSTS="${TEST_HOSTS:-STUDIO_1_HOST LINUX_HOST}"
 RECEIPTS="${RECEIPTS:-now}"
 BASE="${BASE:-origin/main}"
@@ -41,14 +44,16 @@ DELTA_FROM="${DELTA_FROM:-}"
 pos=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --delta-from) DELTA_FROM="${2:?commit}"; shift 2 ;;
-    --receipts)   RECEIPTS="${2:?now or later}"; shift 2 ;;
+    --delta-from) DELTA_FROM="${2:-}"; shift 2 2>/dev/null || shift ;;
+    --receipts)   RECEIPTS="${2:-}"; shift 2 2>/dev/null || shift ;;
     *)            pos+=("$1"); shift ;;
   esac
 done
-bfam="${pos[0]:?builder family}"; job="${pos[1]:?job}"; wt="${pos[2]:?worktree}"; spec="${pos[3]:-$OFFICE/specs/$job.md}"
+bfam="${pos[0]:-}"; job="${pos[1]:-}"; wt="${pos[2]:-}"; spec="${pos[3]:-$OFFICE/specs/${job:-none}.md}"
 bfam="${bfam%%:*}"   # accept family:kind, compare families only
-ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: ROUND $job $*" >> "$ALERTS"; }
+ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: ROUND ${job:-?} $*" >> "$ALERTS"; }
+[ -n "$wt" ] || { ended "STOPPED (usage: on-round-done.sh <family> <job> <worktree> [spec] [options])"; exit 1; }
+case "$RECEIPTS" in now|later) ;; *) ended "STOPPED (--receipts must be now or later)"; exit 1 ;; esac
 mkdir -p "$OFFICE/briefs" "$OFFICE/logs"
 # Fail loudly: a brief without the prompt or the spec would be refused or meaningless.
 [ -n "$CHECK_CMD" ] || { ended "STOPPED (CHECK_CMD not set)"; exit 1; }
@@ -78,12 +83,15 @@ tmp=$(mktemp)
 mv "$tmp" "$OFFICE/briefs/$job.md"
 
 # 3. Two reviewers from families other than the builder's.
-picked=()
+picked=(); fams=" "
 for r in $REVIEWERS; do
-  [ "${r%%:*}" = "$bfam" ] && continue
-  picked+=("$r"); [ "${#picked[@]}" -eq 2 ] && break
+  f="${r%%:*}"
+  [ "$f" = "$bfam" ] && continue                       # never the builder's own family
+  case "$fams" in *" $f "*) continue ;; esac            # one reviewer per family
+  picked+=("$r"); fams="$fams$f "; [ "${#picked[@]}" -ge 2 ] && break
 done
-[ "${#picked[@]}" -eq 2 ] || { ended "STOPPED (need two reviewer families other than $bfam)"; exit 1; }
+[ "${#picked[@]}" -ge "$MIN_REVIEWERS" ] \
+  || { ended "STOPPED (need $MIN_REVIEWERS reviewer families other than $bfam; found ${#picked[@]})"; exit 1; }
 for r in "${picked[@]}"; do
   REVIEW_CWD="$wt" nohup bash "$HERE/run-review.sh" "$r" "$job" "$OFFICE/briefs/$job.md" > /dev/null 2>&1 &
 done

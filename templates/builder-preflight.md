@@ -35,7 +35,7 @@ Work through every item before you write `BUILD: DONE`. In your report, list eac
 
 ## At the final commit
 
-9. **Run format and all-target, warnings-as-errors checks** at the commit you will report, and record that head and a clean working state (`git status` empty).
+9. **Run format and all-target, warnings-as-errors checks** at the commit you will report, and record that head and a clean working state (`git status` empty; the git-ignored `.build-report.md` does not count).
 
 ## Size and overlap
 

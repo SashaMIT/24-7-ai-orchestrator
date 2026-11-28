@@ -12,10 +12,14 @@
 #
 # The FAMILY (cursor, codex, deepseek, glm, ...) is the AI family: it names the pid file and
 # is what the cross-family review rule compares. The KIND says how to run it: cursor
-# (Grok via Cursor's agent CLI), codex (Codex CLI), local-omp (oh-my-pi driving a local
+# (Grok via Cursor's agent CLI), codex (Codex CLI), claude (a separate Claude Code run in
+# the worktree, for a one-Mac Tier 1), local-omp (oh-my-pi driving a local
 # model: $OMP_MODEL as provider/model, provider set to your local endpoint per omp's docs;
 # $OMP_HOST is the lock name). Without ":kind", the kind is the family name.
 # Settings (REPO, OMP_MODEL, ...) come from $OFFICE/lab.env, so calls need no VAR= prefixes.
+# The builder writes its report to .build-report.md in the worktree (git-ignored here) and
+# prints BUILD: DONE or BUILD: BLOCKED (reason) as its last line; the report is moved to
+# $OFFICE/logs/report-<job>.md before the clean-worktree check.
 # The worktree is the job name minus a trailing -rN, so fix rounds reuse it.
 # The builder pre-flight checklist is appended to every spec, because a builder
 # inside its worktree cannot read the office folder. A pre-push hook (docs/03)
@@ -34,13 +38,15 @@ CAP_HOURS="${CAP_HOURS:-6}"          # wall-clock limit for one build
 AUTO_ROUND="${AUTO_ROUND:-1}"        # 1 = run on-round-done.sh after a clean DONE
 PREFLIGHT="${PREFLIGHT:-$OFFICE/templates/builder-preflight.md}"
 
-slot="${1:?family[:kind]}"; job="${2:?job name}"; spec="${3:?spec file}"
+slot="${1:-}"; job="${2:-}"; spec="${3:-}"
 fam="${slot%%:*}"; kind="${slot#*:}"
+ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: BUILD ${job:-?} ${fam:-?} $*" >> "$ALERTS"; }
+[ -n "$spec" ] || { ended "REFUSED (usage: run-build.sh <family>[:<kind>] <job> <spec> [base-ref])"; exit 1; }
 base_given=0; [ -n "${4:-}" ] && base_given=1; base="${4:-origin/main}"
 if [[ "$job" =~ ^(.+)-r[0-9]+$ ]]; then wt="$WORKTREES/${BASH_REMATCH[1]}"; else wt="$WORKTREES/$job"; fi
 log="$OFFICE/logs/build-$job.log"
+report="$OFFICE/logs/report-$job.md"   # the builder writes .build-report.md; it is moved here
 pidf="$OFFICE/running/${fam}__${job}.pid"
-ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: BUILD $job $fam $*" >> "$ALERTS"; }
 mkdir -p "$OFFICE/logs" "$OFFICE/running" "$WORKTREES"
 
 # A local model takes one job per machine: re-run under that machine's lock.
@@ -68,6 +74,9 @@ else
   git -C "$REPO" worktree add -q "${add[@]}" || { ended "REFUSED (git worktree add failed)"; exit 1; }
 fi
 start_head=$(git -C "$wt" rev-parse HEAD)
+# The builder's report file stays out of git: ignore it in this repository only.
+excl="$(git -C "$wt" rev-parse --git-path info/exclude)"; case "$excl" in /*) ;; *) excl="$wt/$excl" ;; esac
+mkdir -p "$(dirname "$excl")"; grep -qx '.build-report.md' "$excl" 2>/dev/null || echo '.build-report.md' >> "$excl"
 prompt="$(cat "$spec"; printf '\n\n'; cat "$PREFLIGHT")"
 
 case "$kind" in
@@ -76,8 +85,13 @@ case "$kind" in
     cmd=(codex exec -m "${CODEX_MODEL:-gpt-6-astra}" -c model_reasoning_effort=xhigh \
          --sandbox workspace-write --add-dir "$gitdir" -C "$wt" "$prompt") ;;
   cursor) cmd=(cursor-agent -p --model "${CURSOR_MODEL:-grok-4.7-xhigh}" --output-format text "$prompt") ;;
-  local-omp) cmd=(omp -p --no-session --cwd "$wt" --model "${OMP_MODEL:?set OMP_MODEL}" "$prompt") ;;
-  *)      ended "REFUSED (unknown kind '$kind'; add it to run-build.sh)"; exit 1 ;;
+  # Claude as a worker (Tier 1: one Mac, Claude plus one other CLI). Edits are accepted
+  # inside the worktree only; check `claude --help` for the permission flags in your version.
+  claude) cmd=(claude -p --permission-mode acceptEdits "$prompt") ;;
+  local-omp)
+    [ -n "${OMP_MODEL:-}" ] || { ended "REFUSED (OMP_MODEL not set in lab.env)"; exit 1; }
+    cmd=(omp -p --no-session --cwd "$wt" --model "$OMP_MODEL" "$prompt") ;;
+  *)      ended "REFUSED (no build command for '$kind'; Gemini is a reviewer only here; add a case to run-build.sh)"; exit 1 ;;
 esac
 
 wip() {   # staged, unstaged and untracked work, so nothing is lost if the builder dies
@@ -99,10 +113,14 @@ wait "$pid"; rc=$?
 kill -TERM -- -"$watcher" 2>/dev/null; kill -TERM -- -"$pid" 2>/dev/null   # leftover children too
 wip
 
+# Move the builder's report out of the worktree first, so it never counts as uncommitted work.
+[ -f "$wt/.build-report.md" ] && mv -f "$wt/.build-report.md" "$report"
 commits=$(git -C "$wt" rev-list --count "$start_head"..HEAD)
 dirty=$(git -C "$wt" status --porcelain | wc -l | tr -d ' ')
-# Match the builder's own report line, anchored, never a loose word in the log.
+# The builder's own final line (stdout) decides, anchored, never a loose word; the
+# report's last line is the fallback if the CLI swallowed stdout.
 last=$(grep -E '^BUILD: (DONE|BLOCKED)' "$log" | tail -1)
+[ -n "$last" ] || last=$(grep -E '^BUILD: (DONE|BLOCKED)' "$report" 2>/dev/null | tail -1)
 case "$last" in
   "BUILD: DONE"*)    res=DONE ;;
   "BUILD: BLOCKED"*) res="BLOCKED${last#BUILD: BLOCKED}" ;;

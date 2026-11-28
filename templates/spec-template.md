@@ -7,7 +7,7 @@ short, because a builder follows a short spec better. The orchestrator fills it 
 No secrets, private paths or customer data.
 -->
 
-**FIRST LINE OF WORK:** create `[REPORT PATH inside your worktree]` now with the title line, and append to it as you finish each item. Do not stop after announcing a step. End only when the report's last line is `BUILD: DONE` or `BUILD: BLOCKED (reason)`.
+**FIRST LINE OF WORK:** create `.build-report.md` at the top of your worktree now with the title line, and append to it as you finish each item. It is git-ignored, so never commit it; run-build.sh moves it to the office logs. Do not stop after announcing a step. Your last printed line, and the report's last line, must be `BUILD: DONE` or `BUILD: BLOCKED (reason)`.
 
 ## Goal
 
@@ -51,13 +51,13 @@ No secrets, private paths or customer data.
 
 Before you report, work through the builder pre-flight checklist that run-build.sh appends below this spec, and say which items you checked. (It is pasted in because a builder inside its worktree cannot read the office folder.)
 
-The report ends with these sections, in this order:
+The report (`.build-report.md`) ends with these sections, in this order:
 
 1. **What changed:** files and a one-line reason each.
 2. **Proof:** each command, its result and counts.
 3. **Not proven:** anything you could not run or check, and why. If you broke a caller, say BLOCKED.
 4. **Size:** product lines added and removed.
-5. Last line: `BUILD: DONE` or `BUILD: BLOCKED (reason)`.
+5. Last line: `BUILD: DONE` or `BUILD: BLOCKED (reason)`. Print the same line as the last line of your output.
 
 <!-- For a fix round, add: -->
 ## Findings to fix (round [n])

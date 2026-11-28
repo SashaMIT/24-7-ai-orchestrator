@@ -80,7 +80,7 @@ Two reviews only help if their verdicts are read honestly, so two more rules com
 
 Two families still share some blind spots. When a third family has spare capacity, it costs little to add it as an extra reader on important changes. In the owner's lab, Codex as an extra reader once found a High that both main reviewers had missed.
 
-> **Your choice: how many reviewers.** Two families is the owner's rule for every change, because one reviewer alone passed faults the other caught. With only one other tool, one review plus a full test run still beats no review; add the second family as soon as you can. For changes with no product code (docs, tests, scripts), you may decide one reviewer plus green CI is enough. Write whichever you choose into the standing brief.
+> **Your choice: how many reviewers.** Two families is the owner's rule for every change, because one reviewer alone passed faults the other caught. With only one other tool (Tier 1), one review plus a full test run still beats no review: set `MIN_REVIEWERS=1` in `~/office/lab.env`, and add the second family as soon as you can. For changes with no product code (docs, tests, scripts), you may decide one reviewer plus green CI is enough. Write whichever you choose into the standing brief.
 
 ## Local machines can code, review, or both
 

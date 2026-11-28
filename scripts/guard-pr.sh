@@ -23,13 +23,14 @@ OFFICE="${OFFICE:-$HOME/office}"
 [ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
 REPO_SLUG="${REPO_SLUG:-}"                 # e.g. YOUR_ORG/YOUR_REPO
-MAX_HOURS="${MAX_HOURS:-10}"               # give up (STOP) after this long, measured from start
+GUARD_MAX_HOURS="${GUARD_MAX_HOURS:-10}"               # give up (STOP) after this long, measured from start
 
-pr="${1:?pr number}"; want="${2:?expected head sha}"
-say() { echo "$(date '+%Y-%m-%d %H:%M') ended: GUARD pr-$pr $*" >> "$ALERTS"; }
+pr="${1:-}"; want="${2:-}"
+say() { echo "$(date '+%Y-%m-%d %H:%M') ended: GUARD pr-${pr:-?} $*" >> "$ALERTS"; }
+[ -n "$want" ] || { say "STOP (usage: guard-pr.sh <pr-number> <expected-head-sha>)"; exit 1; }
 [ -n "$REPO_SLUG" ] || { say "STOP (REPO_SLUG not set)"; exit 1; }
 gh_pr() { gh pr view "$pr" -R "$REPO_SLUG" --json "$1" -q "$2" 2>/dev/null; }
-deadline=$(( $(date +%s) + MAX_HOURS * 3600 ))
+deadline=$(( $(date +%s) + GUARD_MAX_HOURS * 3600 ))
 
 # GitHub can answer empty for a moment, especially just after a push: retry before judging.
 head=""
@@ -44,7 +45,7 @@ esac
 # list no checks yet: that means "not registered", not "green". A cancelled check
 # counts as a failure. (bucket values: pass, fail, pending, skipping, cancel.)
 while :; do
-  [ "$(date +%s)" -lt "$deadline" ] || { say "STOP (CI not finished after ${MAX_HOURS}h)"; exit 1; }
+  [ "$(date +%s)" -lt "$deadline" ] || { say "STOP (CI not finished after ${GUARD_MAX_HOURS}h)"; exit 1; }
   b=$(gh pr checks "$pr" -R "$REPO_SLUG" --required --json bucket -q '[.[].bucket] | join(" ")' 2>/dev/null)
   case " $b " in
     "  ") ;;                                            # nothing registered yet: wait
@@ -81,5 +82,5 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   fi
   sleep 120
 done
-say "STOP (not merged after ${MAX_HOURS}h; check the queue)"
+say "STOP (not merged after ${GUARD_MAX_HOURS}h; check the queue)"
 exit 1

@@ -18,15 +18,16 @@ OFFICE="${OFFICE:-$HOME/office}"
 # shellcheck source=/dev/null
 [ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
-PROTECTED_RE="${PROTECTED_RE:-^(main|master|develop|release/.*)$}"
-PRIVATE_RE="${PRIVATE_RE:-^(build/)?(private|sec|security)([/_-]|$)}"   # never pushed to a public remote
+PROTECTED_BRANCH_RE="${PROTECTED_BRANCH_RE:-^(main|master|develop|release/.*)$}"
+PRIVATE_BRANCH_RE="${PRIVATE_BRANCH_RE:-^(build/)?(private|sec|security)([/_-]|$)}"   # never pushed to a public remote
 
-wt="${1:?worktree}"; br="${2:?branch}"
-say() { echo "$(date '+%Y-%m-%d %H:%M') ended: PUSH $br $*" >> "$ALERTS"; }
+wt="${1:-}"; br="${2:-}"
+say() { echo "$(date '+%Y-%m-%d %H:%M') ended: PUSH ${br:-?} $*" >> "$ALERTS"; }
+[ -n "$br" ] || { say "REFUSED (usage: push-branch.sh <worktree> <branch>)"; exit 1; }
 
 [[ "$br" =~ ^[A-Za-z0-9._/-]+$ ]] || { say "REFUSED (not a plain branch name)"; exit 1; }
-[[ "$br" =~ $PROTECTED_RE ]] && { say "REFUSED (protected branch)"; exit 1; }
-[[ "$br" =~ $PRIVATE_RE ]] && { say "REFUSED (private or security branch: never pushed)"; exit 1; }
+[[ "$br" =~ $PROTECTED_BRANCH_RE ]] && { say "REFUSED (protected branch)"; exit 1; }
+[[ "$br" =~ $PRIVATE_BRANCH_RE ]] && { say "REFUSED (private or security branch: never pushed)"; exit 1; }
 [ "$(git -C "$wt" rev-parse --abbrev-ref HEAD)" = "$br" ] || { say "REFUSED (worktree is not on $br)"; exit 1; }
 
 if ORCHESTRATOR_PUSH=1 git -C "$wt" push -u origin "refs/heads/${br}:refs/heads/${br}" > /dev/null 2>&1; then

@@ -40,11 +40,11 @@ sequenceDiagram
 Some AI tools refuse a job quietly. In the owner's lab a cloud reviewer silently refused every brief that contained a private file path, and three reviews never ran. A job that ends without saying so is invisible. So every job writes exactly one line to `~/office/alerts.log` when it finishes, whatever happened, in one fixed shape (time, `ended:`, kind, name, result, details) that scripts can match:
 
 ```
-2026-03-12 03:14 ended: BUILD login-r2 cursor DONE commits=2 uncommitted=0 exit=0
-2026-03-12 03:41 ended: VERDICT login-r2 gemini PASS
-2026-03-12 03:52 ended: VERDICT login-r2 deepseek HOLD (1, M1 missed caller in auth.py)
-2026-03-12 04:30 ended: RECEIPT login-r2 STUDIO_1_HOST GREEN pass=3912 fail=0 exit=0 commit=4be1c0a9
-2026-03-12 04:31 ended: VERDICT docs-r1 gemini REFUSED (brief contains a private path)
+03:14 ended: BUILD login-r2 cursor DONE commits=2 uncommitted=0 exit=0
+03:41 ended: VERDICT login-r2 gemini PASS
+03:52 ended: VERDICT login-r2 deepseek HOLD (1, M1 missed caller in auth.py)
+04:30 ended: RECEIPT login-r2 STUDIO_1_HOST GREEN pass=3912 fail=0 exit=0 commit=4be1c0a9
+04:31 ended: VERDICT docs-r1 gemini REFUSED (brief contains a private path)
 ```
 
 The line is only useful if it is trustworthy, so:
@@ -63,7 +63,7 @@ ACTION alarm-down: idle-alarm is not running
 ACTION stuck-job: codex__search-r3 log unchanged for over 45 min
 ACTION dead-job: cursor__login-r2 (pid 4412 gone, no ended line?)
 ACTION disk-low: 23 GB free (floor 40)
-ACTION unhandled-alerts: 3 new lines since last handled
+ACTION unhandled-alerts: 3 lines not yet delivered
 ACTION main-ci-red: latest main run is failure
 ```
 
@@ -103,7 +103,7 @@ Watch for the symptoms of drift after a compaction:
 - it loses track of a stack, a running job or a pending decision;
 - it reports a job as running that ended, or the reverse.
 
-Keep a handoff file current so any session can pick up in a minute. `STATE.md` (or `NEXT-UP.md`) holds:
+Keep two handoff files current so any session can pick up in a minute ([templates/STATE.md](../templates/STATE.md) and [templates/NEXT-UP.md](../templates/NEXT-UP.md)). Between them they hold:
 
 - running jobs and where their logs are;
 - open pull requests, their heads, and which pieces stack on which;
@@ -169,7 +169,7 @@ The guard is a safety net, not the plan. Day to day, keep the disk healthy by ha
 - Cap parallel builds on the orchestrator host, since too many at once fill the disk and slow every build.
 - Never run big sorting or grouping queries on large databases on the orchestrator host; their temporary files can fill a disk in a minute.
 
-> **Your choice:** the floor (`FLOOR_GB`, 40 in the template) should be larger than your biggest single build plus a margin. Report-only mode is safer to start with; switch to clean mode once you trust its folder pattern.
+> **Your choice:** the floor (`DISK_FLOOR_GB` in `lab.env`, 40 by default, shared by the heartbeat and the disk guard) should be larger than your biggest single build plus a margin. Report-only mode is safer to start with; switch to clean mode once you trust its folder pattern.
 
 ## Rotating logs, worktrees and outputs
 

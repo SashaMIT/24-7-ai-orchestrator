@@ -19,7 +19,7 @@ OFFICE="${OFFICE:-$HOME/office}"
 # shellcheck source=/dev/null
 [ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
-FLOOR_GB="${FLOOR_GB:-40}"
+DISK_FLOOR_GB="${DISK_FLOOR_GB:-40}"
 MODE="${MODE:-report}"; [ "${1:-}" = --clean ] && MODE=clean
 # Space-separated glob patterns of build-output folders that are safe to delete and
 # rebuild. The patterns themselves must not contain spaces; matched paths may.
@@ -30,8 +30,8 @@ free_gb() { df -Pk "${1:-$OFFICE}" | awk 'NR==2 {print int($4/1048576)}'; }
 log() { echo "$(date '+%Y-%m-%d %H:%M') disk-guard $*" | tee -a "$ALERTS"; }
 
 free=$(free_gb)
-[ "$free" -lt "$FLOOR_GB" ] || exit 0
-log "ACTION disk-low: ${free} GB free (floor $FLOOR_GB)"
+[ "$free" -lt "$DISK_FLOOR_GB" ] || exit 0
+log "ACTION disk-low: ${free} GB free (floor $DISK_FLOOR_GB)"
 [ "$MODE" = clean ] || exit 0
 
 # Without lsof we cannot tell whether a folder is in use, so refuse to clean (fail closed).
@@ -58,8 +58,8 @@ done | sort -rn | cut -f2- | while IFS= read -r d; do
   size=$(du -sh "$d" 2>/dev/null | cut -f1)
   rm -rf "$d" && log "removed idle build folder $d ($size)"
   free=$(free_gb)
-  [ "$free" -ge "$FLOOR_GB" ] && { log "back above floor: ${free} GB free"; exit 0; }
+  [ "$free" -ge "$DISK_FLOOR_GB" ] && { log "back above floor: ${free} GB free"; exit 0; }
 done
 
 free=$(free_gb)
-[ "$free" -ge "$FLOOR_GB" ] || log "ACTION disk-low: still ${free} GB free after cleaning; the orchestrator must look"
+[ "$free" -ge "$DISK_FLOOR_GB" ] || log "ACTION disk-low: still ${free} GB free after cleaning; the orchestrator must look"

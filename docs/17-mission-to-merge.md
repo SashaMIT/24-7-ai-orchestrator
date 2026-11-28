@@ -61,13 +61,14 @@ The details are in [04 · Pipeline](04-pipeline.md) (gates and merge rule) and [
 
 ## 6. Tracking
 
-An orchestrator that loses track of a pending decision or a known fault will either repeat work or forget it. Four plain files keep the state visible, to the orchestrator and to a fresh session after a restart:
+An orchestrator that loses track of a pending decision or a known fault will either repeat work or forget it. A few plain files in `~/office` keep the state visible, to the orchestrator and to a fresh session after a restart (templates in [templates/](../templates/)):
 
 | File | What it holds | Why |
 |---|---|---|
 | Alert log | One line per job end | Wakes the orchestrator and records what happened |
-| Next-up file | Queued decisions and the next steps waiting on them | Nothing waiting is forgotten between sessions |
-| Follow-ups file | Faults found in code a change did not touch | They are tracked without blocking the change that found them |
+| `STATE.md` | Running jobs, open PRs and stacks, quota this week, the alert pointer | A compacted or fresh session knows what is in flight |
+| `STATE.md`, section "Follow-ups" | Faults found in code a change did not touch | They are tracked without blocking the change that found them |
+| `NEXT-UP.md` | Decisions waiting on the owner, standing permissions, the next jobs in order | Nothing waiting is forgotten between sessions |
 | `LESSONS.md` | Every mistake and the rule it taught | The same mistake does not happen twice |
 
 ## Who writes what
