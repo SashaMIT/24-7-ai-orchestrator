@@ -95,6 +95,7 @@ A lock that outlives its holder is worse than none: a folder-based lock once out
 - **Wait on a process id or a lock, never on `pgrep -f <name>`.** A name search can match other commands that merely mention the name, including the waiting command itself. Several of the owner's waiters waited forever this way.
 - **Check nothing is already running before re-running.** Kill stale copies first, then run exactly one.
 - **Stop a chain's children with the chain.** Killing the parent script can leave its build or test running as an orphan, holding locks.
+- **One watcher per pull request.** Two watchers for one pull request once started a full test run in the same minute, writing to one log. When re-arming a watcher, stop the old one and its background steps first.
 - **Never edit a running bash script in place.** Bash reads scripts as it goes, so a running copy will read the middle of the new text. Write a new file and `mv` it over the old one.
 
 ## Pruning stale reviews

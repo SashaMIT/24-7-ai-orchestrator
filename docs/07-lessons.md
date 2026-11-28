@@ -68,6 +68,15 @@ What we do now: `set -o pipefail` in every script, and receipts record the exit 
 What happened: a port to a new platform compiled cleanly, but a real run on that platform failed a large share of the tests.
 What we do now: every platform gets a native test run, not just a compile check.
 
+
+**Wall clocks step backwards on a loaded machine.**
+What happened: on a heavily loaded machine the wall clock stepped backwards during a test run, which makes any timing measured with it unreliable.
+What we do now: each test-run log records a steady clock against the wall clock, and timing failures from a loaded run are suspect until a quiet rerun confirms them.
+
+**Skipping tests quietly can hide a real failure.**
+What happened: some tests cannot run on a given machine (for example ones that need a live external node). Skipping them by hand, run by run, risks skipping a real failure along with them.
+What we do now: a short written skip list per machine, used unchanged on every run and reviewed whenever it changes, so a skip never hides a real failure.
+
 ---
 
 ## 3. Reviewers
@@ -106,6 +115,11 @@ What we do now: the first line of work in every spec is "create the report file 
 What happened: a local model told not to edit anything renamed the builder's report and wrote its own.
 What we do now: after every local review, check `git status` and restore anything touched. Briefs say "print the review, write no file".
 
+
+**Two full reviews for every docs fix waste quota.**
+What happened: giving test-only and docs-only changes the same two-family review as product code spends review quota where the risk is low.
+What we do now: changes with no code that runs in the product merge on one reviewer plus green CI. Product code keeps two reviewer families and full test runs, so the bar stays where it matters.
+
 ---
 
 ## 4. Size and convergence
@@ -127,6 +141,15 @@ What we do now: before assigning, list the open pull requests for the same goal.
 **A stacked piece re-created fixed bugs.**
 What happened: a piece was stacked on an old head of its base, so it rebuilt bugs the base had just fixed.
 What we do now: refresh a stack from the bottom with each base's newest head before building the next round.
+
+
+**Fix rounds that never converge.**
+What happened: one change went through dozens of fix rounds, because each round added machinery that created new faults in the same area.
+What we do now: after about three rounds that each find new faults in the same area, stop. Simplify the design or split the change, and only then continue.
+
+**The trusted core grew quietly.**
+What happened: small additions to the trusted core of the product added up across several changes, and nobody saw the total until it was large.
+What we do now: a core-size budget. The core may only grow by raising a written budget in the same pull request, and that pull request names the plan to shrink it again. Moving code out of the core (for example OS-specific code) is its own series of small pull requests.
 
 ---
 
@@ -184,6 +207,11 @@ What we do now: when a round replaces another, remove its queued review in the s
 What happened: stopping a waiting script left the build it had started running as an orphan, holding a lock that froze other builds for 90 minutes.
 What we do now: stop children with the parent, then check the lock is free.
 
+
+**Two watchers for one pull request started the same test run.**
+What happened: a watcher was re-armed while the old one was still alive. Both started a full test run in the same minute, writing to one log.
+What we do now: one watcher per pull request, always. When re-arming a watcher, stop the old one and its background steps first.
+
 ---
 
 ## 7. Disks
@@ -202,6 +230,11 @@ What we do now: skip any folder written to in the last 15 minutes or open by any
 What happened: a cleanup of old work folders removed a repository whose `.git` folder held the history of hundreds of linked worktrees. It was restored from a verified backup.
 What we do now: never remove a folder whose `.git` is a directory, and back up to the NAS before any cleanup.
 
+
+**A Linux build box in WSL filled the Windows drive.**
+What happened: the WSL virtual disk grows with every build and never shrinks on its own. It filled the Windows drive three times in four days, and once made WSL go read-only in the middle of a build.
+What we do now: old build folders are cleaned after every merge, and a pre-flight refuses a run below 30 GB free. Recovery: `fstrim` inside WSL, then `wsl --shutdown`, then compact the virtual disk read-only with `diskpart`. See [12 · Recovery runbook](12-recovery-runbook.md#a-wsl-build-box-filled-its-disk).
+
 ---
 
 ## 8. Sandboxed builders
@@ -219,6 +252,11 @@ What we do now: the orchestrator does every merge before a builder's round. Spec
 **A builder lost three hours of uncommitted work.**
 What happened: a cloud builder's connection dropped with a large uncommitted change.
 What we do now: specs say "commit each finished item", and the build wrapper saves a patch of the worktree regularly.
+
+
+**A sandbox hid which checks really passed.**
+What happened: a builder's sandbox blocked commits and network, so tests that need network could not run properly inside it, and its report could not show whether they passed.
+What we do now: the orchestrator runs the blocked checks itself (for example the socket tests), then commits for the builder. A check the sandbox could not run is never counted as passed.
 
 ---
 
@@ -241,6 +279,19 @@ What we do now: when the same failure hits twice, look at the step and fix its c
 **Pushes starved the merge queue.**
 What happened: several pushes at once filled the CI runners, and a PR in the merge queue waited an hour.
 What we do now: hold other pushes while a PR is in the merge queue.
+
+
+**A merge with main compiled alone and broke together.**
+What happened: one pull request added two fields to a settings struct while main added a new place that builds that struct. Each side compiled; the merged result did not, and CI failed.
+What we do now: when CI fails right after a merge with main, check the merged tree first, not the branch alone.
+
+**A late serious finding arrived while the change was in the merge queue.**
+What happened: an extra review found Highs in two changes that were already in the merge queue.
+What we do now: a queued pull request is not merged yet, so a High there is treated exactly like a High in review. Both were pulled from the queue before they landed.
+
+**A fork drifted from its parent unnoticed.**
+What happened: work built on a fork can fall far behind the parent project, and a late sync brings a pile of conflicts at once.
+What we do now: a weekly read-only drift check against the parent: commits ahead and behind, and files that would conflict, so a sync never surprises us.
 
 ---
 

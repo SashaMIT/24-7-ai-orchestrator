@@ -62,8 +62,9 @@ A rule that blocks on every small note stalls the lab, so the owner's rule has d
 - **Lows do not block.** A HOLD that lists only Lows meets the rule. Fix them in the next change or note them.
 - **A Medium in untouched code** (not a security issue) does not block. It becomes a tracked follow-up. Highs, and Mediums in changed lines, always block.
 - **The orchestrator may merge by itself** only when every point holds, and only if your standing brief says so.
+- **A queued pull request is not merged yet.** If a late review finds a High in a change already in the merge queue, pull it from the queue and treat the High exactly like one in review.
 
-> **Your choice:** changes with no product code (tests, docs, scripts) can use a lighter rule, such as one independent review plus green CI. The owner allows that. If you prefer to approve every merge yourself, say so in the standing brief and the orchestrator will ask.
+> **Your choice:** changes with no code that runs in the product (tests, docs, scripts) can use a lighter rule: one reviewer plus green CI. That saves review quota without lowering the bar where it matters, because product code keeps two reviewer families and full test runs. The owner uses it. If you prefer to approve every merge yourself, say so in the standing brief and the orchestrator will ask.
 
 ## The size rule
 
@@ -74,6 +75,8 @@ So keep each change to about **250 lines of product code** (tests and docs not c
 - **At most about four lanes of work at once,** so tracks finish instead of all moving slowly.
 - **Lines counted with normal formatting.** A builder once squeezed under a line limit by packing logic and turning off the formatter; the spec now forbids that.
 - **A simpler rule before a new moving part.** When a fix needs a new background task, restart or watcher, first ask whether a static rule removes the need, because a new moving part in a fix round usually costs another round.
+- **A stop rule for fix rounds.** After about three rounds that each find new faults in the same area, stop. Simplify the design or split the change, then continue. One change went through dozens of rounds because each added machinery that created new faults.
+- **A written core-size budget.** The trusted core may only grow by raising the budget in the same pull request, and that pull request names the plan to shrink it again. Moving code out of the core is its own series of small pull requests.
 
 > **Your choice:** 250 lines is where the owner's reviews stopped converging, not a law. A smaller limit means more pieces and more merges; a larger one means fewer pieces and more rounds each. If your rounds keep growing, lower the limit. If small changes merge in one round every time, you may raise it a little.
 
@@ -130,6 +133,8 @@ Each of these rules closes a way a receipt once lied in the owner's lab:
 - **Read the exit code of every step,** not just the test counts. A suite can pass while its lint step failed.
 - **Test Mac and Linux at the same commit.** Some bugs live on one platform only, and a port that compiles cleanly can still fail many tests when actually run there.
 - **Run one suite per machine at a time.** Overlapping suites cause false failures, so a failure from an overlapping run is unproven until a solo rerun.
+- **Record a steady clock beside the wall clock.** On a loaded machine the wall clock can step backwards, so timing failures from a loaded run are suspect until a quiet rerun.
+- **Keep one written skip list per machine** for tests that cannot run there (for example ones that need a live external node). Use the same list on every run and review it when it changes, so a skip never hides a real failure.
 
 ## Testing against the latest main
 
@@ -138,6 +143,7 @@ Main keeps moving, so a branch that was green yesterday can fail today. A pull r
 - **Use a merge queue.** It tests each PR against the latest main, plus anything ahead of it in the queue, before it lands.
 - **Merge current main into the branch before the final receipt,** especially after any merge that added a test which checks the whole codebase.
 - **Check main's own CI after each merge.** Two PRs can each pass alone and break main together, and then every later PR inherits the failure. When a PR fails a test it does not touch, check main first before calling it flaky.
+- **When CI fails right after a merge with main, check the merged tree first.** A change can compile alone and break together: one side adds fields to a struct while main adds a new place that builds it.
 - **Hold other pushes while a PR sits in the merge queue,** because each push starts a CI run that competes for the same runners.
 - **Treat a cancelled check as a failure** (for example, one GitHub stopped at its time limit) until a rerun says otherwise.
 

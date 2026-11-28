@@ -109,6 +109,20 @@ Prevention: a UPS, `sudo pmset -a autorestart 1`, guards as login agents, and a 
 3. If risky, keep it gated, and add a night rule to the standing brief: never run a command that might need approval while the owner is away. Use `mv` instead of `rm`, and leave cleanup to the disk guard.
 4. Ask the orchestrator for a list of everything that queued up while it waited, and handle each alert.
 
+## A WSL build box filled its disk
+
+**Symptom:** Linux builds in WSL fail, WSL turns read-only mid-build, or the Windows drive is nearly full.
+
+**Check:** free space on the Windows drive, and the size of WSL's virtual disk file. The virtual disk grows with every build and never shrinks on its own, even after you delete files inside it.
+
+**Fix:**
+1. Inside WSL, remove old build folders, then run `sudo fstrim -av` so the freed blocks are marked unused.
+2. From Windows, run `wsl --shutdown`.
+3. Compact the virtual disk with `diskpart`: `select vdisk file="PATH_TO_VHDX"`, `attach vdisk readonly`, `compact vdisk`, `detach vdisk`.
+4. Restart WSL and check free space.
+
+Prevention: clean old build folders after every merge, and a pre-flight that refuses a run below 30 GB free.
+
 ## A job "finished" but nothing happened next
 
 **Symptom:** an `ended:` line appeared, but no review, receipt or merge followed.

@@ -8,7 +8,7 @@ Different checks fail for different reasons, and cheap checks should fail fast b
 
 - **a fast, compile-free source gate:** formatting and script-based rule checks that fail in minutes;
 - **a dependency audit;**
-- **a core-size guard:** the trusted core may only grow by raising a written budget in the same pull request, so growth is always a visible decision;
+- **a core-size guard:** the trusted core may only grow by raising a written budget in the same pull request, which also names the plan to shrink it again, so growth is always a visible decision;
 - **lint with warnings as errors;**
 - **unit and integration test jobs;**
 - **builds and tests on Linux x86_64 and arm64, and on macOS;**
@@ -56,6 +56,10 @@ Caches make builds fast, but a cache written by an untrusted run can slip bad fi
 Two pull requests can each pass CI alone and break main together, because each was tested against a main that did not include the other. The merge queue tests each pull request again against the latest main, plus anything ahead of it in the queue, before it lands. That closes the gap.
 
 One subtlety: re-running a pull request's CI reuses the old merge ref, so it does not test against the newest main. To test against the newest main, merge main into the branch first.
+
+## Building on a fork
+
+A fork that drifts far from its parent project turns the next sync into a pile of conflicts. A weekly read-only drift check prevents the surprise: it counts commits ahead and behind the parent, and lists the files that would conflict, without changing anything. Then syncs happen while they are still small.
 
 ## Quick-check branches
 

@@ -31,7 +31,7 @@ In practice, a good orchestrator turn looks like this:
 
 ### Builders work in their own copy
 
-Two builders editing the same folder overwrite each other, and one broken build can spoil another's. A git worktree avoids that: it is a separate folder on its own branch that shares the repository's history. So each builder, cloud or local, gets its own worktree and commits locally only. Some builders (Codex, in this lab) run in a sandbox that cannot write git metadata or reach other machines, and the orchestrator commits for them.
+Two builders editing the same folder overwrite each other, and one broken build can spoil another's. A git worktree avoids that: it is a separate folder on its own branch that shares the repository's history. So each builder, cloud or local, gets its own worktree and commits locally only. Some builders (Codex, in this lab) run in a sandbox that cannot write git metadata or reach other machines. For them the orchestrator first runs the checks the sandbox blocked (for example tests that need network), then commits.
 
 ### Reviewers end with a verdict line
 
