@@ -7,6 +7,13 @@ An AI coding assistant that waits for you to type is idle most of the day, and o
 
 The pattern works with whatever local hardware you have: one Mac, a gaming PC with an NVIDIA card, a rack of GPU servers, or a mix. Nothing here depends on a particular brand or model; the orchestrator only needs to reach each machine over ssh or an OpenAI-compatible API. To keep it concrete, every guide uses the owner's own lab as the worked example (two Mac Studios, four DGX Sparks, a Linux box and an always-on Mac), with notes on what to change for a smaller or different setup.
 
+## Guides
+
+Two PDF guides sit beside the docs:
+
+- **[simple-guide.pdf](simple-guide.pdf)**: the 7-page overview, for anyone.
+- **[advanced-guide.pdf](advanced-guide.pdf)**: the whole blueprint in one document, for the person setting it up.
+
 ---
 
 ## Why hybrid
