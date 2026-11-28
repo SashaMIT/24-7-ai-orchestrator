@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# =====================================================================
+# TEMPLATE: adapt reviewer commands, models and endpoints before use.
+# CLI flags change between versions: check each tool's --help.
+# run-review.sh: send one brief to one reviewer and write exactly one
+# "ended: VERDICT ..." line to the alert log (PASS, HOLD, REFUSED, ...).
+#
+#   run-review.sh <family>:<kind> <job> <brief.md>
+#   run-review.sh gemini:gemini-fast    login-r2 ~/office/briefs/login-r2.md
+#   run-review.sh deepseek:local-SPARK1 login-r2 ~/office/briefs/login-r2.md
+#
+# Kinds: gemini-fast ($GEMINI_FAST_MODEL), gemini-strong ($GEMINI_STRONG_MODEL,
+# hardest reviews only), codex (read-only), local-<NAME> (an OpenAI-compatible
+# endpoint: set <NAME>_URL=http://GPU_HOST:8000/v1 and <NAME>_MODEL). Needs jq.
+# =====================================================================
+set -uo pipefail
+
+OFFICE="${OFFICE:-$HOME/office}"
+ALERTS="$OFFICE/alerts.log"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+MAX_MIN="${MAX_MIN:-90}"   # time limit for a local endpoint answer
+# Patterns that must never reach a cloud reviewer. Add your own internal names.
+PRIVATE_RE="${PRIVATE_RE:-$HOME|/private/|PRIVATE KEY|api[_-]?key|password=}"
+
+spec="${1:?family:kind}"; job="${2:?job}"; brief="${3:?brief file}"
+fam="${spec%%:*}"; kind="${spec#*:}"
+out="$OFFICE/reviews/$fam-$job.txt"
+ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: VERDICT $job $fam $*" >> "$ALERTS"; }
+mkdir -p "$OFFICE/reviews" "$OFFICE/running" "$OFFICE/superseded"
+
+# Local endpoints take one job at a time: re-run this script under that machine's lock.
+if [[ "$kind" == local-* ]] && [ -z "${HOLDING_REVIEW_LOCK:-}" ]; then
+  export HOLDING_REVIEW_LOCK=1
+  exec bash "$HERE/queue-lock.sh" "$kind" bash "$0" "$@"
+fi
+
+# A newer round replaced this one while it waited: skip it (prune with touch superseded/<job>).
+[ -e "$OFFICE/superseded/$job" ] && { ended "SKIPPED (superseded)"; exit 0; }
+[ -s "$brief" ] || { ended "REFUSED (brief missing or empty)"; exit 1; }
+grep -q 'VERDICT:' "$brief" || { ended "REFUSED (brief has no VERDICT instruction)"; exit 1; }
+if [[ "$kind" != local-* ]] && grep -Eiq -- "$PRIVATE_RE" "$brief"; then
+  ended "REFUSED (brief contains a private pattern; scrub it before a cloud review)"; exit 1
+fi
+
+pidf="$OFFICE/running/${fam}__${job}.pid"
+echo "$$ $out" > "$pidf"; trap 'rm -f "$pidf"' EXIT
+
+case "$kind" in
+  gemini-fast)   gemini -m "${GEMINI_FAST_MODEL:?set GEMINI_FAST_MODEL}" -p "$(cat "$brief")" > "$out" 2>&1 ;;
+  gemini-strong) gemini -m "${GEMINI_STRONG_MODEL:?set GEMINI_STRONG_MODEL}" -p "$(cat "$brief")" > "$out" 2>&1 ;;
+  codex)         codex exec --sandbox read-only --skip-git-repo-check "$(cat "$brief")" > "$out" 2>&1 ;;
+  local-*)
+    n="${kind#local-}"; u="${n}_URL"; m="${n}_MODEL"; url="${!u:-}"; model="${!m:-}"
+    [ -n "$url" ] && [ -n "$model" ] || { ended "REFUSED (set ${n}_URL and ${n}_MODEL)"; exit 1; }
+    jq -n --rawfile b "$brief" --arg m "$model" '{model:$m, messages:[{role:"user", content:$b}]}' \
+      | curl -sS --max-time $((MAX_MIN * 60)) -H 'Content-Type: application/json' -d @- "$url/chat/completions" \
+      | jq -r '.choices[0].message.content // "ERROR: no content in reply"' > "$out" 2>&1 ;;
+  *) ended "REFUSED (unknown reviewer kind '$kind')"; exit 1 ;;
+esac
+
+# The verdict is the LAST non-empty line. Reviewers often echo the prompt, which
+# itself contains "VERDICT: PASS", so never grep the whole file for it.
+last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`')
+case "$last" in
+  "VERDICT: PASS"*) v=PASS ;;
+  "VERDICT: HOLD"*) v="${last#VERDICT: }" ;;
+  *) if grep -Eiq "can.?not help|unable to (help|assist)|refuse" "$out"; then
+       v="REFUSED (reviewer declined; read reviews/$fam-$job.txt)"
+     else v="NO-VERDICT (cut off or failed; read reviews/$fam-$job.txt)"; fi ;;
+esac
+ended "$v"

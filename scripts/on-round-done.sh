@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# =====================================================================
+# TEMPLATE: adapt the check command, reviewers and test hosts before use.
+# on-round-done.sh: when a build round ends with committed work,
+#   1. compile-check the committed head (builders sometimes report green
+#      on code that does not compile),
+#   2. write one review brief: strict prompt + spec + log + diff,
+#   3. start two reviews from two families other than the builder's,
+#   4. start a full-suite receipt on every test host at the same commit.
+#
+#   on-round-done.sh <builder-family> <job> <worktree>
+#   DELTA_FROM=<last passed commit> on-round-done.sh ...   # review only the new delta
+#
+# Reviews and receipts run detached on purpose: each writes its own ended
+# line, and alert-watch.sh wakes the orchestrator. (Alarms are different:
+# they must be started with the background-task feature.)
+# Variation: start receipts first and reviews only on green, to save quota.
+# =====================================================================
+set -uo pipefail
+
+OFFICE="${OFFICE:-$HOME/office}"
+ALERTS="$OFFICE/alerts.log"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+CHECK_CMD="${CHECK_CMD:-}"   # for example 'cargo check --locked --all-targets' or 'npm run build'
+REVIEWERS="${REVIEWERS:-gemini:gemini-fast deepseek:local-SPARK1 codex:codex}"   # in order of preference
+TEST_HOSTS="${TEST_HOSTS:-STUDIO_1_HOST LINUX_HOST}"
+BASE="${BASE:-origin/main}"
+PROMPT="${PROMPT:-$HERE/../templates/review-prompt.md}"
+
+bfam="${1:?builder family}"; job="${2:?job}"; wt="${3:?worktree}"
+spec="$OFFICE/specs/$job.md"
+ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: ROUND $job $*" >> "$ALERTS"; }
+mkdir -p "$OFFICE/briefs" "$OFFICE/logs"
+[ -n "$CHECK_CMD" ] || { ended "STOPPED (CHECK_CMD not set)"; exit 1; }
+
+# 1. Clean, committed, compiling head.
+[ -z "$(git -C "$wt" status --porcelain)" ] || { ended "STOPPED (uncommitted changes; commit first)"; exit 1; }
+head=$(git -C "$wt" rev-parse HEAD)
+if ! (cd "$wt" && bash -c "$CHECK_CMD") > "$OFFICE/logs/check-$job.log" 2>&1; then
+  ended "STOPPED (does not compile at ${head:0:9}; see logs/check-$job.log)"; exit 1
+fi
+
+# 2. The brief. Written to a temp file first, so it can never truncate its own input.
+from="${DELTA_FROM:-$(git -C "$wt" merge-base "$BASE" HEAD)}"
+tmp=$(mktemp)
+{
+  cat "$PROMPT"
+  printf '\n---\n\n## Change under review: %s at commit %s\n' "$job" "$head"
+  [ "$from" != "$(git -C "$wt" merge-base "$BASE" HEAD)" ] && echo "Delta review: only changes since $from."
+  printf '\n## Spec\n\n'; cat "$spec" 2>/dev/null || echo "(no spec file found)"
+  printf '\n## Commit log\n\n'; git -C "$wt" log --oneline "$from..HEAD"
+  printf '\n## Diff stat\n\n'; git -C "$wt" diff --stat "$from" HEAD
+  printf '\n## Full diff\n\n```diff\n'; git -C "$wt" diff "$from" HEAD; printf '```\n'
+} | sed "s#$HOME#~#g" > "$tmp"   # no home paths in briefs: cloud reviewers may silently refuse them
+mv "$tmp" "$OFFICE/briefs/$job.md"
+
+# 3. Two reviewers from families other than the builder's.
+picked=()
+for r in $REVIEWERS; do
+  [ "${r%%:*}" = "$bfam" ] && continue
+  picked+=("$r"); [ "${#picked[@]}" -eq 2 ] && break
+done
+[ "${#picked[@]}" -eq 2 ] || { ended "STOPPED (need two reviewer families other than $bfam)"; exit 1; }
+for r in "${picked[@]}"; do
+  nohup bash "$HERE/run-review.sh" "$r" "$job" "$OFFICE/briefs/$job.md" > /dev/null 2>&1 &
+done
+
+# 4. Receipts at the exact same commit on every test host (each queues on its host's lock).
+for h in $TEST_HOSTS; do
+  nohup bash "$HERE/receipt-remote.sh" "$h" "$wt" "$head" "$job" > /dev/null 2>&1 &
+done
+
+ended "STARTED reviews=$(IFS=,; echo "${picked[*]}") receipts=${TEST_HOSTS// /,} head=${head:0:9}"

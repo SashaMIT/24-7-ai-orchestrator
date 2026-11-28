@@ -1,0 +1,65 @@
+# Spec: [name]-r[round]
+
+<!--
+TEMPLATE for a builder job. The orchestrator fills it in; the builder gets only this file.
+No secrets, private paths or customer data. Keep it short: a builder follows a short spec better.
+-->
+
+**FIRST LINE OF WORK:** create `[REPORT PATH inside your worktree]` now with the title line, and append to it as you finish each item. Do not stop after announcing a step. End only when the report's last line is `BUILD: DONE` or `BUILD: BLOCKED (reason)`.
+
+## Goal
+
+[One or two sentences: what changes for the user or the system.]
+
+## Why
+
+[Why this matters now, in plain words. What it unlocks.]
+
+## Base
+
+- Worktree: [path], branch [name], based on [main / the newest head of PR #N if stacked].
+- Open pull requests that touch the same area: [list, or "none"]. Reuse their helpers: [names].
+
+## Scope
+
+- Change: [files or modules]
+- Do not change: [files, public interfaces, safety checks, red-team tests]
+- **Size limit:** about [250] lines of product code, counted with normal formatting. No formatter skips to fit. Tests and docs do not count.
+
+## Rules
+
+- Commit each finished item locally. Never push, never merge, never force anything.
+- No new dependencies, features or config switches unless listed here.
+- Any new path that reaches an existing check reuses that check; never a new or partial copy of it.
+- If you delete or rename anything, search the whole repo for its name (all languages, including files that embed it) and list every hit in the report.
+- If you change an existing test's expected result, stop and say so in the report. Do not continue.
+- Do not wait for other folders' jobs. Run your own commands only.
+
+## Proof
+
+1. Tests to add: [what each test shows]. Each new test must **fail without the change**; show that.
+2. Commands to run at your committed head, with their output in the report:
+   - [build / compile check]
+   - [lint with all targets, warnings as errors]
+   - [the whole module or crate you edited, not a name filter]
+   - [any CI script that checks source text]
+3. Run new tests by exact name and give the count.
+
+## Report
+
+The report ends with these sections, in this order:
+
+1. **What changed:** files and a one-line reason each.
+2. **Proof:** each command, its result and counts.
+3. **Not proven:** anything you could not run or check, and why. If you broke a caller, say BLOCKED.
+4. **Size:** product lines added and removed.
+5. Last line: `BUILD: DONE` or `BUILD: BLOCKED (reason)`.
+
+<!-- For a fix round, add: -->
+## Findings to fix (round [n])
+
+| # | Severity | Finding | Where |
+|---|---|---|---|
+| 1 | [High/Medium] | [the reviewer's finding, checked against the code by the orchestrator] | [file:line] |
+
+Fix every finding above, nothing else. For each, say in the report how the fix removes the cause.

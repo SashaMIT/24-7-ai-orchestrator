@@ -1,0 +1,259 @@
+# 07 · Lessons
+
+These come from a real lab running around the clock for weeks. Each one cost hours, sometimes a whole night. They are grouped by theme, and each says what happened and what we do now.
+
+The habit behind all of them: **every waste becomes a written rule or a small tool the same day.** Keep your own `LESSONS.md` and add to it every time something goes wrong.
+
+---
+
+## 1. Keeping the orchestrator awake
+
+**One approval prompt froze the lab for six hours.**
+What happened: at 3 a.m. the orchestrator ran a cleanup command that needed the owner's approval. While a command waits for approval, the session takes no turns, so every alarm and heartbeat queued up unanswered until the owner woke.
+What we do now: never run anything that might prompt while the owner is away. Cleanup runs in the disk guard, outside the session. Folders are moved aside with `mv`, which needs no prompt.
+
+**A heartbeat ran all night and woke nobody.**
+What happened: the scheduled heartbeat ran hundreds of times, but its replies went to its own session, not the orchestrator's. It looked like a safety net and was not.
+What we do now: test that every alarm and heartbeat actually reaches the orchestrator before relying on it. Stop a worker on purpose and check you are woken.
+
+**Alarms started in the background with `&` woke nobody.**
+What happened: alarms restarted as detached shell jobs exited without notifying the session.
+What we do now: start alarms only with Claude Code's background-task feature, and re-arm the alarm that fired in the same turn, every time.
+
+**A dead lock stopped the whole night.**
+What happened: a cloud builder's service dropped at 3 a.m. Its job died while holding a folder-based lock. Every other job waited on that lock until 8 a.m.
+What we do now: use kernel locks (`lockf`, `flock`) that release when the holder dies. Any other lock is cleared only if its process is gone.
+
+**A guard did not come back after a reboot.**
+What happened: a heat guard started by hand stayed off for four days after a crash and restart, and nobody acted on the "not running" status.
+What we do now: anything that guards the lab runs as a launch agent or system service. The heartbeat checks it is running.
+
+---
+
+## 2. Evidence beats opinions
+
+**Two reviewers passed a change that broke two tests.**
+What happened: both reviews said PASS. The full-suite run then found two failing tests in another part of the code.
+What we do now: reviews never replace the receipt. No pull request opens before a full-suite run at the exact commit.
+
+**A fix that "passed 30/30" was rejected.**
+What happened: a fix for a flaky failure passed 30 runs in a row. A reviewer showed it could not have fixed the real failure. Passing runs showed the failure did not happen in those runs, not that its cause was gone.
+What we do now: a fix must prove its cause. Show the failure happening, show why, show the fix removes that cause. A fix for a platform-specific failure is proven on that platform.
+
+**"All passed" meant only the tests the builder chose.**
+What happened: builders ran narrow test filters and reported all green, while other tests that read the same files failed.
+What we do now: specs require the whole module, and receipts run the whole suite. Never a name filter.
+
+**A test filter that matched nothing passed.**
+What happened: a test name was misspelled in the filter, so zero tests ran and the result showed as a pass.
+What we do now: run new tests by exact name and check the count. Check every receipt's count is the size you expect.
+
+**Four "passes" ran zero tests.**
+What happened: a test machine's disk filled, the compiler died, and the comparison script reported "no new failures" because nothing had run.
+What we do now: the receipt script marks a run INCOMPLETE below a minimum number of results. A suspiciously fast whole-suite run is a red flag: read the log.
+
+**A builder said "lint green" on code that did not compile.**
+What happened: the report claimed checks passed; the code used a name defined nowhere. Two reviewers had already started reading it.
+What we do now: a compile check runs on the committed head before any review or receipt starts.
+
+**A pipe hid a failure.**
+What happened: a command piped into `tail` exited 0 because `tail` succeeded.
+What we do now: `set -o pipefail` in every script, and receipts record the exit code of every step.
+
+**Compiling is not testing.**
+What happened: a port to a new platform compiled cleanly, but a real run on that platform failed a large share of the tests.
+What we do now: every platform gets a native test run, not just a compile check.
+
+---
+
+## 3. Reviewers
+
+**Different families catch different things.**
+What happened: across many rounds, each reviewer family caught serious faults the others passed.
+What we do now: two families other than the builder's review every change. Security-sensitive changes always get two.
+
+**One PASS does not cancel a specific HOLD.**
+What happened: one reviewer named a concrete fault; another said the same code was fine.
+What we do now: the orchestrator checks the named fault against the code before booking either verdict.
+
+**Some reviewers are too lenient.**
+What happened: one model passed almost everything.
+What we do now: test every reviewer prompt against changes with known bugs. Use the strict prompt in [review-prompt.md](../templates/review-prompt.md). A reviewer that still misses known bugs is an extra reader only.
+
+**Cloud reviewers silently refused briefs with private paths.**
+What happened: briefs that named private folders were refused without any error, so three reviews never ran.
+What we do now: briefs carry no private paths, and the review script turns any refusal into a loud `REFUSED` line.
+
+**Reviewers judged files, not the change.**
+What happened: some reviewers ran in a read-only mode with no shell, so they could not run git and reviewed the files as they stand.
+What we do now: every brief includes the commit log, the diff stat and the full diff. A review that says it "could not run git" is re-run with the diff attached.
+
+**Reviewers cite the wrong line.**
+What happened: reviewers named functions at line numbers that belonged to other functions. The finding was sometimes right, the citation wrong.
+What we do now: re-read any cited line before copying it into a fix spec.
+
+**A local model wrote only the header of its report.**
+What happened: long reviews hit the model's output limit (its thinking counts toward it) and ended with only a title written, yet exited "successfully".
+What we do now: the first line of work in every spec is "create the report file now and append each finding as you go". Big reviews become delta reviews after one full pass.
+
+**A read-only reviewer edited files.**
+What happened: a local model told not to edit anything renamed the builder's report and wrote its own.
+What we do now: after every local review, check `git status` and restore anything touched. Briefs say "print the review, write no file".
+
+---
+
+## 4. Size and convergence
+
+**Big changes go round in circles.**
+What happened: in one week about 110 builds closed few goals. Branches had grown past their limits, every review read the whole growing branch and found new faults, and eight to ten lanes ran at once.
+What we do now: about 250 product lines per change, at most about four lanes, delta reviews, and stacked pieces that merge on their own.
+
+**A new moving part in a fix round costs a round.**
+What happened: a fix that added a background restart brought new faults three rounds running.
+What we do now: when a fix needs a new mechanism, first ask whether a simpler static rule removes the need.
+
+**A piece was built twice.**
+What happened: a plan written from main listed a piece as "remaining" when an open pull request already was that piece.
+What we do now: before assigning, list the open pull requests for the same goal.
+
+**A stacked piece re-created fixed bugs.**
+What happened: a piece was stacked on an old head of its base, so it rebuilt bugs the base had just fixed.
+What we do now: refresh a stack from the bottom with each base's newest head before building the next round.
+
+---
+
+## 5. Machines and networks
+
+**Machines with a new address look crashed.**
+What happened: the router gave a NAS a new address. A loop that checked only the old one reported it down for seven hours, and copies sat idle.
+What we do now: reserve fixed addresses, and before saying "down", search the network for the machine by its ssh host key.
+
+**Asleep is not down, and ping is not a probe.**
+What happened: one machine blocked ping and was reported down for three hours. Two others were simply asleep.
+What we do now: probe with ssh and a short timeout. Check sleep settings on every lab machine.
+
+**Two heavy jobs on one machine gave false failures.**
+What happened: two full test suites on one machine failed tests that passed when run alone.
+What we do now: one heavy job per machine, enforced by a lock. A failure from an overlapping run gets one solo rerun before anyone debugs code.
+
+**Too many builders slowed everything.**
+What happened: nine or ten builders at once pushed the orchestrator host into heavy swapping, and every build slowed.
+What we do now: cap parallel builders (six on the owner's host) and cold builds (three). End a builder as soon as its work is committed.
+
+**An app update cut a tool off the network.**
+What happened: after an update, an agent tool could no longer reach a local model server, while ssh and curl still could.
+What we do now: after any app or OS update, send a one-word prompt to every endpoint.
+
+---
+
+## 6. Queues, locks and processes
+
+**Duplicate runs, and watchers starting runs in the same minute.**
+What happened: several watchers each waited for a machine to be free, then all started runs at once. Earlier, five copies of one test blocked each other for four hours.
+What we do now: every heavy run goes through a lock (`lockf`), so runs queue. Before re-running, check nothing is already running.
+
+**`pgrep -f` matched itself.**
+What happened: waiters that searched process lists for a script name matched their own command line, or another waiter's, and waited forever.
+What we do now: wait on a process id or a lock, never on a name search.
+
+**A broad kill stopped every builder.**
+What happened: `pkill -f "cargo clean"` killed every builder, because each builder's command line held its whole prompt, which said "never run cargo clean".
+What we do now: never `pkill -f` on a phrase. Look up the process id and stop that one.
+
+**Editing a running script broke it.**
+What happened: a shared script was edited while a copy was running. Bash reads scripts as it goes, so the running copy read nonsense.
+What we do now: write a new file and `mv` it over the old one.
+
+**A single-lane queue backed up with stale reviews.**
+What happened: every new round left the previous round's review queued on the local model, and current reviews waited hours behind twelve stale ones.
+What we do now: when a round replaces another, remove its queued review in the same turn.
+
+**Killing a chain left its children running.**
+What happened: stopping a waiting script left the build it had started running as an orphan, holding a lock that froze other builds for 90 minutes.
+What we do now: stop children with the parent, then check the lock is free.
+
+---
+
+## 7. Disks
+
+**Disks fill fast from build folders.**
+What happened: per-change build folders of several gigabytes each filled the orchestrator host to a few hundred megabytes free.
+What we do now: a disk guard with a floor, and builders' folders cleaned as soon as their work is committed and checked.
+
+**The cleaner removed folders in use.**
+What happened: the disk cleaner judged folders idle by command lines, but build tools often run without naming their folder. It cleaned folders mid-test.
+What we do now: skip any folder written to in the last 15 minutes or open by any process.
+
+**An archive job removed a main repository.**
+What happened: a cleanup of old work folders removed a repository whose `.git` folder held the history of hundreds of linked worktrees. It was restored from a verified backup.
+What we do now: never remove a folder whose `.git` is a directory, and back up to the NAS before any cleanup.
+
+---
+
+## 8. Sandboxed builders
+
+**A sandboxed builder cannot commit or reach other machines.**
+What happened: a builder's sandbox made git metadata read-only and blocked network sockets. It could not commit, and tests that open sockets failed by the hundred.
+What we do now: the orchestrator commits for sandboxed builders and runs socket tests outside the sandbox.
+
+**Asked to merge main, a sandboxed builder copied files instead.**
+What happened: unable to run git, the builder pasted main's changes in as loose edits, which would have reverted other work.
+What we do now: the orchestrator does every merge before a builder's round. Specs never ask a sandboxed builder to merge.
+
+**A builder lost three hours of uncommitted work.**
+What happened: a cloud builder's connection dropped with a large uncommitted change.
+What we do now: specs say "commit each finished item", and the build wrapper saves a patch of the worktree regularly.
+
+---
+
+## 9. CI and main
+
+**Main went red and every PR inherited it.**
+What happened: two PRs each passed alone and broke main together. Nobody checked main's CI after the merges, so every later PR failed for 90 minutes.
+What we do now: check main's CI after every merge. When a PR fails a test it does not touch, check main first.
+
+**A new security advisory froze every merge.**
+What happened: a newly published advisory for a dependency failed the audit step on every PR at once.
+What we do now: a nightly audit of main, so the fix is ready before PRs start failing.
+
+**Repeated flakes were rerun instead of fixed.**
+What happened: the same infrastructure step failed on three PRs in one morning.
+What we do now: when the same failure hits twice, look at the step and fix its cause.
+
+**Pushes starved the merge queue.**
+What happened: several pushes at once filled the CI runners, and a PR in the merge queue waited an hour.
+What we do now: hold other pushes while a PR is in the merge queue.
+
+---
+
+## 10. Shell pitfalls
+
+**zsh is not bash.**
+What happened: commands typed into an interactive zsh shell behaved differently: `"$var:r"` is a zsh modifier that mangled paths, and loops did not split words, so six reviews never started.
+What we do now: anything with a loop or `name:value` goes into a `.sh` file run with bash. Write `"${var}:..."` with braces.
+
+**Backticks in a heredoc ran as commands.**
+What happened: a spec written with an unquoted heredoc ran the backticked words as commands and silently dropped them from the spec.
+What we do now: quote heredocs (`<<'EOF'`) and grep a written spec for key phrases before starting a job.
+
+**A review prompt built by string substitution came out empty.**
+What happened: a quote inside a prompt broke a shell string, and the builder ran with no task.
+What we do now: write every prompt to a file and pass the file.
+
+**A brief was emptied by its own redirect.**
+What happened: a script wrote a brief to the same path it was reading from, so the redirect truncated it first.
+What we do now: copy to a temporary file before transforming.
+
+---
+
+## 11. Reporting
+
+**"Closed" was announced too early.**
+What happened: the orchestrator told the owner a goal was closed when one merged piece was only one of its three legs.
+What we do now: read the goal's record and list every leg before saying "closed".
+
+**Estimated times in logs.**
+What happened: a session wrote log times from estimates, not the clock, and the timeline was wrong.
+What we do now: every time comes from `date`.
+
+Next: [08 · Beyond code](08-beyond-code.md)
