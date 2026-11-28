@@ -19,6 +19,7 @@ OFFICE="${OFFICE:-$HOME/office}"
 # shellcheck source=/dev/null
 [ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"   # launchd's PATH omits Homebrew tools
 DISK_FLOOR_GB="${DISK_FLOOR_GB:-40}"
 MODE="${MODE:-report}"; [ "${1:-}" = --clean ] && MODE=clean
 # Space-separated glob patterns of build-output folders that are safe to delete and

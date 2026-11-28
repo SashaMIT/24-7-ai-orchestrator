@@ -9,6 +9,11 @@
 #   bash scripts/run-review.sh gemini:gemini-fast    login-r2 briefs/login-r2.md --cwd ~/code/worktrees/login
 #   bash scripts/run-review.sh deepseek:local-SPARKS login-r2 briefs/login-r2.md
 #   bash scripts/run-review.sh deepseek:local-omp    login-r2 briefs/login-r2.md --cwd ~/code/worktrees/login
+#   bash scripts/run-review.sh gemini:gemini-strong  M1-2 briefs/grade-M1-2.md --grade   # booking grader
+#
+# --grade runs the separate booking grader (templates/grader-prompt.md): the brief must
+# ask for a GRADE line, and the ended line is "ended: GRADE <check> <family> BOOK" or
+# "DO-NOT-BOOK (...)". The grader must not be a family that built or reviewed the work.
 #
 # Every reviewer runs inside the worktree under review (--cwd, or REVIEW_CWD from
 # on-round-done.sh), so it can read the callers of what changed; with neither, inside a
@@ -40,7 +45,9 @@ REVIEW_MAX_MIN="${REVIEW_MAX_MIN:-90}"        # time limit for a local endpoint 
 ARGV_MAX_KB="${ARGV_MAX_KB:-100}"             # bigger briefs go on standard input, never argv
 GEMINI_FAST_MODEL="${GEMINI_FAST_MODEL:-gemini-4-neon-high}"
 GEMINI_STRONG_MODEL="${GEMINI_STRONG_MODEL:-gemini-4-carbon-high}"
+CODEX_MODEL="${CODEX_MODEL:-gpt-6-astra}"
 CODEX_REVIEW_EFFORT="${CODEX_REVIEW_EFFORT:-high}"   # builders run xhigh; reviews one step lower
+PRE_LOCAL_CMD="${PRE_LOCAL_CMD:-}"   # must pass before a local model job starts (heat, clock cap: docs/16)
 # Things that must never reach a cloud reviewer: home paths, private keys, common token
 # shapes. Case-sensitive on purpose. Add your own internal names with BRIEF_PRIVATE_EXTRA.
 BRIEF_PRIVATE_RE="${BRIEF_PRIVATE_RE:-$HOME/|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}}"
@@ -48,18 +55,24 @@ BRIEF_PRIVATE_RE="${BRIEF_PRIVATE_RE:-$HOME/|-----BEGIN [A-Z ]*PRIVATE KEY-----|
 
 slot="${1:-}"; job="${2:-}"; brief="${3:-}"
 fam="${slot%%:*}"; kind="${slot#*:}"
-ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: VERDICT ${job:-?} ${fam:-?} $*" >> "$ALERTS"; }
-[ -n "$brief" ] || { ended "REFUSED (usage: run-review.sh <family>:<kind> <job> <brief> [--cwd dir])"; exit 1; }
-if [ "${4:-}" = --cwd ]; then
-  [ -n "${5:-}" ] || { ended "REFUSED (--cwd needs a folder)"; exit 1; }
-  REVIEW_CWD="$5"
-fi
+grade=0; word=VERDICT
+for ((i = 4; i <= $#; i++)); do
+  case "${!i}" in
+    --grade) grade=1; word=GRADE ;;
+    --cwd)   j=$((i + 1)); REVIEW_CWD="${!j:-}"; i=$j ;;
+  esac
+done
+ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: $word ${job:-?} ${fam:-?} $*" >> "$ALERTS"; }
+[ -n "$brief" ] || { ended "REFUSED (usage: run-review.sh <family>:<kind> <job> <brief> [--cwd dir] [--grade])"; exit 1; }
 case "$brief" in /*) ;; *) brief="$(cd "$(dirname "$brief")" 2>/dev/null && pwd)/$(basename "$brief")" ;; esac
 out="$OFFICE/reviews/$fam-$job.txt"
 mkdir -p "$OFFICE/reviews" "$OFFICE/running" "$OFFICE/superseded"
 need() { [ -n "${!1:-}" ] || { ended "REFUSED ($1 not set in lab.env)"; exit 1; }; }
 
-# Local kinds: re-run this script under the machine's lock (shared with receipts).
+# Local kinds: the pre-check (heat, clock cap) must pass, then re-run under the machine's lock.
+if [[ "$kind" == local-* ]] && [ -n "$PRE_LOCAL_CMD" ] && ! bash -c "$PRE_LOCAL_CMD" > /dev/null 2>&1; then
+  ended "REFUSED (pre-check failed: $PRE_LOCAL_CMD)"; exit 1
+fi
 if [[ "$kind" == local-* ]] && [ -z "${HOLDING_REVIEW_LOCK:-}" ]; then
   if [ "$kind" = local-omp ]; then lock="${OMP_HOST:-omp}"; else h="${kind#local-}_HOST"; lock="${!h:-${kind#local-}}"; fi
   export HOLDING_REVIEW_LOCK=1
@@ -69,7 +82,7 @@ fi
 # A newer round replaced this one while it waited: skip it (bash scripts/lab-ctl.sh supersede <job>).
 [ -e "$OFFICE/superseded/$job" ] && { ended "SKIPPED (superseded)"; exit 0; }
 [ -s "$brief" ] || { ended "REFUSED (brief missing or empty)"; exit 1; }
-grep -q 'VERDICT:' "$brief" || { ended "REFUSED (brief has no VERDICT instruction)"; exit 1; }
+grep -q "$word:" "$brief" || { ended "REFUSED (brief has no $word instruction)"; exit 1; }
 if [[ "$kind" != local-* ]] && grep -Eq -- "$BRIEF_PRIVATE_RE" "$brief"; then
   ended "REFUSED (brief contains a private pattern; scrub it before a cloud review)"; exit 1
 fi
@@ -90,14 +103,20 @@ case "$kind" in
     if [ "$big" = 1 ]; then agy -p "$ask" --mode plan --sandbox --model "$m" --output-format text < "$brief" > "$out" 2>&1
     else agy -p "$(cat "$brief")" --mode plan --sandbox --model "$m" --output-format text > "$out" 2>&1; fi ;;
   codex)   # "-" makes codex exec read the prompt from standard input
-    codex exec --sandbox read-only --skip-git-repo-check -c model_reasoning_effort="$CODEX_REVIEW_EFFORT" \
+    codex exec -m "$CODEX_MODEL" --sandbox read-only --skip-git-repo-check -c model_reasoning_effort="$CODEX_REVIEW_EFFORT" \
       -C "$rdir" - < "$brief" > "$out" 2>&1 ;;
   claude)  # print mode, plan (read-only) permissions, brief on standard input
-    claude -p --permission-mode plan "$ask" < "$brief" > "$out" 2>&1 ;;
+    env -u CLAUDECODE claude -p --permission-mode plan "$ask" < "$brief" > "$out" 2>&1 ;;   # a separate run, not nested
   local-omp)   # a local agent reads the brief file itself: nothing leaves the machine.
     need OMP_MODEL
+    clean=0; [ -d "$rdir/.git" ] || [ -f "$rdir/.git" ] && [ -z "$(git -C "$rdir" status --porcelain 2>/dev/null)" ] && clean=1
     omp -p --no-session --cwd "$rdir" --model "$OMP_MODEL" \
-      "Read the review brief at $brief and follow it exactly. Print the review; write no file." > "$out" 2>&1 ;;
+      "Read the review brief at $brief and follow it exactly. Print the review; write no file." > "$out" 2>&1
+    # This agent can write. If the folder was clean before, park any stray edits in a stash
+    # (recoverable, never deleted), so the next build round finds a clean worktree.
+    if [ "$clean" = 1 ] && [ -n "$(git -C "$rdir" status --porcelain 2>/dev/null)" ]; then
+      git -C "$rdir" stash push -u -q -m "stray edits by reviewer $fam on $job" && echo "NOTE: stray edits stashed" >> "$out.notes"
+    fi ;;
   local-*)
     n="${kind#local-}"; u="${n}_URL"; m="${n}_MODEL"; k="${n}_KEY"
     need "$u"; need "$m"
@@ -114,6 +133,16 @@ case "$kind" in
     printf '%s' "$resp" | jq -r '.choices[0].message.content // "ERROR: no content in reply"' > "$out" 2>&1 ;;
   *) ended "REFUSED (unknown reviewer kind '$kind')"; exit 1 ;;
 esac
+
+if [ "$grade" = 1 ]; then   # the grader's last line decides: GRADE: BOOK or GRADE: DO-NOT-BOOK (...)
+  last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`')
+  case "$last" in
+    "GRADE: BOOK"*)        ended "BOOK" ;;
+    "GRADE: DO-NOT-BOOK"*) ended "${last#GRADE: }" ;;
+    *)                     ended "NO-GRADE (cut off or failed; read reviews/$fam-$job.txt)" ;;
+  esac
+  exit 0
+fi
 
 # The verdict is the LAST non-empty line. Reviewers often echo the prompt, which
 # itself contains "VERDICT: PASS", so never grep the whole file for it.

@@ -37,6 +37,7 @@ WORKTREES="${WORKTREES:-$HOME/code/worktrees}"
 CAP_HOURS="${CAP_HOURS:-6}"          # wall-clock limit for one build
 AUTO_ROUND="${AUTO_ROUND:-1}"        # 1 = run on-round-done.sh after a clean DONE
 PREFLIGHT="${PREFLIGHT:-$OFFICE/templates/builder-preflight.md}"
+PRE_LOCAL_CMD="${PRE_LOCAL_CMD:-}"   # must pass before a local model job starts (heat, clock cap: docs/16)
 
 slot="${1:-}"; job="${2:-}"; spec="${3:-}"
 fam="${slot%%:*}"; kind="${slot#*:}"
@@ -72,6 +73,8 @@ else
     add=("$wt" "$br")
   else add=(-b "$br" "$wt" "$base"); fi
   git -C "$REPO" worktree add -q "${add[@]}" || { ended "REFUSED (git worktree add failed)"; exit 1; }
+  # Remember what this branch is stacked on, so its reviews diff against that, not main.
+  git -C "$REPO" config "branch.$br.labBase" "$base"
 fi
 start_head=$(git -C "$wt" rev-parse HEAD)
 # The builder's report file stays out of git: ignore it in this repository only.
@@ -87,8 +90,11 @@ case "$kind" in
   cursor) cmd=(cursor-agent -p --model "${CURSOR_MODEL:-grok-4.7-xhigh}" --output-format text "$prompt") ;;
   # Claude as a worker (Tier 1: one Mac, Claude plus one other CLI). Edits are accepted
   # inside the worktree only; check `claude --help` for the permission flags in your version.
-  claude) cmd=(claude -p --permission-mode acceptEdits "$prompt") ;;
+  claude) cmd=(env -u CLAUDECODE claude -p --permission-mode acceptEdits "$prompt") ;;   # a separate run, not a nested session
   local-omp)
+    if [ -n "$PRE_LOCAL_CMD" ] && ! bash -c "$PRE_LOCAL_CMD" > /dev/null 2>&1; then
+      ended "REFUSED (pre-check failed: $PRE_LOCAL_CMD)"; exit 1
+    fi
     [ -n "${OMP_MODEL:-}" ] || { ended "REFUSED (OMP_MODEL not set in lab.env)"; exit 1; }
     cmd=(omp -p --no-session --cwd "$wt" --model "$OMP_MODEL" "$prompt") ;;
   *)      ended "REFUSED (no build command for '$kind'; Gemini is a reviewer only here; add a case to run-build.sh)"; exit 1 ;;
@@ -137,5 +143,5 @@ ended "$res commits=$commits uncommitted=$dirty removed=$removed exit=$rc head=$
 # checks the sandbox blocked, commits, then runs on-round-done.sh itself.
 if [ "$res" = DONE ] && [ "$dirty" = 0 ] && [ "$commits" -gt 0 ] && [ "$AUTO_ROUND" = 1 ]; then
   trap - EXIT; cleanup
-  bash "$HERE/on-round-done.sh" "$fam" "$job" "$wt" "$spec"
+  bash "$HERE/on-round-done.sh" "$fam" "$job" "$wt" "$spec" --base "$(git -C "$wt" config "branch.$(git -C "$wt" rev-parse --abbrev-ref HEAD).labBase" || echo "$base")"
 fi

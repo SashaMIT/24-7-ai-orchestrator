@@ -11,7 +11,7 @@
 #   5. watch until merged; on any problem, write STOP and exit
 #
 #   bash scripts/guard-pr.sh <pr-number> <expected-head-sha>
-#   bash scripts/guard-pr.sh 123 4be1c0a9...   # REPO_SLUG=YOUR_ORG/YOUR_REPO in $OFFICE/lab.env
+#   bash scripts/launch.sh guard-pr.sh 123 4be1c0a9...   # detached; REPO_SLUG comes from $OFFICE/lab.env
 #
 # Run it only after the other gates passed (two reviews, Mac and Linux
 # receipts at this exact head). CI cannot see reviews.
@@ -29,6 +29,13 @@ pr="${1:-}"; want="${2:-}"
 say() { echo "$(date '+%Y-%m-%d %H:%M') ended: GUARD pr-${pr:-?} $*" >> "$ALERTS"; }
 [ -n "$want" ] || { say "STOP (usage: guard-pr.sh <pr-number> <expected-head-sha>)"; exit 1; }
 [ -n "$REPO_SLUG" ] || { say "STOP (REPO_SLUG not set)"; exit 1; }
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"   # gh lives here on macOS; launchd's PATH omits it
+# One watcher per PR, visible to the heartbeat and to lab-ctl.sh stop / pr-dequeue.
+mkdir -p "$OFFICE/running"; pidf="$OFFICE/running/guard__pr-$pr.pid"
+if [ -e "$pidf" ] && kill -0 "$(cut -d' ' -f1 "$pidf")" 2>/dev/null; then
+  echo "guard-pr: PR $pr already has a watcher (pid $(cut -d' ' -f1 "$pidf"))" >&2; exit 0
+fi
+echo "$$ -" > "$pidf"; trap 'rm -f "$pidf"' EXIT
 gh_pr() { gh pr view "$pr" -R "$REPO_SLUG" --json "$1" -q "$2" 2>/dev/null; }
 deadline=$(( $(date +%s) + GUARD_MAX_HOURS * 3600 ))
 

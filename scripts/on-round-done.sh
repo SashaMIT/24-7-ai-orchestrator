@@ -13,6 +13,8 @@
 #   bash scripts/on-round-done.sh <builder-family> <job> <worktree> [spec] [options]
 #     --delta-from <commit>   review only the changes since a head that already passed
 #     --receipts later        do not start receipts now
+#     --base <ref>            what this branch is stacked on (run-build.sh passes it); without
+#                             it, the branch's recorded lab base, then BASE from lab.env
 #   The family is the AI family (cursor, codex, deepseek, glm), never a kind like local-omp.
 #   Settings (CHECK_CMD, REVIEWERS, TEST_HOSTS, ...) come from $OFFICE/lab.env.
 #
@@ -41,11 +43,12 @@ BASE="${BASE:-origin/main}"
 PROMPT="${PROMPT:-$OFFICE/templates/review-prompt.md}"
 
 DELTA_FROM="${DELTA_FROM:-}"
-pos=()
+pos=(); BASE_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --delta-from) DELTA_FROM="${2:-}"; shift 2 2>/dev/null || shift ;;
     --receipts)   RECEIPTS="${2:-}"; shift 2 2>/dev/null || shift ;;
+    --base)       BASE_ARG="${2:-}"; shift 2 2>/dev/null || shift ;;
     *)            pos+=("$1"); shift ;;
   esac
 done
@@ -53,6 +56,8 @@ bfam="${pos[0]:-}"; job="${pos[1]:-}"; wt="${pos[2]:-}"; spec="${pos[3]:-$OFFICE
 bfam="${bfam%%:*}"   # accept family:kind, compare families only
 ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: ROUND ${job:-?} $*" >> "$ALERTS"; }
 [ -n "$wt" ] || { ended "STOPPED (usage: on-round-done.sh <family> <job> <worktree> [spec] [options])"; exit 1; }
+if [ -n "$BASE_ARG" ]; then BASE="$BASE_ARG"
+else b=$(git -C "$wt" config "branch.$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null).labBase" 2>/dev/null) && [ -n "$b" ] && BASE="$b"; fi
 case "$RECEIPTS" in now|later) ;; *) ended "STOPPED (--receipts must be now or later)"; exit 1 ;; esac
 mkdir -p "$OFFICE/briefs" "$OFFICE/logs"
 # Fail loudly: a brief without the prompt or the spec would be refused or meaningless.
@@ -88,7 +93,7 @@ for r in $REVIEWERS; do
   f="${r%%:*}"
   [ "$f" = "$bfam" ] && continue                       # never the builder's own family
   case "$fams" in *" $f "*) continue ;; esac            # one reviewer per family
-  picked+=("$r"); fams="$fams$f "; [ "${#picked[@]}" -ge 2 ] && break
+  picked+=("$r"); fams="$fams$f "; [ "${#picked[@]}" -ge "$MIN_REVIEWERS" ] && break
 done
 [ "${#picked[@]}" -ge "$MIN_REVIEWERS" ] \
   || { ended "STOPPED (need $MIN_REVIEWERS reviewer families other than $bfam; found ${#picked[@]})"; exit 1; }

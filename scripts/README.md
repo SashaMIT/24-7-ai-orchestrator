@@ -15,4 +15,5 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [idle-alarm.sh](idle-alarm.sh) | Checks every minute for idle workers and wakes the orchestrator if one stays idle |
 | [disk-guard.sh](disk-guard.sh) | Keeps free space above a floor by removing build outputs, never repositories or folders in use |
 | [queue-lock.sh](queue-lock.sh) | Runs a command while holding a named lock, so heavy jobs never pile onto one machine |
-| [lab-ctl.sh](lab-ctl.sh) | The small routine writes the orchestrator makes overnight (pause a lane, tidy worktrees, probe a host) without approval prompts |
+| [lab-ctl.sh](lab-ctl.sh) | The small routine actions the orchestrator takes overnight without approval prompts: pause a lane, git in a worktree, tidy worktrees, probe a host, pull a PR from the merge queue |
+| [launch.sh](launch.sh) | Starts a long job (build, review, receipt, PR watcher) detached, so it survives a session restart and never blocks a turn |

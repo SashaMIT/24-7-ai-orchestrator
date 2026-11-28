@@ -28,6 +28,10 @@ DISK_FLOOR_GB="${DISK_FLOOR_GB:-40}"
 STUCK_MIN="${STUCK_MIN:-45}"            # job log unchanged this long = stuck
 SKIP_STUCK="${SKIP_STUCK:-}"            # space-separated job names that wait by design
 REPO_SLUG="${REPO_SLUG:-}"              # e.g. YOUR_ORG/YOUR_REPO to check main's CI with gh
+# Commands that must succeed for the lab to be safe, for example a heat guard that is
+# running and a GPU clock cap that is set (docs/16). One per line; each failure is an ACTION.
+GUARD_CHECK_CMDS="${GUARD_CHECK_CMDS:-}"
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"   # launchd's PATH omits gh's usual home
 to_alerts=0; peek=0
 for a in "$@"; do case "$a" in --to-alerts) to_alerts=1 ;; --peek) peek=1 ;; esac; done
 
@@ -45,6 +49,7 @@ for f in "$OFFICE/running/"*.pid; do
     continue
   fi
   case " $SKIP_STUCK " in *" ${job#*__} "*) continue ;; esac
+  case "$job" in guard__*) continue ;; esac   # PR watchers wait by design
   if [ -n "${log:-}" ] && [ -n "$(find "$log" -mmin +"$STUCK_MIN" 2>/dev/null)" ]; then
     act "stuck-job: $job log unchanged for over $STUCK_MIN min"
   fi
@@ -80,7 +85,13 @@ if [ "$to_alerts" = 0 ]; then
   [ "$total" -le "$handled" ] || act "unhandled-alerts: $((total - handled)) lines not yet delivered"
 fi
 
-# 6. Optional: main's latest CI run (needs the gh CLI, logged in by you).
+# 6. Guards that live outside this script (heat guard, clock caps, model servers).
+while IFS= read -r g; do
+  [ -n "$g" ] || continue
+  bash -c "$g" > /dev/null 2>&1 || act "guard-down: '$g' failed (block GPU jobs until it passes)"
+done <<< "$GUARD_CHECK_CMDS"
+
+# 7. Optional: main's latest CI run (needs the gh CLI, logged in by you).
 if [ -n "$REPO_SLUG" ] && command -v gh >/dev/null; then
   c=$(gh run list -R "$REPO_SLUG" --branch main --limit 1 --json conclusion -q '.[0].conclusion' 2>/dev/null)
   case "$c" in failure|cancelled|timed_out) act "main-ci-red: latest main run is $c" ;; esac
