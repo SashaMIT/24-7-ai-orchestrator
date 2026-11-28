@@ -2,9 +2,21 @@
 
 Reading logs on a phone is slow, and an idle machine or a hot board hides easily in a wall of text. A live picture shows at a glance what is busy, idle, hot or stuck. The owner's lab has one: a page that draws every worker and machine as an animated office, updated every 15 minutes, viewable from a phone. This page explains how it works and how to build your own.
 
-## How it works
+<p align="center"><img src="../images/photos/virtual-office.jpg" alt="The Virtual Office: every worker and machine with its live state." width="760"></p>
+<p align="center"><em>The owner's Virtual Office: each worker and machine with its live state.</em></p>
 
-The design keeps the dashboard harmless: one script only reads, one page only shows, and a small database sits between them.
+## Local-first by default
+
+Status data says a lot about your lab: which machines exist, what they are working on, what is stuck. The simplest dashboard keeps all of it on your own machines and needs nothing but a file and a browser:
+
+1. **A read-only snapshot script** (Python, for example) runs every 15 minutes from a launch agent, a systemd timer or cron. It reads the alert log, the job queues and machine status, and writes one JSON document.
+2. **It writes atomically:** to a temporary file in the same folder, then `mv` over `~/office/state/dashboard.json`, so the page never reads a half-written file.
+3. **One static `index.html`** reads that JSON every minute and draws the office.
+4. **Serve the folder on `127.0.0.1`** (for this machine) or on the machine's Tailscale address (for your phone), never on a public address. Any static file server works, for example `python3 -m http.server 8080 --bind 127.0.0.1`.
+
+## Optional: a hosted view you can share
+
+When you want to share the view with someone outside your network, the owner's lab also publishes the same data as a Claude artifact. The design keeps it harmless: one script only reads, one page only shows, and a small database sits between them.
 
 ```mermaid
 flowchart LR
@@ -71,7 +83,9 @@ A small example with fake values, to show the shape:
 
 ## Build your own
 
-You do not need to write the page by hand; Claude can build it. The order matters, because the page needs somewhere to read from before the snapshot has somewhere to write:
+You do not need to write the page by hand; Claude can build it. For the local-first version, ask: "Write a read-only snapshot script that collects my alert log, job queues and machine status into this JSON shape and writes it atomically to ~/office/state/dashboard.json, and a single static index.html that reads it every minute and draws my lab as an office." Then schedule the script and serve the folder on 127.0.0.1 or your Tailscale address.
+
+For the optional hosted view the order matters, because the page needs somewhere to read from before the snapshot has somewhere to write:
 
 1. **Ask Claude to make an artifact page with a database:** "Make a private artifact page that shows my lab as an office. Give it a database, and read one document, collection `office`, document `state`, with the sections progress, factory, entities, events, board, library and people. Draw rooms for the orchestrator, builders, reviewers, test lab and GPU room."
 2. **Ask it to write a read-only snapshot script** that collects your alert log, job queues and machine status into that JSON shape, and prints it. Run it by hand and check the output contains no addresses, keys or private paths.

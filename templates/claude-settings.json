@@ -1,0 +1,50 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash scripts/heartbeat-check.sh:*)",
+      "Bash(bash scripts/alert-watch.sh:*)",
+      "Bash(bash scripts/idle-alarm.sh:*)",
+      "Bash(bash scripts/run-build.sh:*)",
+      "Bash(bash scripts/run-review.sh:*)",
+      "Bash(bash scripts/on-round-done.sh:*)",
+      "Bash(bash scripts/receipt-remote.sh:*)",
+      "Bash(bash scripts/queue-lock.sh:*)",
+      "Bash(bash scripts/guard-pr.sh:*)",
+      "Bash(bash scripts/push-branch.sh:*)",
+      "Bash(bash scripts/disk-guard.sh:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git cat-file:*)",
+      "Bash(git worktree list:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh run view:*)",
+      "Bash(mv:*)",
+      "Bash(df:*)",
+      "Bash(date:*)"
+    ],
+    "ask": [
+      "Bash(rm:*)",
+      "Bash(git push:*)",
+      "Bash(scp:*)",
+      "Bash(rsync:*)",
+      "Bash(curl:*)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)",
+      "Edit(.claude/settings.local.json)",
+      "Write(.claude/settings.local.json)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(sudo:*)",
+      "Read(**/.env)",
+      "Read(**/*.pem)"
+    ]
+  }
+}

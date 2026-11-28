@@ -38,7 +38,7 @@ Engines that link machines often keep threads spinning, checking for new data as
 
 **On the Mac Studios,** TensorFold serves GLM-5.3-Flash across both machines. The owner published the results in a public repo: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB), with prefill speed, output speed and multi-user throughput. A fresh agent given only that public repo reproduced its one-Mac result. The lab also tested [MLX-Serve](https://github.com/ddalcu/mlx-serve) as a comparison.
 
-The Mac Studios are the most powerful machines in the lab: with 512 GB each they serve GLM for building or reviewing, run builds, and run full test suites, at the same time with care. When a full test run is going, it comes first, because receipts are what let changes merge.
+With 512 GB of unified memory each, enough for 300B+ mixture-of-experts weights alongside other work, the Mac Studios serve GLM for building or reviewing, run builds, and run full test suites, at the same time with care. When a full test run is going, it comes first, because receipts are what let changes merge.
 
 ## Coding, reviewing, or both
 
@@ -46,7 +46,17 @@ An engine choice is not a role choice. Once a model is served locally with unlim
 
 A large-memory machine can also do several jobs at once: a Mac Studio with 512 GB can serve a model while running builds and tests, and the owner approved that. A model beside a full test suite slows the test run, though, so protect the test run (fresh checkout at the exact commit, its own build folder), cap builds while it runs, and give each machine a main job.
 
-Before trusting a local model in either role, measure it against a trusted one. The lab's numbers and rules for doing that are in [07 · Lessons, section 12](07-lessons.md#12-running-local-models-as-coders-and-reviewers).
+Before trusting a local model in either role, measure it against a trusted one. The method is the known-bug benchmark in [04 · Pipeline](04-pipeline.md#the-known-bug-benchmark); the lab's own numbers and rules are in [07 · Lessons, section 12](07-lessons.md#12-running-local-models-as-coders-and-reviewers).
+
+### Driving a local model as a builder or agent reviewer
+
+A plain chat call is enough for a review that only reads a brief, but building needs an agent: a program that lets the model read files, edit them and run commands in a loop. The lab drives DeepSeek on the Sparks with [oh-my-pi](https://github.com/can1357/oh-my-pi) (`omp`), an open-source coding agent CLI, pointed at the local OpenAI-compatible endpoint. The same CLI runs local agent reviews. The shape of the call:
+
+```bash
+omp -p --no-session --cwd <worktree> --model <provider>/<model> "<spec text>"
+```
+
+The provider is configured to point at your local endpoint and its API key; see omp's docs for the provider configuration. [scripts/run-build.sh](../scripts/run-build.sh) has a `local-omp` family that runs exactly this under the machine's lock (one job per machine), with the spec plus the pre-flight checklist as the prompt, and [scripts/run-review.sh](../scripts/run-review.sh) has a matching `local-omp` reviewer. Two habits from the lab apply: give the agent the narrowest working folder (its worktree, never the office folder), and keep local build specs small and focused, because very large jobs on a local model tend to time out.
 
 > **Your choice:** use your local model where it is strongest. A model that writes well but reviews leniently makes a better builder (with a reviewer from another family); one that reads carefully makes a better reviewer.
 

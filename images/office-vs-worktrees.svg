@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="800" height="360" role="img" aria-label="Two zones: the office folder for the orchestrator, and separate git worktrees for builders">
+<title>Two zones: the office folder for the orchestrator, and separate git worktrees for builders</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .accf{fill:#d9774b}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .dash{stroke-dasharray:5 4}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>
+<rect x="0.5" y="0.5" width="799" height="359" rx="10" class="bg"/>
+<rect x="20" y="40" width="330" height="300" rx="8" class="ln"/>
+<text x="36" y="66" class="h" text-anchor="start">~/office: the orchestrator only</text>
+<text x="40" y="98" class="t" text-anchor="start">STANDING-BRIEF.md, LESSONS.md</text>
+<text x="40" y="124" class="t" text-anchor="start">STATE.md, NEXT-UP.md</text>
+<text x="40" y="150" class="t" text-anchor="start">alerts.log + state/alerts.handled</text>
+<text x="40" y="176" class="t" text-anchor="start">running/  alarms/  locks/  paused/</text>
+<text x="40" y="202" class="t" text-anchor="start">templates/  scripts/</text>
+<text x="40" y="228" class="t" text-anchor="start">specs/  briefs/  reviews/  receipts/</text>
+<text x="36" y="268" class="s" text-anchor="start">Never readable by cloud workers.</text>
+<text x="36" y="286" class="s" text-anchor="start">Backed up nightly.</text>
+<rect x="450" y="40" width="330" height="300" rx="8" class="ln"/>
+<text x="466" y="66" class="h" text-anchor="start">~/code: builders</text>
+<rect x="470" y="86" width="290" height="58" rx="6" class="ln"/>
+<text x="484" y="108" class="t" text-anchor="start">YOUR_REPO (main clone)</text>
+<text x="484" y="128" class="s" text-anchor="start">.git and the pre-push hook</text>
+<rect x="470" y="160" width="290" height="48" rx="6" class="ln"/>
+<text x="484" y="189" class="t" text-anchor="start">worktrees/feature-x  (builder 1)</text>
+<rect x="470" y="220" width="290" height="48" rx="6" class="ln"/>
+<text x="484" y="249" class="t" text-anchor="start">worktrees/bugfix-y  (builder 2)</text>
+<text x="466" y="300" class="s" text-anchor="start">Each builder sees only its own folder.</text>
+<text x="466" y="318" class="s" text-anchor="start">Shared hook: workers never push.</text>
+<line x1="350" y1="175" x2="468" y2="185" class="acc" marker-end="url(#a)"/>
+<text x="360" y="160" class="s" text-anchor="start">spec text +</text>
+<text x="360" y="176" class="s" text-anchor="start">pre-flight</text>
+<line x1="468" y1="245" x2="352" y2="255" class="acc" marker-end="url(#a)"/>
+<text x="362" y="275" class="s" text-anchor="start">one ended: line</text>
+</svg>

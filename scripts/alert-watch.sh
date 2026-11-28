@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
 # =====================================================================
 # TEMPLATE: adapt paths and timings to your lab before use.
-# alert-watch.sh: waits for new lines in the alert log, prints them, exits.
+# alert-watch.sh: waits until alerts.log has lines the orchestrator has
+# not seen, prints them, records them as delivered, and exits.
 #
 # Start it with Claude Code's background-task feature (NOT with &, nohup
 # or disown). Claude Code tells the session when a background command
 # exits, so the exit is what wakes the orchestrator.
 #
-# Re-arm it in the same turn every time it fires. It exits by design.
+# The baseline is state/alerts.handled (the last line already delivered),
+# not "the log as it is now", so a job that ends in the gap between this
+# watcher exiting and being re-armed is never lost: the next watcher
+# delivers it at once. Re-arm it in the same turn every time it fires.
 # =====================================================================
 set -euo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
+POINTER="$OFFICE/state/alerts.handled"
 PIDFILE="$OFFICE/alarms/alert-watch.pid"
 MAX_HOURS="${MAX_HOURS:-6}"      # wake anyway after this long, as a check-in
 SETTLE_SEC="${SETTLE_SEC:-3}"    # let a burst of lines land before printing
 
-mkdir -p "$OFFICE/alarms"
+mkdir -p "$OFFICE/alarms" "$OFFICE/state"
 touch "$ALERTS"
 
 # Only one watcher at a time: if another copy is alive, say so and exit.
@@ -28,15 +33,19 @@ fi
 echo $$ > "$PIDFILE"
 trap 'rm -f "$PIDFILE"' EXIT
 
-start=$(wc -l < "$ALERTS" | tr -d ' ')
+count() { wc -l < "$ALERTS" | tr -d ' '; }
+[ -s "$POINTER" ] || count > "$POINTER"     # first run ever: do not replay old history
+start=$(cat "$POINTER")
+[ "$(count)" -ge "$start" ] || start=0       # the log was rotated: start from its top
 deadline=$(( $(date +%s) + MAX_HOURS * 3600 ))
 
 while :; do
-  now=$(wc -l < "$ALERTS" | tr -d ' ')
+  now=$(count)
   if [ "$now" -gt "$start" ]; then
-    sleep "$SETTLE_SEC"
-    echo "alert-watch: new alert lines (since line $start):"
-    tail -n +"$((start + 1))" "$ALERTS"
+    sleep "$SETTLE_SEC"; now=$(count)
+    echo "alert-watch: new alert lines ($((start + 1)) to $now):"
+    sed -n "$((start + 1)),${now}p" "$ALERTS"
+    echo "$now" > "$POINTER.tmp" && mv "$POINTER.tmp" "$POINTER"   # delivered
     echo "alert-watch: handle EVERY line above, then re-arm this watcher."
     exit 0
   fi

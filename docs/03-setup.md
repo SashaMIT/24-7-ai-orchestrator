@@ -53,6 +53,9 @@ See Anthropic's official Claude Code documentation for the current install optio
 
 A lab you can only reach from one desk is a lab you cannot leave. Remote Control streams the same Claude Code session to the Claude app on your phone, so you can read reports and answer questions from anywhere. Turn it on in Claude Code's settings, or ask Claude how to enable it in your version.
 
+<p align="center"><img src="../images/photos/phone-status.jpg" alt="A status check from a phone: what every machine is doing right now." width="320"></p>
+<p align="center"><em>A plain status check on the owner's phone, sent through Remote Control.</em></p>
+
 **Check:** send "How's it going?" from your phone and see the answer arrive.
 
 ## Step 4. Create the office folder
@@ -74,17 +77,26 @@ A session can restart, and when it does, anything held only in its memory is gon
 ├── alarms/             pid files of running alarms
 ├── locks/              lock files for queues (one per machine)
 ├── superseded/         names of queued jobs a newer round replaced
-└── state/              small state files, such as the last alert handled
+├── paused/             one file per lane paused on purpose (for example after its quota share)
+├── templates/          copied from this repo: the scripts read the review prompt and pre-flight here
+├── STATE.md, NEXT-UP.md  running jobs, open PRs, stacks and pending decisions, for handoffs
+└── state/              small state files; alerts.handled = last alert line delivered
 ```
 
 Create it with:
 
 ```bash
-mkdir -p ~/office/{scripts,specs,briefs,reviews,receipts,logs,running,alarms,locks,superseded,state}
-touch ~/office/alerts.log ~/office/LESSONS.md
+mkdir -p ~/office/{scripts,specs,briefs,reviews,receipts,logs,running,alarms,locks,superseded,paused,state}
+touch ~/office/alerts.log ~/office/LESSONS.md ~/office/STATE.md ~/office/NEXT-UP.md
+cp -R YOUR_COPY_OF_THIS_REPO/scripts/. ~/office/scripts/
+cp -R YOUR_COPY_OF_THIS_REPO/templates ~/office/templates
 ```
 
-The office holds private notes, so keep it out of any folder a cloud AI reads. Builders work in worktrees elsewhere, never in the office.
+The scripts look for `~/office/templates/review-prompt.md` and `~/office/templates/builder-preflight.md`, and stop loudly if they are missing, because a review without its prompt is refused and a build without its checklist skips the checks that save rounds.
+
+The office holds private notes, so keep it out of any folder a cloud AI reads. Builders work in worktrees elsewhere, never in the office:
+
+<p align="center"><img src="../images/office-vs-worktrees.svg" alt="Two zones: the office folder for the orchestrator only, and separate git worktrees where builders work; specs go in, one ended line comes back." width="760"></p>
 
 ## Step 5. Write the standing brief
 
@@ -147,7 +159,9 @@ A model server answers anyone who can reach it, and a box running two jobs gets 
 - **Check it answers:** `curl -H "Authorization: Bearer YOUR_KEY" http://GPU_HOST:8000/v1/models`.
 - **After any app or OS update, send a one-word prompt** to every endpoint. An update can change network permissions and quietly cut a tool off.
 
-For plain reviews, [scripts/run-review.sh](../scripts/run-review.sh) sends the brief, with the diff attached, straight to `/v1/chat/completions`. For agent work (reading files, running commands), point an agent tool that accepts a custom OpenAI-compatible base URL at the same endpoint.
+For plain reviews, [scripts/run-review.sh](../scripts/run-review.sh) sends the brief, with the diff attached, straight to `/v1/chat/completions` (kind `local-<NAME>`). Building and agent reviews need a coding agent that reads files and runs commands. The lab uses [oh-my-pi](https://github.com/can1357/oh-my-pi) (`omp`) pointed at the local endpoint: `omp -p --no-session --cwd <worktree> --model <provider>/<model> "<spec>"`, with the provider set to your endpoint as omp's docs describe. Both scripts have a `local-omp` case that runs it under the machine's lock. More in [09 · Local AI engines](09-local-ai-engines.md#driving-a-local-model-as-a-builder-or-agent-reviewer).
+
+On a Linux model server, start the engine as a systemd service so it comes back after a restart; see [20 · Linux and WSL](20-linux-and-wsl.md).
 
 ## Step 8. Set up ssh keys
 
@@ -207,8 +221,8 @@ The launch agent, saved as `~/Library/LaunchAgents/lab.heartbeat.plist` and load
 
 The end of a job is caught by alarms: small scripts that wait, then exit when something happens. Claude Code tells the session when a background command exits, so an exit is a wake-up.
 
-- [scripts/alert-watch.sh](../scripts/alert-watch.sh) exits when a new line lands in `alerts.log`.
-- [scripts/idle-alarm.sh](../scripts/idle-alarm.sh) exits when a worker has been idle for more than a few minutes.
+- [scripts/alert-watch.sh](../scripts/alert-watch.sh) exits when `alerts.log` has lines the orchestrator has not seen. It prints them and records the last one in `state/alerts.handled`, and the next watcher starts from that pointer, so a job that ends while no watcher is running is delivered by the next one instead of being lost.
+- [scripts/idle-alarm.sh](../scripts/idle-alarm.sh) exits when a worker family has been idle for more than a few minutes. A lane you pause on purpose (`touch ~/office/paused/<family>`, for example when its daily quota share is spent) is skipped, so it does not wake the orchestrator every few minutes.
 
 Two rules come from hard experience, because each one cost a night:
 
@@ -235,7 +249,7 @@ Reason: the review queue backed up behind the night cut-off.
 
 One command waiting for approval froze the owner's orchestrator for six hours. Claude Code asks before running commands that are not on its allow list, and while a prompt waits, the session takes no turns, so alarms and heartbeats pile up unanswered. Before you leave it running:
 
-- Add the routine commands your scripts use to the allow list in your Claude Code settings (see the official docs for the rule format).
+- Add the routine commands your scripts use to the allow list in your Claude Code settings. [templates/claude-settings.json](../templates/claude-settings.json) is a minimal example: it allows the office scripts, read-only git and gh, `mv`, and the one push wrapper ([scripts/push-branch.sh](../scripts/push-branch.sh)), and keeps `rm`, raw `git push`, uploads and settings edits gated. Gated commands are meant to wait for you, so never plan them for the night. Check the rule format against the official docs for your version.
 - Let destructive cleanup run outside the session: [scripts/disk-guard.sh](../scripts/disk-guard.sh) from a launch agent, not `rm -rf` typed by Claude.
 - Add a night rule to the standing brief: "Never run a command that might need my approval while I am away. Use `mv` to move things aside instead of deleting."
 

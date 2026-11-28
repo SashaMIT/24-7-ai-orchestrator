@@ -31,7 +31,7 @@ In practice, a good orchestrator turn looks like this:
 
 ### Builders work in their own copy
 
-Two builders editing the same folder overwrite each other, and one broken build can spoil another's. A git worktree avoids that: it is a separate folder on its own branch that shares the repository's history. So each builder, cloud or local, gets its own worktree and commits locally only. Some builders (Codex, in this lab) run in a sandbox that cannot write git metadata or reach other machines. For them the orchestrator first runs the checks the sandbox blocked (for example tests that need network), then commits.
+Two builders editing the same folder overwrite each other, and one broken build can spoil another's. A git worktree avoids that: it is a separate folder on its own branch that shares the repository's history. So each builder, cloud or local, gets its own worktree and commits locally only. Some builders (Codex, in this lab) run in a sandbox that cannot reach other machines, and without help cannot write the shared git metadata of a linked worktree (run-build.sh gives Codex that folder with `--add-dir`). For them the orchestrator first runs the checks the sandbox blocked (for example tests that need network), then commits.
 
 ### Reviewers end with a verdict line
 
@@ -61,6 +61,8 @@ A model is weakest at spotting its own kind of mistake. Code written by one mode
 
 > The builder's AI family never reviews its own work. Every change gets two reviews from two other families.
 
+<p align="center"><img src="../images/blind-spots.svg" alt="Left: one AI family builds and reviews, and its blind spot passes into main. Right: two other families review, and the builder's blind spot falls inside what they catch." width="760"></p>
+
 Whoever fills the builder slot, the two reviewers come from the two families left over. Some common pairings:
 
 | Builder | Reviewer 1 | Reviewer 2 |
@@ -73,7 +75,8 @@ Whoever fills the builder slot, the two reviewers come from the two families lef
 Two reviews only help if their verdicts are read honestly, so two more rules come with this:
 
 - **A PASS from one family does not cancel a specific HOLD from another.** If one reviewer names a concrete fault, the orchestrator checks that fault against the code before booking either verdict.
-- **Some reviewers are too lenient.** Test every reviewer's prompt against bugs you already know about. If it misses them, make the prompt stricter or use that model only as an extra reader.
+- **Some reviewers are too lenient.** Test every reviewer's prompt against bugs you already know about (the known-bug benchmark in [04 · Pipeline](04-pipeline.md#the-known-bug-benchmark)). If it misses them, make the prompt stricter or use that model only as an extra reader.
+- **A local model is never the only strict review family on core code.** On code that runs in the product, at least one of the two reviewers must have been measured as strict on known bugs. A local model can be the other one, and can be both on tests and docs.
 
 Two families still share some blind spots. When a third family has spare capacity, it costs little to add it as an extra reader on important changes. In the owner's lab, Codex as an extra reader once found a High that both main reviewers had missed.
 
@@ -83,7 +86,7 @@ Two families still share some blind spots. When a third family has spare capacit
 
 A machine with no per-token bill is wasted if it is locked into one role while other work queues. So local models in this lab fill whichever slot the lab needs most: building, reviewing, designs, or several at once. DeepSeek on the Sparks can build or review and writes designs. GLM on the Mac Studios can build or review. The Mac Studios and the Linux box run every full test suite. Any local model moves into a builder slot through the same builder lane and the same rules as a cloud builder: written spec, time cap, removed-line check, review by a different family.
 
-The Mac Studios are the most powerful machines in the lab. With 512 GB each, one Studio can serve a large model, run builds and run a full test suite at the same time, and the owner approved running builders, testers and local AI together on them. A model running beside a full test suite slows the test run, though, so sharing needs care:
+With 512 GB of unified memory each, enough to hold 300B+ mixture-of-experts weights alongside builds and tests, one Mac Studio can serve a large model, run builds and run a full test suite at the same time, and the owner approved running builders, testers and local AI together on them. A model running beside a full test suite slows the test run, though, so sharing needs care:
 
 - **Protect test-run integrity:** a fresh checkout at the exact commit, its own build folder, never a builder's folder.
 - **Cap builds while a test run is going.**

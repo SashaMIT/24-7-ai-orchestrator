@@ -6,13 +6,17 @@
 # and write exactly one "ended: BUILD ..." line to the alert log.
 #
 #   run-build.sh <family> <job> <spec.md> [base-ref]
-#   run-build.sh cursor login-r1 ~/office/specs/login-r1.md origin/main
-#   run-build.sh cursor login-r2 ~/office/specs/login-r2.md   # fix round, same worktree
+#   run-build.sh cursor    login-r1 ~/office/specs/login-r1.md origin/main
+#   run-build.sh cursor    login-r2 ~/office/specs/login-r2.md   # fix round, same worktree
+#   run-build.sh local-omp login-r3 ~/office/specs/login-r3.md   # a local model builds
 #
-# The worktree is named after the job without its -rN suffix, so fix
-# rounds reuse it. Builders commit locally only. A pre-push hook (see
-# docs/03-setup.md) stops any push. Sandboxed builders that cannot
-# commit leave changes uncommitted: the orchestrator commits for them.
+# Families: cursor (Grok via Cursor's agent CLI), codex (Codex CLI), local-omp
+# (oh-my-pi driving a local model: $OMP_MODEL as provider/model, provider set to
+# your local OpenAI-compatible endpoint per omp's docs; $OMP_HOST is the lock name).
+# The worktree is the job name minus a trailing -rN, so fix rounds reuse it.
+# The builder pre-flight checklist is appended to every spec, because a builder
+# inside its worktree cannot read the office folder. A pre-push hook (docs/03)
+# stops any push.
 # =====================================================================
 set -uo pipefail
 
@@ -23,49 +27,64 @@ REPO="${REPO:-}"                     # your local clone, for example ~/code/YOUR
 WORKTREES="${WORKTREES:-$HOME/code/worktrees}"
 CAP_HOURS="${CAP_HOURS:-6}"          # wall-clock limit for one build
 AUTO_ROUND="${AUTO_ROUND:-1}"        # 1 = run on-round-done.sh after a clean DONE
+PREFLIGHT="${PREFLIGHT:-$OFFICE/templates/builder-preflight.md}"
 
 fam="${1:?family}"; job="${2:?job name}"; spec="${3:?spec file}"; base="${4:-origin/main}"
-wt="$WORKTREES/${job%-r[0-9]*}"
+if [[ "$job" =~ ^(.+)-r[0-9]+$ ]]; then wt="$WORKTREES/${BASH_REMATCH[1]}"; else wt="$WORKTREES/$job"; fi
 log="$OFFICE/logs/build-$job.log"
 pidf="$OFFICE/running/${fam}__${job}.pid"
 ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: BUILD $job $fam $*" >> "$ALERTS"; }
 mkdir -p "$OFFICE/logs" "$OFFICE/running" "$WORKTREES"
 
+# A local model takes one job per machine: re-run under that machine's lock.
+if [ "$fam" = local-omp ] && [ -z "${HOLDING_BUILD_LOCK:-}" ]; then
+  export HOLDING_BUILD_LOCK=1; exec bash "$HERE/queue-lock.sh" "${OMP_HOST:-omp}" bash "$0" "$@"
+fi
+
 # Refuse loudly: every outcome, including a refusal, writes an ended line.
 [ -d "$REPO/.git" ] || { ended "REFUSED (REPO is not set to a git clone)"; exit 1; }
 [ -s "$spec" ] || { ended "REFUSED (spec missing or empty)"; exit 1; }
+[ -s "$PREFLIGHT" ] || { ended "REFUSED (pre-flight missing: copy templates/ into $OFFICE/templates)"; exit 1; }
 if [ -d "$wt" ]; then
   [ -z "$(git -C "$wt" status --porcelain)" ] || { ended "REFUSED (worktree not clean; commit or move changes first)"; exit 1; }
 else
-  git -C "$REPO" fetch -q origin || true
-  git -C "$REPO" worktree add -q -b "build/$(basename "$wt")" "$wt" "$base" \
-    || { ended "REFUSED (git worktree add failed)"; exit 1; }
+  git -C "$REPO" fetch -q origin 2>/dev/null || true
+  git -C "$REPO" worktree prune      # forget worktrees that were moved aside
+  br="build/$(basename "$wt")"
+  if git -C "$REPO" show-ref -q --verify "refs/heads/$br"; then add=("$wt" "$br"); else add=(-b "$br" "$wt" "$base"); fi
+  git -C "$REPO" worktree add -q "${add[@]}" || { ended "REFUSED (git worktree add failed)"; exit 1; }
 fi
 start_head=$(git -C "$wt" rev-parse HEAD)
-prompt="$(cat "$spec")"   # pass the spec as a file's text, never built by sed into a string
+prompt="$(cat "$spec"; printf '\n\n'; cat "$PREFLIGHT")"
 
 case "$fam" in
-  codex)  cmd=(codex exec -m "${CODEX_MODEL:-gpt-6-astra}" -c model_reasoning_effort=xhigh \
-            --sandbox workspace-write -C "$wt" "$prompt") ;;
+  codex)  # --add-dir lets the sandbox write the shared .git of a linked worktree, so Codex can commit
+    gitdir=$(cd "$wt" && cd "$(git rev-parse --git-common-dir)" && pwd)
+    cmd=(codex exec -m "${CODEX_MODEL:-gpt-6-astra}" -c model_reasoning_effort=xhigh \
+         --sandbox workspace-write --add-dir "$gitdir" -C "$wt" "$prompt") ;;
   cursor) cmd=(cursor-agent -p --model "${CURSOR_MODEL:-grok-4.7-xhigh}" --output-format text "$prompt") ;;
-  # A local model (DeepSeek, GLM) fills this slot through an agent tool that accepts an
-  # OpenAI-compatible base URL: add a case here with that tool's command.
+  local-omp) cmd=(omp -p --no-session --cwd "$wt" --model "${OMP_MODEL:?set OMP_MODEL}" "$prompt") ;;
   *)      ended "REFUSED (unknown family '$fam'; add it to run-build.sh)"; exit 1 ;;
 esac
 
-echo "$$ $log" > "$pidf"
-trap 'rm -f "$pidf"' EXIT
+wip() {   # staged, unstaged and untracked work, so nothing is lost if the builder dies
+  ( cd "$wt" && git diff --binary HEAD
+    git ls-files -o --exclude-standard | while IFS= read -r f; do git diff --binary --no-index /dev/null "$f"; done
+  ) > "$OFFICE/logs/wip-$job.patch" 2>/dev/null
+}
+set -m    # each background job gets its own process group, so a kill reaches its children
 ( cd "$wt" && exec "${cmd[@]}" ) > "$log" 2>&1 < /dev/null &
 pid=$!
-
-# Watcher: save a patch of uncommitted work every 15 min, stop the build at the cap.
-( for _ in $(seq 1 $((CAP_HOURS * 4))); do
-    sleep 900; git -C "$wt" diff > "$OFFICE/logs/wip-$job.patch" 2>/dev/null
-  done; kill "$pid" 2>/dev/null ) &
+( for _ in $(seq 1 $((CAP_HOURS * 4))); do sleep 900; wip; done; kill -TERM -- -"$pid" 2>/dev/null ) &
 watcher=$!
+set +m
+echo "$$ $log" > "$pidf"
+cleanup() { kill -TERM -- -"$pid" 2>/dev/null; kill -TERM -- -"$watcher" 2>/dev/null; rm -f "$pidf"; }
+trap cleanup EXIT INT TERM
 
 wait "$pid"; rc=$?
-pkill -P "$watcher" 2>/dev/null; kill "$watcher" 2>/dev/null
+kill -TERM -- -"$watcher" 2>/dev/null; kill -TERM -- -"$pid" 2>/dev/null   # leftover children too
+wip
 
 commits=$(git -C "$wt" rev-list --count "$start_head"..HEAD)
 dirty=$(git -C "$wt" status --porcelain | wc -l | tr -d ' ')
@@ -82,8 +101,10 @@ esac
 removed=$(git -C "$wt" diff --numstat "$start_head" HEAD | awk '{s += $2} END {print s + 0}')
 ended "$res commits=$commits uncommitted=$dirty removed=$removed exit=$rc head=$(git -C "$wt" rev-parse --short HEAD)"
 
-# Chain the next gate only for a clean, committed DONE.
+# Chain the next gate only for a clean, committed DONE. A DONE with uncommitted work
+# (a sandbox that still could not commit) waits for the orchestrator: it runs the
+# checks the sandbox blocked, commits, then runs on-round-done.sh itself.
 if [ "$res" = DONE ] && [ "$dirty" = 0 ] && [ "$commits" -gt 0 ] && [ "$AUTO_ROUND" = 1 ]; then
-  rm -f "$pidf"
-  bash "$HERE/on-round-done.sh" "$fam" "$job" "$wt"
+  trap - EXIT; cleanup
+  bash "$HERE/on-round-done.sh" "$fam" "$job" "$wt" "$spec"
 fi

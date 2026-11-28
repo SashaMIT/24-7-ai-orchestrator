@@ -6,60 +6,85 @@
 # "ended: VERDICT ..." line to the alert log (PASS, HOLD, REFUSED, ...).
 #
 #   run-review.sh <family>:<kind> <job> <brief.md>
-#   run-review.sh gemini:gemini-fast    login-r2 ~/office/briefs/login-r2.md   # Gemini via Antigravity CLI
-#   run-review.sh deepseek:local-SPARKS login-r2 ~/office/briefs/login-r2.md
+#   run-review.sh gemini:gemini-fast     login-r2 ~/office/briefs/login-r2.md
+#   run-review.sh deepseek:local-SPARKS  login-r2 ~/office/briefs/login-r2.md
+#   run-review.sh deepseek:local-omp     login-r2 ~/office/briefs/login-r2.md
 #
-# Kinds: gemini-fast ($GEMINI_FAST_MODEL), gemini-strong ($GEMINI_STRONG_MODEL,
-# hardest reviews only), codex (read-only), local-<NAME> (an OpenAI-compatible
-# endpoint: set <NAME>_URL=http://GPU_HOST:PORT/v1, <NAME>_MODEL and <NAME>_KEY,
-# the endpoint's API key, kept in your environment, never in a brief). Needs jq.
+# Kinds:
+#   gemini-fast / gemini-strong  Gemini via the Antigravity CLI ($GEMINI_FAST_MODEL /
+#                                $GEMINI_STRONG_MODEL, the strong one for the hardest reviews)
+#   codex                        Codex CLI, read-only sandbox
+#   local-<NAME>                 plain chat call to an OpenAI-compatible endpoint:
+#                                <NAME>_URL, <NAME>_MODEL, <NAME>_KEY (API key, from your
+#                                environment, never a brief), <NAME>_HOST (lock name). Needs jq.
+#   local-omp                    an agent review with oh-my-pi (omp) on a local model:
+#                                $OMP_MODEL (provider/model), $OMP_HOST (lock name)
+# Local kinds queue on ONE lock per machine, the same name receipt-remote.sh uses.
 # =====================================================================
 set -uo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-MAX_MIN="${MAX_MIN:-90}"   # time limit for a local endpoint answer
-# Patterns that must never reach a cloud reviewer. Add your own internal names.
-PRIVATE_RE="${PRIVATE_RE:-$HOME|/private/|PRIVATE KEY|api[_-]?key|password=}"
+MAX_MIN="${MAX_MIN:-90}"              # time limit for a local endpoint answer
+ARGV_MAX_KB="${ARGV_MAX_KB:-100}"     # bigger briefs go on standard input, never argv
+# Things that must never reach a cloud reviewer: home paths, private keys, common token
+# shapes. Case-sensitive on purpose. Add your own internal names with PRIVATE_EXTRA.
+PRIVATE_RE="${PRIVATE_RE:-$HOME/|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}}"
+[ -n "${PRIVATE_EXTRA:-}" ] && PRIVATE_RE="$PRIVATE_RE|$PRIVATE_EXTRA"
 
-spec="${1:?family:kind}"; job="${2:?job}"; brief="${3:?brief file}"
-fam="${spec%%:*}"; kind="${spec#*:}"
+slot="${1:?family:kind}"; job="${2:?job}"; brief="${3:?brief file}"
+fam="${slot%%:*}"; kind="${slot#*:}"
 out="$OFFICE/reviews/$fam-$job.txt"
 ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: VERDICT $job $fam $*" >> "$ALERTS"; }
 mkdir -p "$OFFICE/reviews" "$OFFICE/running" "$OFFICE/superseded"
 
-# Local endpoints take one job at a time: re-run this script under that machine's lock.
+# Local kinds: re-run this script under the machine's lock (shared with receipts).
 if [[ "$kind" == local-* ]] && [ -z "${HOLDING_REVIEW_LOCK:-}" ]; then
+  if [ "$kind" = local-omp ]; then lock="${OMP_HOST:-omp}"; else h="${kind#local-}_HOST"; lock="${!h:-${kind#local-}}"; fi
   export HOLDING_REVIEW_LOCK=1
-  exec bash "$HERE/queue-lock.sh" "$kind" bash "$0" "$@"
+  exec bash "$HERE/queue-lock.sh" "$lock" bash "$0" "$@"
 fi
 
 # A newer round replaced this one while it waited: skip it (prune with touch superseded/<job>).
 [ -e "$OFFICE/superseded/$job" ] && { ended "SKIPPED (superseded)"; exit 0; }
 [ -s "$brief" ] || { ended "REFUSED (brief missing or empty)"; exit 1; }
 grep -q 'VERDICT:' "$brief" || { ended "REFUSED (brief has no VERDICT instruction)"; exit 1; }
-if [[ "$kind" != local-* ]] && grep -Eiq -- "$PRIVATE_RE" "$brief"; then
+if [[ "$kind" != local-* ]] && grep -Eq -- "$PRIVATE_RE" "$brief"; then
   ended "REFUSED (brief contains a private pattern; scrub it before a cloud review)"; exit 1
 fi
 
 pidf="$OFFICE/running/${fam}__${job}.pid"
 echo "$$ $out" > "$pidf"; trap 'rm -f "$pidf"' EXIT
+big=0; [ "$(wc -c < "$brief")" -gt $((ARGV_MAX_KB * 1024)) ] && big=1
+ask="Follow the review brief on standard input exactly. Print the review; write no file."
 
 case "$kind" in
-  # Gemini via the Antigravity CLI (agy); for example gemini-4-neon-high / gemini-4-carbon-high.
-  # Read-only: --mode plan --sandbox. Flags as used by this lab with agy 1.5; check `agy --help` for yours.
-  gemini-fast)   agy -p "$(cat "$brief")" --mode plan --sandbox --model "${GEMINI_FAST_MODEL:?set GEMINI_FAST_MODEL}" --output-format text > "$out" 2>&1 ;;
-  gemini-strong) agy -p "$(cat "$brief")" --mode plan --sandbox --model "${GEMINI_STRONG_MODEL:?set GEMINI_STRONG_MODEL}" --output-format text > "$out" 2>&1 ;;
-  codex)         codex exec --sandbox read-only --skip-git-repo-check "$(cat "$brief")" > "$out" 2>&1 ;;
+  # Antigravity CLI, read-only plan mode, as this lab runs it; check `agy --help` for yours,
+  # including whether it reads standard input (needed only for briefs over ARGV_MAX_KB).
+  gemini-fast|gemini-strong)
+    if [ "$kind" = gemini-fast ]; then m="${GEMINI_FAST_MODEL:?set GEMINI_FAST_MODEL}"; else m="${GEMINI_STRONG_MODEL:?set GEMINI_STRONG_MODEL}"; fi
+    if [ "$big" = 1 ]; then agy -p "$ask" --mode plan --sandbox --model "$m" --output-format text < "$brief" > "$out" 2>&1
+    else agy -p "$(cat "$brief")" --mode plan --sandbox --model "$m" --output-format text > "$out" 2>&1; fi ;;
+  codex)   # "-" makes codex exec read the prompt from standard input
+    codex exec --sandbox read-only --skip-git-repo-check - < "$brief" > "$out" 2>&1 ;;
+  local-omp)   # a local agent reads the brief file itself: nothing leaves the machine.
+    # Give it the narrowest working folder (the worktree under review), never the office.
+    omp -p --no-session --cwd "${REVIEW_CWD:-$(dirname "$brief")}" --model "${OMP_MODEL:?set OMP_MODEL}" \
+      "Read the review brief at $brief and follow it exactly. Print the review; write no file." > "$out" 2>&1 ;;
   local-*)
     n="${kind#local-}"; u="${n}_URL"; m="${n}_MODEL"; k="${n}_KEY"
     url="${!u:-}"; model="${!m:-}"; key="${!k:-none}"
     [ -n "$url" ] && [ -n "$model" ] || { ended "REFUSED (set ${n}_URL and ${n}_MODEL)"; exit 1; }
-    jq -n --rawfile b "$brief" --arg m "$model" '{model:$m, messages:[{role:"user", content:$b}]}' \
-      | curl -sS --max-time $((MAX_MIN * 60)) -H 'Content-Type: application/json' \
-          -H "Authorization: Bearer $key" -d @- "$url/chat/completions" \
-      | jq -r '.choices[0].message.content // "ERROR: no content in reply"' > "$out" 2>&1 ;;
+    resp=$(jq -n --rawfile b "$brief" --arg m "$model" --arg mt "${MAX_TOKENS:-}" \
+             '{model:$m, messages:[{role:"user", content:$b}]} + (if $mt == "" then {} else {max_tokens: ($mt|tonumber)} end)' \
+           | curl -sS --fail-with-body --max-time $((MAX_MIN * 60)) -H 'Content-Type: application/json' \
+               -H "Authorization: Bearer $key" -d @- "$url/chat/completions" 2> "$out.err")
+    rc=$?
+    if [ "$rc" -ne 0 ]; then   # surface network, timeout and HTTP errors instead of a blank review
+      ended "FAILED (endpoint error, curl exit $rc: $(head -c 160 "$out.err" | tr '\n' ' ') $(printf '%s' "$resp" | head -c 160 | tr '\n' ' '))"; exit 1
+    fi
+    printf '%s' "$resp" | jq -r '.choices[0].message.content // "ERROR: no content in reply"' > "$out" 2>&1 ;;
   *) ended "REFUSED (unknown reviewer kind '$kind')"; exit 1 ;;
 esac
 

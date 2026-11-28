@@ -15,6 +15,26 @@ flowchart LR
     orch --> act["1. Read new lines<br/>2. Check results<br/>3. Start next jobs<br/>4. Re-arm alarms<br/>5. Report"]
 ```
 
+The same loop in time order, for one job:
+
+```mermaid
+sequenceDiagram
+    participant W as Worker (detached job)
+    participant L as alerts.log
+    participant A as alert-watch.sh (background task)
+    participant P as state/alerts.handled
+    participant O as Orchestrator session
+    participant H as heartbeat-check.sh (every 15 min)
+    W->>L: append "ended: BUILD feature-x-r2 ... DONE"
+    A->>P: read last delivered line
+    A->>L: new lines after it?
+    A->>O: print the new lines and exit (wakes the session)
+    A->>P: record the last line delivered
+    O->>W: start the next detached job (reviews, receipts)
+    O->>A: re-arm alert-watch.sh in the same turn
+    H-->>O: ACTION lines for anything the alarms missed
+```
+
 ## The ended line
 
 Some AI tools refuse a job quietly. In the owner's lab a cloud reviewer silently refused every brief that contained a private file path, and three reviews never ran. A job that ends without saying so is invisible. So every job writes exactly one line to `~/office/alerts.log` when it finishes, whatever happened, in one fixed shape (time, `ended:`, kind, name, result, details) that scripts can match:
@@ -61,7 +81,7 @@ The heartbeat alone would leave up to 15 minutes between a job ending and the ne
 
 | Alarm | Exits when | Script |
 |---|---|---|
-| Alert watcher | A new line lands in `alerts.log` | [alert-watch.sh](../scripts/alert-watch.sh) |
+| Alert watcher | `alerts.log` has lines after the pointer in `state/alerts.handled` | [alert-watch.sh](../scripts/alert-watch.sh) |
 | Idle alarm | A worker family has been idle for a few minutes, or the disk is low | [idle-alarm.sh](../scripts/idle-alarm.sh) |
 
 Each of these rules cost the owner a night to learn:
@@ -69,6 +89,31 @@ Each of these rules cost the owner a night to learn:
 - **Start alarms with the background-task feature,** never `&`, `nohup` or `disown`. A detached alarm exits and wakes nobody.
 - **Re-arm the alarm that fired, in the same turn,** as the first thing after reading its output.
 - **Check all alarms with one command** that restarts only the missing ones, which avoids duplicates and forgotten restarts.
+
+The alert watcher keeps a pointer, `state/alerts.handled`: the number of the last line it delivered. A fresh watcher starts from the pointer, not from the end of the log, so a job that ends in the seconds between one watcher exiting and the next being armed is delivered at once rather than lost. The heartbeat compares the log with the pointer and reports `unhandled-alerts` only when lines arrived with no watcher running.
+
+## Session lifecycle: surviving compaction
+
+A single session cannot hold weeks of work in its context. As the context fills, Claude Code compacts it: older turns are summarised and details drop out. In the owner's lab the orchestrator's session was compacted several times during long runs, and it kept working because its state lives in files, not in chat: the standing brief, `NEXT-UP.md`, `LESSONS.md`, memory notes and the alert log. Anything that lives only in the conversation will eventually be lost.
+
+Watch for the symptoms of drift after a compaction:
+
+- it asks a question you already answered, or forgets a standing permission;
+- it breaks a rule from the standing brief (for example, it skips reading a diff, or a quota cap);
+- it loses track of a stack, a running job or a pending decision;
+- it reports a job as running that ended, or the reverse.
+
+Keep a handoff file current so any session can pick up in a minute. `STATE.md` (or `NEXT-UP.md`) holds:
+
+- running jobs and where their logs are;
+- open pull requests, their heads, and which pieces stack on which;
+- decisions pending with the owner, and standing permissions with dates;
+- each subscription's quota used this week;
+- the alert pointer (`state/alerts.handled`).
+
+When you see drift, or before a long unattended stretch, start a fresh session at a quiet point (no merge in flight, alarms just re-armed). Its first message: "Read STANDING-BRIEF.md, STATE.md, NEXT-UP.md and LESSONS.md; run heartbeat-check.sh; re-arm the alarms; tell me what you think is running." Compare its answer with the heartbeat before letting it act.
+
+> **Your choice:** how often to start fresh. The lab watches for the symptoms rather than using a fixed schedule. If you cannot watch, a fresh session at a planned quiet point each day is the cautious option.
 
 ## The idle alarm
 
@@ -87,7 +132,7 @@ Two heavy jobs on one machine give false failures, and duplicate runs waste hour
 scripts/queue-lock.sh GPU_HOST ./my-long-model-job.sh
 ```
 
-[receipt-remote.sh](../scripts/receipt-remote.sh) and [run-review.sh](../scripts/run-review.sh) (for local endpoints) already take their machine's lock themselves, so do not wrap them again under the same name.
+[receipt-remote.sh](../scripts/receipt-remote.sh) and [run-review.sh](../scripts/run-review.sh) (for local endpoints) already take their machine's lock themselves, so do not wrap them again under the same name. Local model jobs and test runs on the same machine share one lock name (the host name; set `<NAME>_HOST` or `OMP_HOST` to match), so a model job never overlaps a full test run there. If you choose to run a model beside test runs on a big machine (a Mac Studio can), give the model jobs their own lock name instead and protect the test run as described in [01 · Concepts](01-concepts.md#local-machines-can-code-review-or-both).
 
 A lock that outlives its holder is worse than none: a folder-based lock once outlived the job that held it, and every chain waited on it from 3 a.m. to 8 a.m. That is why the script uses `lockf` on macOS and `flock` on Linux. These are kernel locks, released the moment the holder dies. The rest of the discipline:
 
@@ -123,6 +168,14 @@ The guard is a safety net, not the plan. Day to day, keep the disk healthy by ha
 - Never run big sorting or grouping queries on large databases on the orchestrator host; their temporary files can fill a disk in a minute.
 
 > **Your choice:** the floor (`FLOOR_GB`, 40 in the template) should be larger than your biggest single build plus a margin. Report-only mode is safer to start with; switch to clean mode once you trust its folder pattern.
+
+## Rotating logs, worktrees and outputs
+
+Everything the lab writes keeps growing: the alert log, reviews, receipts, briefs, finished worktrees and their branches. Left alone they fill the disk and slow every search. Rotate them on purpose:
+
+- **Rotate `alerts.log` only when everything in it has been delivered** (the line count equals `state/alerts.handled`): move it to an archive name, start an empty log, and write `0` to the pointer. The watcher also treats a log shorter than the pointer as rotated and starts from the top.
+- **Prune finished worktrees and branches** after their pull requests merge: `git worktree remove` for clean ones, `git worktree prune` for ones already moved aside, then delete merged branches. Never remove a folder a running job names, and never a folder whose `.git` is a directory.
+- **Archive reviews, receipts and briefs** older than a few weeks to the NAS, by month, rather than deleting them; they are the evidence behind booked checks.
 
 ## Night rules
 
@@ -164,6 +217,8 @@ The owner keeps three numbers, because each answers a different question:
 | **Release-blocking** | How many checks that block the next release are still open? |
 
 Rank work by the check it will close, and report it the same way. A merged small change that closes a check beats three large ones still in review.
+
+Two more numbers connect progress to cost and show thrashing early: **rounds per merged slice** (how many build and fix rounds each merged piece took) and **quota per closed check** (how much of each subscription went into each booked check). If either climbs for several days in a row, a change is going round in circles: split it or simplify it (see [04 · Pipeline](04-pipeline.md#the-size-rule)). The template for checks is [templates/checks-ledger.md](../templates/checks-ledger.md).
 
 ## Plain-language reports
 

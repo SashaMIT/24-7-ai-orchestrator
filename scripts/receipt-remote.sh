@@ -8,21 +8,26 @@
 #   TEST_CMD='cargo test --workspace --no-fail-fast' \
 #     receipt-remote.sh STUDIO_1_HOST ~/code/worktrees/login HEAD login-r2
 #
-# The exact commit is sent with "git archive" over ssh, so uncommitted
-# edits can never sneak in. Note: the copy has no .git folder, so tests
-# that read git history must run on a real checkout instead.
-# One suite per machine at a time: this script queues on the host's lock.
+# The exact commit is sent with "git archive" over ssh into a fresh folder
+# with its own build output, so uncommitted edits and a builder's folder can
+# never leak in. The copy has no .git folder: tests that read git history run
+# separately on a real checkout pinned to the same commit (docs/04).
+# One heavy job per machine: this script queues on the host's lock, the same
+# lock local model jobs on that host use.
 # =====================================================================
 set -uo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-TEST_CMD="${TEST_CMD:-}"        # your FULL-suite command, never a name filter
-MIN_TESTS="${MIN_TESTS:-100}"    # fewer results than this = INCOMPLETE, not green
+TEST_CMD="${TEST_CMD:-}"         # your FULL-suite command, never a name filter; runs on the host
+MIN_TESTS="${MIN_TESTS:-100}"    # fewer results (and no failures) = INCOMPLETE, not green
+MAX_MIN="${MAX_MIN:-240}"        # wall-clock cap for the whole suite
 KEEP_REMOTE="${KEEP_REMOTE:-0}"  # 1 = keep the copy on the test machine (disks fill fast)
-# Count patterns: the default fits cargo, pytest and jest summaries ("N passed", "N failed").
+# Count patterns: the default fits cargo and pytest summaries ("N passed", "N failed").
+# Runners that print suite AND test totals (Jest) need their own pattern, or counts double.
 PASS_RE="${PASS_RE:-[0-9]+ passed}"; FAIL_RE="${FAIL_RE:-[0-9]+ failed}"
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=30 -o ServerAliveCountMax=4)
 
 host="${1:?ssh host}"; repo="${2:?repo or worktree}"; ref="${3:?commit}"; job="${4:?job}"
 ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: RECEIPT $job $host $*" >> "$ALERTS"; }
@@ -36,41 +41,54 @@ fi
 
 commit=$(git -C "$repo" rev-parse --verify "$ref^{commit}" 2>/dev/null) || { ended "REFUSED (unknown commit $ref)"; exit 1; }
 short="${commit:0:12}"
-mkdir -p "$OFFICE/receipts"
+mkdir -p "$OFFICE/receipts" "$OFFICE/running"
 log="$OFFICE/receipts/$job-$host-$short.log"; summary="${log%.log}.txt"
 rdir="receipts/$job-$short"   # relative to the remote user's home
+pidf="$OFFICE/running/receipt__$job-$host.pid"
+echo "$$ $log" > "$pidf"; trap 'rm -f "$pidf"' EXIT   # the heartbeat sees a stuck receipt
 
 # Probe with ssh, not ping. A failure may mean a new address or a sleeping machine.
-ssh -o BatchMode=yes -o ConnectTimeout=8 "$host" true 2>/dev/null \
+"${SSH[@]}" "$host" true 2>/dev/null \
   || { ended "REFUSED (ssh failed: check for a moved address or sleep before calling it down)"; exit 1; }
 
 git -C "$repo" archive --format=tar "$commit" \
-  | ssh "$host" "rm -rf '$rdir' && mkdir -p '$rdir' && tar -xf - -C '$rdir'" \
+  | "${SSH[@]}" "$host" "rm -rf '$rdir' && mkdir -p '$rdir' && tar -xf - -C '$rdir'" \
   || { ended "REFUSED (copy to host failed; disk full?)"; exit 1; }
 
 echo "commit=$commit host=$host job=$job started=$(date '+%F %T') cmd=$TEST_CMD" > "$log"
 start=$(date +%s)
-# Unquoted heredoc on purpose: $rdir and $TEST_CMD are filled in on this machine.
-# shellcheck disable=SC2087
-ssh "$host" bash -l -s >> "$log" 2>&1 <<EOF
+# Quoted heredoc: nothing in it expands here. The folder and TEST_CMD travel as
+# arguments ($1, $2) and TEST_CMD is evaluated on the test machine.
+set -m
+"${SSH[@]}" "$host" "bash -l -s -- $(printf '%q ' "$rdir" "$TEST_CMD")" >> "$log" 2>&1 <<'EOF' &
 set -o pipefail
 ulimit -n 10240 2>/dev/null || true   # macOS ssh sessions start with a low open-files limit
-cd "$rdir" || exit 97
-$TEST_CMD
+cd "$1" || exit 97
+clock() { python3 -c 'import time; print("clock steady=%.0f wall=%.0f" % (time.monotonic(), time.time()))' 2>/dev/null || echo "clock wall=$(date +%s)"; }
+clock   # steady vs wall clock at start and end: if they disagree, timing failures are suspect
+eval "$2"; rc=$?
+clock; exit "$rc"
 EOF
-rc=$?
+sp=$!
+( sleep $((MAX_MIN * 60)); echo "CUT-OFF after ${MAX_MIN} min" >> "$log"; kill -TERM "$sp" 2>/dev/null ) &
+cap=$!
+set +m
+wait "$sp"; rc=$?
+kill -TERM -- -"$cap" 2>/dev/null
 secs=$(( $(date +%s) - start ))
 
 sum() { grep -Eo "$1" "$log" | grep -Eo '[0-9]+' | awk '{s += $1} END {print s + 0}'; }
 pass=$(sum "$PASS_RE"); fail=$(sum "$FAIL_RE")
 
-# Too few results means the run broke (disk full, compile error, cut off), not a pass.
-if [ "$pass" -lt "$MIN_TESTS" ]; then result=INCOMPLETE
-elif [ "$rc" -eq 0 ] && [ "$fail" -eq 0 ]; then result=GREEN
-else result=RED; fi
+# Any failure is RED, however few tests ran. Too few results with no failures means
+# the run broke (disk full, compile error, cut off): INCOMPLETE, never green.
+if [ "$fail" -gt 0 ]; then result=RED
+elif grep -q '^CUT-OFF' "$log" || [ "$pass" -lt "$MIN_TESTS" ]; then result=INCOMPLETE
+elif [ "$rc" -ne 0 ]; then result=RED
+else result=GREEN; fi
 
 printf 'commit=%s\nhost=%s\njob=%s\npass=%s\nfail=%s\nexit=%s\nseconds=%s\nresult=%s\nlog=%s\n' \
   "$commit" "$host" "$job" "$pass" "$fail" "$rc" "$secs" "$result" "$log" > "$summary"
-[ "$KEEP_REMOTE" = 1 ] || ssh "$host" "rm -rf '$rdir'" 2>/dev/null
+[ "$KEEP_REMOTE" = 1 ] || "${SSH[@]}" "$host" "rm -rf '$rdir'" 2>/dev/null
 
 ended "$result pass=$pass fail=$fail exit=$rc commit=$short secs=$secs"

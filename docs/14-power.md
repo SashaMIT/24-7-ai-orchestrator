@@ -22,6 +22,8 @@ The lab uses a 2000 VA / 1400 W line-interactive unit. Line-interactive units co
 
 The UPS should carry what keeps the lab reachable and its data safe, not everything. Big loads drain a battery in moments and leave nothing for the devices that matter.
 
+<p align="center"><img src="../images/ups-wiring.svg" alt="Power wiring: the router, switches, a smart plug feeding the Mac mini, the NAS and the remote KVM on the UPS; the DGX Sparks and Mac Studios straight on the wall, restarting by themselves; the KVM connected to the Mac mini by HDMI and USB." width="720"></p>
+
 | On the UPS | Not on the UPS |
 |---|---|
 | Router | Big GPU boxes (the DGX Sparks) |

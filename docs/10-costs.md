@@ -65,6 +65,7 @@ Running out of a subscription early has two costs: paid extra credits, or a work
 - **Use the fast model by default and the strongest only for the hardest jobs.** A typo fix does not need the top model.
 - **Fill slots locally where the model holds up.** Every test run happens on your own machines, and any builder or reviewer slot a local model fills costs no tokens.
 - **Keep changes small.** A change that goes round in circles spends builder and reviewer quota on every round, so the size rule in [04 · Pipeline](04-pipeline.md) is a cost rule too.
+- **Track cost per closed check.** Rounds per merged slice and quota spent per booked check show thrashing days before the weekly bill does (see [05 · Operations](05-operations.md#count-goals-reached-not-machines-busy)).
 - **Watch for waste:** duplicate runs, stale reviews still in a queue, and builders re-running work a later round replaces. Each one spends quota or machine time for nothing.
 
 Next: [11 · Security for local AI](11-security-local-ai.md)

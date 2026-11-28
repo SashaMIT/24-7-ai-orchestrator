@@ -5,7 +5,7 @@
 # guard-pr.sh: walk one pull request from green CI to merged, and write
 # exactly one MERGED or STOP line to the alert log.
 #   1. check the PR head is the exact commit the receipts tested
-#   2. wait for CI (required checks)
+#   2. wait for CI: required checks registered, then all passed (inside the deadline)
 #   3. mark the PR ready (out of draft)
 #   4. enqueue it in the merge queue
 #   5. watch until merged; on any problem, write STOP and exit
@@ -38,15 +38,28 @@ case "$head" in
   *)  say "STOP (head moved: ${head:0:9} is not the tested ${want:0:9}; new receipts needed)"; exit 1 ;;
 esac
 
-# Wait for the required checks. A cancelled check counts as a failure, not a pass.
-if ! gh pr checks "$pr" -R "$REPO_SLUG" --required --watch --interval 60 > /dev/null 2>&1; then
-  say "STOP (CI failed or was cancelled; read the failing job's log before re-arming)"; exit 1
-fi
+# Wait for the required checks, inside the same deadline. Just after a push GitHub may
+# list no checks yet: that means "not registered", not "green". A cancelled check
+# counts as a failure. (bucket values: pass, fail, pending, skipping, cancel.)
+while :; do
+  [ "$(date +%s)" -lt "$deadline" ] || { say "STOP (CI not finished after ${MAX_HOURS}h)"; exit 1; }
+  b=$(gh pr checks "$pr" -R "$REPO_SLUG" --required --json bucket -q '[.[].bucket] | join(" ")' 2>/dev/null)
+  case " $b " in
+    "  ") ;;                                            # nothing registered yet: wait
+    *" fail "*|*" cancel "*) say "STOP (CI failed or was cancelled; read the failing job's log before re-arming)"; exit 1 ;;
+    *" pending "*) ;;                                   # still running
+    *) break ;;                                         # every required check passed or skipped
+  esac
+  sleep 60
+done
 
 gh pr ready "$pr" -R "$REPO_SLUG" > /dev/null 2>&1 || true   # already ready is fine
 
 # With a merge queue enabled, this adds the PR to the queue once its checks are green.
-gh pr merge "$pr" -R "$REPO_SLUG" --auto > /dev/null 2>&1 \
+# Without a merge queue on a repo that allows several merge methods, set
+# MERGE_METHOD=--squash (or --merge, --rebase), or gh cannot choose on its own.
+# shellcheck disable=SC2086  # MERGE_METHOD is empty or one flag
+gh pr merge "$pr" -R "$REPO_SLUG" --auto ${MERGE_METHOD:-} > /dev/null 2>&1 \
   || { say "STOP (could not enqueue in the merge queue)"; exit 1; }
 
 # Watch until merged. Neither queued nor waiting to queue, yet open = the queue's run failed.

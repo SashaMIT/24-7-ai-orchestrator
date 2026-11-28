@@ -16,6 +16,31 @@ Different checks fail for different reasons, and cheap checks should fail fast b
 - **an update-path test;**
 - **lab gates.**
 
+How the jobs fan out from the fast gate and fan back in to the one required check, and which runs may write the caches:
+
+```mermaid
+flowchart LR
+    gate["source gate<br/>format, rules"] --> audit["dependency audit"]
+    gate --> core["core-size guard"]
+    gate --> lint["lint, warnings as errors"]
+    lint --> lx["Linux x86_64 tests"]
+    lint --> la["Linux arm64 tests"]
+    lint --> mac["macOS tests"]
+    lint --> musl["musl static builds"]
+    lint --> upd["update-path test"]
+    audit --> req["required<br/>(the one check)"]
+    core --> req
+    lx --> req
+    la --> req
+    mac --> req
+    musl --> req
+    upd --> req
+    main["push to main, nightly"] ==>|read and write| cache[("shared caches")]
+    pr["pull_request, merge_group"] -.->|read only| cache
+```
+
+A reference workflow with these patterns is in [templates/ci-workflow.yml](../templates/ci-workflow.yml).
+
 ## When it runs
 
 Each trigger catches a different risk, so the workflow runs on:
@@ -92,4 +117,4 @@ None of these drop a test. They make CI fail less often and waste less when it d
 
 > **Your choice: path filters.** Skipping jobs when unrelated files change saves time, but a filter that is wrong lets a broken change through untested. If you add them, test that each filter really covers what it skips.
 
-Next: back to the [README](../README.md).
+Next: [20 · Linux and WSL](20-linux-and-wsl.md)

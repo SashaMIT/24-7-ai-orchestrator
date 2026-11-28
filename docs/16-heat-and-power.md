@@ -20,6 +20,8 @@ The right number is found by watching what happens, not by guessing. The owner's
 
 The cost is lower tokens per second. The owner chose steady over fast, because a stopped model is slower than a slow one.
 
+<p align="center"><img src="../images/heat-thresholds.svg" alt="Illustrative chart, not measured data: board temperature over a long job at 1800, 1500 and 1300 MHz caps, against the 78 C build start, 80 C cooling gate, 85 C build pause and 90 C heat-guard stop." width="760"></p>
+
 ## Your choice: how hard to run
 
 There is no single correct setting. It depends on your room, your airflow, how long your jobs run and whether you are there to notice a stop.
@@ -69,7 +71,7 @@ Every new or reset Spark gets the same defaults: the clock cap, the no-spin engi
 
 ## Physical cooling
 
-Settings can only do so much if hot air has nowhere to go. The owner stands the boxes upright with space between them, and adds airflow by standing them over an air purifier. Watch for a box stuck in a low-power state: in the owner's lab, a full power cycle cleared one.
+Settings can only do so much if hot air has nowhere to go. The owner stands the boxes upright with space between them, and stands them over an air purifier. An air purifier helps with dust, but it is not cooling: what keeps boards cool is plain airflow, meaning fans that move room air past the boxes and a clear path for warm exhaust to leave. Watch for a box stuck in a low-power state: in the owner's lab, a full power cycle cleared one.
 
 ## What to monitor
 

@@ -12,7 +12,7 @@ Then, one step at a time, checking each works before the next:
 
 1. Check this Mac will not sleep and restarts after a power cut (pmset). Tell me any
    command that needs sudo; I will run it.
-2. Adapt the template scripts in ~/office/scripts to this lab. Explain each one to me
+2. Check templates/ is copied into ~/office/templates, then adapt the template scripts in ~/office/scripts to this lab. Explain each one to me
    in two plain sentences before you use it.
 3. Set up the heartbeat: every 15 minutes run scripts/heartbeat-check.sh and act on
    every ACTION line. Prove it reaches this session.
@@ -26,8 +26,9 @@ Then, one step at a time, checking each works before the next:
    scripts/receipt-remote.sh. Run it once on current main and tell me the counts.
 8. List every command you will run overnight and confirm none will wait for my approval.
 
-Rules: keep every worker busy. Never push, post, spend money, delete anything (other
-than build folders through the disk guard) or message anyone without my yes. Never
+Rules: keep every worker busy. Workers never push; you push pull-request branches and
+merge only when every gate in STANDING-BRIEF.md holds. Never post, spend money, delete
+anything (other than build folders through the disk guard) or message anyone without my yes. Never
 put secrets or private paths in a prompt. Save every decision I make in memory and
 every mistake in LESSONS.md.
 

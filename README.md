@@ -1,6 +1,9 @@
 # 24/7 AI Orchestrator
 
-An AI coding assistant that waits for you to type is idle most of the day, and one that checks its own work lets its own mistakes through. This repo is a blueprint for the alternative: a hybrid AI lab where one [Claude Code](https://github.com/anthropics/claude-code) session runs around the clock as the lead engineer and keeps a team of always-on local machines busy alongside frontier coding AIs. Every job is a slot that a cloud AI or a model on your own hardware can fill: building, a first review, a second review from a different AI family, designs. Your own machines also run every full test suite, with unlimited tokens and your code never leaving the building. Nothing merges until both reviews and the full local test runs pass, and the lead engineer reports to you in plain words. You steer it from your phone and approve anything that matters. It covers the setup, the specs and the strategy, written so you can start from zero with one Mac and grow from there.
+An AI coding assistant that waits for you to type is idle most of the day, and one that checks its own work lets its own mistakes through. This repo is a blueprint for the alternative: a hybrid AI lab where one [Claude Code](https://github.com/anthropics/claude-code) session runs around the clock as the lead engineer and keeps a team of always-on local machines busy alongside frontier coding AIs. Every job is a slot that a cloud AI or a model on your own hardware can fill: building, a first review, a second review from a different AI family, designs. Your own machines also run every full test suite, with unlimited tokens, so every full test run, and any slot you move local, stays on your own machines. Nothing merges until both reviews and the full local test runs pass, and the lead engineer reports to you in plain words. You steer it from your phone and approve anything that matters. It covers the setup, the specs and the strategy, written so you can start from zero with one Mac and grow from there.
+
+<p align="center"><img src="images/photos/the-lab.jpg" alt="The lab: four DGX Sparks and two Mac Studios that build, review and test." width="720"></p>
+<p align="center"><em>Four DGX Sparks (left) and two Mac Studios (right): local machines doing real building, reviewing and testing beside the cloud models.</em></p>
 
 The pattern works with whatever local hardware you have: one Mac, a gaming PC with an NVIDIA card, a rack of GPU servers, or a mix. Nothing here depends on a particular brand or model; the orchestrator only needs to reach each machine over ssh or an OpenAI-compatible API. To keep it concrete, every guide uses the owner's own lab as the worked example (two Mac Studios, four DGX Sparks, a Linux box and an always-on Mac), with notes on what to change for a smaller or different setup.
 
@@ -31,7 +34,7 @@ A lab that only acts when you message it is not running 24/7, so everything is b
 ```mermaid
 flowchart TB
     you["You<br/>Claude app on your phone<br/>goals, decisions, approvals"]
-    orch["Orchestrator: Claude Code, Opus 5.5, high effort<br/>always-on Mac mini<br/>plans, assigns, checks, merges, reports"]
+    orch["Orchestrator: Claude Code, Opus 5.5, high effort<br/>always-on Mac<br/>plans, assigns, checks, merges, reports"]
     alerts[("Alert log<br/>one 'ended:' line per job")]
     subgraph slots["Slots: each filled by a cloud AI or a local model"]
         builders["Builder<br/>cloud: Grok via Cursor agent CLI, Codex CLI<br/>local: DeepSeek on the Sparks, GLM on the Mac Studios<br/>own git worktree, commit locally, never push"]
@@ -84,7 +87,7 @@ Every role in the lab is a slot, not a fixed product: each one can be filled by 
 
 Model names and settings change often; treat these as the lab's current picks and check each vendor's docs for what is available to you. The settings matter more than they look: builders run at the highest reasoning level because a wrong build costs a whole review and test cycle, while reviewers mostly run one step lower to save quota and are moved up only for the hardest changes.
 
-Pick per slot. Local models give unlimited tokens and keep your code in the building; cloud models give the strongest results today without hardware. Every local option above runs through the same builder lane and review rules as the cloud ones (written spec, time cap, removed-line check, review by another family). See [01 Concepts](docs/01-concepts.md) for how to decide, and [07 Lessons](docs/07-lessons.md) for what running local coders and reviewers taught us.
+Pick per slot. Local models give unlimited tokens and keep that slot's work on your own machines; cloud models give the strongest results today without hardware. Every local option above runs through the same builder lane and review rules as the cloud ones (written spec, time cap, removed-line check, review by another family). One limit stays: a local model is never the only strict review family on core code, so at least one of the two reviewers on code that runs in the product has been measured as strict on known bugs. See [01 Concepts](docs/01-concepts.md) for how to decide, and [07 Lessons](docs/07-lessons.md) for what running local coders and reviewers taught us.
 
 ---
 
@@ -103,10 +106,6 @@ Buying the full lab before you know what you need is the most expensive way to s
 
 Full specs and cheaper alternatives are in [docs/02-hardware.md](docs/02-hardware.md). What it costs to run, without price figures: [docs/10-costs.md](docs/10-costs.md).
 
-<!-- PHOTO PLACEHOLDER: add a photo of the lab here, for example:
-![The lab](images/lab.jpg)
-Check the photo shows no screens, labels, addresses or serial numbers before adding it. -->
-Photo of the lab: coming soon.
 
 ---
 
@@ -151,16 +150,18 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 | [17 From mission to merge](docs/17-mission-to-merge.md) | The whole thread: mission, milestones, checks, slices, specs, gates, booking grades |
 | [18 Network](docs/18-network.md) | Router, fast switch, Tailscale, fixed addresses, and when to upgrade |
 | [19 GitHub CI](docs/19-github-ci.md) | One workflow, one required check, safe caches, the merge queue, and saving time without losing tests |
+| [20 Linux and WSL](docs/20-linux-and-wsl.md) | Linux host equivalents (systemd, power-on after AC loss, ufw, disk unlock) and keeping a WSL build box alive |
 
-**Templates:** [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [spec-template.md](templates/spec-template.md), [builder-preflight.md](templates/builder-preflight.md), [review-prompt.md](templates/review-prompt.md)
+**Templates:** [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [spec-template.md](templates/spec-template.md), [builder-preflight.md](templates/builder-preflight.md), [review-prompt.md](templates/review-prompt.md), [claude-settings.json](templates/claude-settings.json), [checks-ledger.md](templates/checks-ledger.md), [grader-prompt.md](templates/grader-prompt.md), [ci-workflow.yml](templates/ci-workflow.yml)
 
-**Scripts (templates to adapt):** [heartbeat-check.sh](scripts/heartbeat-check.sh), [alert-watch.sh](scripts/alert-watch.sh), [idle-alarm.sh](scripts/idle-alarm.sh), [run-build.sh](scripts/run-build.sh), [run-review.sh](scripts/run-review.sh), [on-round-done.sh](scripts/on-round-done.sh), [receipt-remote.sh](scripts/receipt-remote.sh), [queue-lock.sh](scripts/queue-lock.sh), [disk-guard.sh](scripts/disk-guard.sh), [guard-pr.sh](scripts/guard-pr.sh)
+**Scripts (templates to adapt):** [heartbeat-check.sh](scripts/heartbeat-check.sh), [alert-watch.sh](scripts/alert-watch.sh), [idle-alarm.sh](scripts/idle-alarm.sh), [run-build.sh](scripts/run-build.sh), [run-review.sh](scripts/run-review.sh), [on-round-done.sh](scripts/on-round-done.sh), [receipt-remote.sh](scripts/receipt-remote.sh), [queue-lock.sh](scripts/queue-lock.sh), [disk-guard.sh](scripts/disk-guard.sh), [guard-pr.sh](scripts/guard-pr.sh), [push-branch.sh](scripts/push-branch.sh)
 
 ```
 24-7-ai-orchestrator/
 ├── README.md
-├── docs/          01 to 19, read in order
-├── templates/     standing brief, first prompt, spec, builder pre-flight, strict review prompt
+├── docs/          01 to 20, read in order
+├── images/      diagrams and photos
+├── templates/     standing brief, first prompt, spec, pre-flight, review and grader prompts, settings, checks ledger, CI workflow
 └── scripts/       generic bash templates: heartbeat, alarms, build, review, receipts, locks, disk, PR guard
 ```
 
@@ -171,10 +172,10 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 The questions people asked most after the owner described the lab:
 
 **What are the specs of the machines?**
-Orchestrator: a Mac mini that never sleeps, with a UPS and a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1) remote KVM. Local AI: 4 x NVIDIA DGX Spark serving DeepSeek V4 Flash with TensorFold for building or reviewing, plus designs, the model split across all four over an RDMA ring, GPU clock capped at about 1300 MHz, with a heat guard and a cooling gate. Local models, builds and tests: 2 x Mac Studio, Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each, the most powerful machines in the lab, serving GLM-5.3-Flash with TensorFold, running builds and running full test suites, at the same time with care. Published results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB). Linux tests: one x86 gaming laptop running Linux under WSL, which matches the chip family of GitHub's CI runners. A MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch (400G/200G/50G ports) for the Sparks, a NAS for backups, Tailscale for remote access. Details in [docs/02-hardware.md](docs/02-hardware.md).
+Orchestrator: a Mac mini that never sleeps, with a UPS and a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1) remote KVM. Local AI: 4 x NVIDIA DGX Spark serving DeepSeek V4 Flash with TensorFold for building or reviewing, plus designs, the model split across all four over an RDMA ring, GPU clock capped at about 1300 MHz, with a heat guard and a cooling gate. Local models, builds and tests: 2 x Mac Studio, Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each; 512 GB of unified memory holds 300B+ mixture-of-experts weights alongside builds and tests, so they serve GLM-5.3-Flash with TensorFold, running builds and running full test suites, at the same time with care. Published results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB). Linux tests: one x86 gaming laptop running Linux under WSL, which matches the chip family of GitHub's CI runners. A MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch (400G/200G/50G ports) for the Sparks, a NAS for backups, Tailscale for remote access. Details in [docs/02-hardware.md](docs/02-hardware.md).
 
 **Can a non-technical person do this?**
-Yes, if you start small and accept a learning curve. Claude does the technical setup: it writes the scripts, explains what each one does, and asks before anything risky. Your job is to set the goal, log in to each tool yourself, and say yes or no to the decisions it brings you. Start with Tier 1 (one Mac, Claude and one other tool) and get that running for a week before adding machines. Expect to ask "what does this mean?" a lot. Plain-language explanations are part of the orchestrator's job, and the standing brief says so.
+Yes, if you are comfortable with basic Terminal and Git, or willing to learn them; it is not a zero-terminal setup. Claude does most of the technical setup: it writes the scripts, explains what each one does, and asks before anything risky. Your job is to set the goal, log in to each tool yourself, run the few commands that need your password (such as `sudo`), and say yes or no to the decisions it brings you. Start with Tier 1 (one Mac, Claude and one other tool) and get that running for a week before adding machines. Expect to ask "what does this mean?" a lot. Plain-language explanations are part of the orchestrator's job, and the standing brief says so.
 
 **I already pay for frontier subscriptions. How do I get more value from local machines?**
 Give local machines any slot they handle well: building, reviewing, design checks and every full test run. They have no per-token bill, so they should never sit idle, and a slot can move between cloud and local whenever quotas or results change. Keep the orchestrator on a frontier model, and measure each local model on known bugs before giving it a slot. Pace each subscription so it lasts the week (the owner paces Gemini at about 13 to 14% of its weekly limit a day). The orchestrator's heartbeat flags any idle machine, so an unused GPU becomes an action, not a forgotten box. See [docs/01-concepts.md](docs/01-concepts.md) and [docs/05-operations.md](docs/05-operations.md).

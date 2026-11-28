@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 470" width="820" height="470" role="img" aria-label="Illustrative chart of board temperature over a long job at three clock caps, with the build, cooling gate, pause and stop thresholds">
+<title>Illustrative chart of board temperature over a long job at three clock caps, with the build, cooling gate, pause and stop thresholds</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .accf{fill:#d9774b}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .dash{stroke-dasharray:5 4}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>
+<rect x="0.5" y="0.5" width="819" height="469" rx="10" class="bg"/>
+<line x1="70" y1="410" x2="630" y2="410" class="ln"/>
+<line x1="70" y1="50" x2="70" y2="410" class="ln"/>
+<text x="62" y="414.0" class="s" text-anchor="end">50 C</text>
+<text x="62" y="342.0" class="s" text-anchor="end">60 C</text>
+<text x="62" y="270.0" class="s" text-anchor="end">70 C</text>
+<text x="62" y="198.0" class="s" text-anchor="end">80 C</text>
+<text x="62" y="126.0" class="s" text-anchor="end">90 C</text>
+<text x="62" y="54.0" class="s" text-anchor="end">100 C</text>
+<text x="70.0" y="428" class="s" text-anchor="middle">0 min</text>
+<text x="256.66666666666663" y="428" class="s" text-anchor="middle">30 min</text>
+<text x="443.3333333333333" y="428" class="s" text-anchor="middle">60 min</text>
+<text x="630.0" y="428" class="s" text-anchor="middle">90 min</text>
+<text x="350.0" y="448" class="s" text-anchor="middle">time into a long job</text>
+<line x1="70" y1="208" x2="630" y2="208" class="ln dash"/>
+<text x="638" y="220.39999999999998" class="s" text-anchor="start">78 C: builds may start</text>
+<line x1="70" y1="194" x2="630" y2="194" class="ln dash"/>
+<text x="638" y="191.0" class="s" text-anchor="start">80 C: cooling gate</text>
+<line x1="70" y1="158" x2="630" y2="158" class="ln dash"/>
+<text x="638" y="162.00000000000003" class="s" text-anchor="start">85 C: builds pause</text>
+<line x1="70" y1="122" x2="630" y2="122" class="ln dash"/>
+<text x="638" y="126.0" class="s" text-anchor="start">90 C: heat guard stops</text>
+<path d="M70 374 L132 252 L194 180 L244 136 L275 115" class="acc"/>
+<text x="157.11111111111111" y="100.39999999999998" class="t" text-anchor="start">1800 MHz: stops</text>
+<path d="M70 374 L145 266 L226 194 L319 144 L369 118" class="ln"/>
+<text x="380.88888888888886" y="111.19999999999999" class="t" text-anchor="start">1500 MHz: stops</text>
+<path d="M70 374 L163 295 L257 252 L381 230 L630 223" class="acc dash"/>
+<text x="455.77777777777777" y="255.2" class="t" text-anchor="start">1300 MHz: steady</text>
+<text x="70" y="30" class="h" text-anchor="start">Illustrative, not measured data: the shape of the trade-off, not real readings.</text>
+</svg>

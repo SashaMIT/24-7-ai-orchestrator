@@ -4,6 +4,29 @@ Something will stop at the worst moment, usually while you are away, and a calm 
 
 One rule runs through every entry: **look before you restart.** A machine that seems down has often just moved, fallen asleep or filled its disk, and restarting it hides the cause.
 
+The questions to ask, in order, when the lab goes quiet:
+
+```mermaid
+flowchart TD
+    q["The lab is quiet: no reports, idle workers"] --> p{"Is the session waiting<br/>on an approval prompt?"}
+    p -- yes --> pa["Answer it, then allow-list<br/>or night-ban that command"]
+    p -- no --> d{"Is the session alive?"}
+    d -- no --> dk{"Is the Mac at the unlock<br/>screen on the KVM?"}
+    dk -- yes --> u["Unlock, restart the session<br/>and its alarms"]
+    dk -- no --> ns["Start a fresh session from<br/>STATE.md and the alert log"]
+    d -- yes --> m{"Does ssh -o BatchMode=yes<br/>reach each machine?"}
+    m -- no --> mv{"New address?"}
+    mv -- yes --> r["Reserve the address,<br/>update ~/.ssh/config"]
+    mv -- no --> sl{"Asleep?"}
+    sl -- yes --> w["Wake it, fix its sleep setting"]
+    sl -- no --> real["Only now: treat it as down"]
+    m -- yes --> df{"Disk full?"}
+    df -- yes --> c["Disk guard or move folders aside;<br/>rerun receipts from that time"]
+    df -- no --> a["Alarms down? Re-arm them,<br/>then read the heartbeat"]
+```
+
+Linux hosts and WSL build boxes have their own recovery notes in [20 · Linux and WSL](20-linux-and-wsl.md).
+
 ---
 
 ## Orchestrator session frozen

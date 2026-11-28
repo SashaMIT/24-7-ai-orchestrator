@@ -8,7 +8,7 @@ Simplified: exact cabling varies.
 flowchart TB
     isp["Internet"] --- router["Home router + 1 Gb switch<br/>internet, Wi-Fi, addresses"]
     router --- host["Always-on Mac<br/>orchestrator, Tailscale gateway"]
-    router --- studios["2 x Mac Studio<br/>1 Gb"]
+    router --- studios["2 x Mac Studio<br/>1 Gb to the router,<br/>one Thunderbolt cable between them"]
     router --- linux["x86 Linux box"]
     router --- nas["NAS<br/>nightly backups"]
     router --- fast["MikroTik CRS812<br/>400G / 200G / 50G"]
@@ -21,6 +21,8 @@ flowchart TB
 **The home router** from the internet provider does internet, Wi-Fi and addresses. It is enough for most of a starter lab, and it is where you reserve fixed addresses.
 
 **A high-speed switch for the GPU boxes.** When one model is split across several machines, every token needs data to cross between them, so the link between boxes sets the speed. The owner's four DGX Sparks sit on a MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) with ports at 400G, 200G and 50G, and split one model across all four over RDMA on that switch. RDMA lets one machine read another's memory directly, without the usual network overhead.
+
+**A direct link between the two Mac Studios.** Splitting one model across two machines needs far more bandwidth than a 1 Gb router port gives, so the Studios are also cabled straight to each other with one Thunderbolt cable. Keep it to one cable on the default Thunderbolt Bridge unless you set the network up deliberately: several cables between the same two Macs caused kernel panics in the owner's lab (see [02 · Hardware](02-hardware.md#networking)).
 
 **1 Gb is fine for commands, but slow for copying code to build and test machines and for backups.** A 10 Gb switch (for example the MikroTik [CRS312](https://mikrotik.com/product/crs312_4c_8xg_rm)) speeds up both.
 

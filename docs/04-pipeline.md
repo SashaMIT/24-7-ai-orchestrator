@@ -38,6 +38,10 @@ What each gate is for, and who runs it in the owner's lab:
 
 The fix loop is normal. Most changes need one or two fix rounds.
 
+### When test runs start: alongside the reviews, or after them
+
+The diagram draws the full test suite after the reviews, because that is the rule that matters: a change needs both clean reviews and green receipts at the same commit. When the receipts actually start is a choice about scarce machines. When test hosts are free, start them alongside the reviews: [scripts/on-round-done.sh](../scripts/on-round-done.sh) does that by default (`RECEIPTS=now`), and the example day in [13 · A day in the life](13-day-in-the-life.md) runs that way. When test hosts are scarce, start them only after both reviews pass (`RECEIPTS=later`), so a change that needs a fix round does not spend an hour of test time first. Either way, a new round means new receipts at the new commit.
+
 ### Small checks between the gates
 
 A reviewer's time is wasted on code that does not compile, and a builder's summary is not evidence. Builders work through [templates/builder-preflight.md](../templates/builder-preflight.md) before they report, which catches most of what reviewers would otherwise find. Then four small checks keep the expensive gates honest:
@@ -104,6 +108,23 @@ Two reviewer families catch far more than one, but they still share blind spots.
 
 Reviews also need a method, not just a prompt. The strict method in [templates/review-prompt.md](../templates/review-prompt.md) makes the reviewer list every claim the change makes and record a break attempt for each one, so a PASS means "I tried to break each claim and could not", not "it looks fine".
 
+### Overriding a reviewer's HOLD
+
+Sometimes a reviewer is simply wrong. But an orchestrator under pressure to close checks is exactly the wrong judge of an inconvenient finding, so an override needs a trail. The orchestrator may override a HOLD only by writing the reason in the alert log and in the pull request, quoting the finding and the code that answers it, and having a second family or the owner check that reason before the change moves on. A finding it cannot answer in writing is not a false positive.
+
+### The known-bug benchmark
+
+"Test every reviewer against bugs you already know about" is only useful if the test is the same every time. A small frozen benchmark makes it so:
+
+1. **Freeze 8 to 10 diffs.** About five real past faults from your own history (a missed caller, an ordering or lock race, a crash between two writes, a platform build problem, a test that passes without the rule) and three to five clean diffs with no fault.
+2. **Write down the expected answer** for each: which finding a good reviewer must raise, or "clean".
+3. **Run each candidate reviewer** on every diff through [scripts/run-review.sh](../scripts/run-review.sh), with the same prompt you use for real reviews.
+4. **Score three numbers:** faults caught, faults missed, and false alarms (a HOLD on a clean diff).
+5. **Decide the role from the score.** A reviewer that misses known faults is an extra reader only; one that catches them with few false alarms can hold a review slot.
+6. **Re-measure later,** for example after about 20 real reviews or any change of model, prompt or engine.
+
+The lab's own run of this idea, with its numbers, is in [07 · Lessons, section 12](07-lessons.md#12-running-local-models-as-coders-and-reviewers).
+
 ## Stacked pieces
 
 Waiting for piece 1 to merge before starting piece 2 leaves builders idle. Stacking avoids the wait: piece 2 is built on piece 1's branch while piece 1 is still in review.
@@ -111,6 +132,17 @@ Waiting for piece 1 to merge before starting piece 2 leaves builders idle. Stack
 ```mermaid
 flowchart LR
     main["main"] --> p1["piece 1<br/>PR open"] --> p2["piece 2<br/>built on piece 1"] --> p3["piece 3<br/>built on piece 2"]
+```
+
+When a lower piece changes, the change has to flow up the stack before anything above it builds again:
+
+```mermaid
+flowchart TD
+    a["piece 1, round 1"] -->|review finds a fault| b["piece 1, fix round 2<br/>new head"]
+    b -->|merge piece 1's new head into piece 2| c["piece 2 refreshed"]
+    c -->|merge piece 2's new head into piece 3| d["piece 3 refreshed"]
+    c --> e["piece 2: next build, reviews and receipts"]
+    x["piece 2 built on piece 1's OLD head"] -.->|skipping the refresh| y["the fixed bug comes back"]
 ```
 
 A stack goes wrong when an upper piece is built on an old version of a lower one, so:
@@ -134,6 +166,7 @@ Each of these rules closes a way a receipt once lied in the owner's lab:
 - **Test Mac and Linux at the same commit.** Some bugs live on one platform only, and a port that compiles cleanly can still fail many tests when actually run there.
 - **Run one suite per machine at a time.** Overlapping suites cause false failures, so a failure from an overlapping run is unproven until a solo rerun.
 - **Record a steady clock beside the wall clock.** On a loaded machine the wall clock can step backwards, so timing failures from a loaded run are suspect until a quiet rerun.
+- **Run history-reading tests on a real checkout.** A receipt copies files with `git archive`, so it has no git history, and tests that read history fail there. Run those few on a real git checkout pinned to the same commit (`git checkout --detach <commit>`, then confirm `git rev-parse HEAD` matches) and record it as part of the same receipt.
 - **Keep one written skip list per machine** for tests that cannot run there (for example ones that need a live external node). Use the same list on every run and review it when it changes, so a skip never hides a real failure.
 
 ## Testing against the latest main

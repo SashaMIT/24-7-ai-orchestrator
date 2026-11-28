@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" role="img" aria-label="Trust boundaries: internet with no inbound ports, Tailscale private access, home network with reserved addresses, and per-machine protections">
+<title>Trust boundaries: internet with no inbound ports, Tailscale private access, home network with reserved addresses, and per-machine protections</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .accf{fill:#d9774b}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .dash{stroke-dasharray:5 4}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>
+<rect x="0.5" y="0.5" width="799" height="439" rx="10" class="bg"/>
+<rect x="10" y="10" width="780" height="420" rx="14" class="ln dash"/>
+<text x="26" y="36" class="h" text-anchor="start">Public internet: no inbound ports open</text>
+<text x="26" y="58" class="s" text-anchor="start">Outbound only: scrubbed briefs to cloud AIs, pull requests to GitHub</text>
+<rect x="40" y="80" width="720" height="330" rx="12" class="ln"/>
+<text x="56" y="104" class="h" text-anchor="start">Private access: Tailscale, through the always-on Mac</text>
+<rect x="70" y="124" width="660" height="270" rx="10" class="ln"/>
+<text x="86" y="148" class="h" text-anchor="start">Home network: a reserved address for every machine</text>
+<rect x="100" y="168" width="280" height="200" rx="8" class="acc"/>
+<text x="116" y="192" class="h" text-anchor="start">Each model server</text>
+<text x="116" y="220" class="t" text-anchor="start">bound to LAN or Tailscale only</text>
+<text x="116" y="246" class="t" text-anchor="start">API key on every request</text>
+<text x="116" y="272" class="t" text-anchor="start">firewall: orchestrator host only</text>
+<text x="116" y="298" class="t" text-anchor="start">firmware and OS kept updated</text>
+<rect x="420" y="168" width="280" height="200" rx="8" class="acc"/>
+<text x="436" y="192" class="h" text-anchor="start">Each lab machine</text>
+<text x="436" y="220" class="t" text-anchor="start">ssh keys only, no passwords</text>
+<text x="436" y="246" class="t" text-anchor="start">no vendor cloud on the KVM</text>
+<text x="436" y="272" class="t" text-anchor="start">secrets never in briefs or logs</text>
+<text x="436" y="298" class="t" text-anchor="start">management pages LAN only</text>
+</svg>

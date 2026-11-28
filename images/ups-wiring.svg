@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460" role="img" aria-label="Power wiring: router, switches, smart plug with Mac mini, NAS and KVM on the UPS; big GPU boxes and Mac Studios on the wall">
+<title>Power wiring: router, switches, smart plug with Mac mini, NAS and KVM on the UPS; big GPU boxes and Mac Studios on the wall</title>
+<style>
+  .t{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .s{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#57606a}
+  .h{font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+  .ln{stroke:#1f2328;fill:none;stroke-width:1.5}
+  .acc{stroke:#d9774b;fill:none;stroke-width:2.5}
+  .accf{fill:#d9774b}
+  .soft{fill:#d9774b;fill-opacity:.12}
+  .dash{stroke-dasharray:5 4}
+  .bg{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9774b"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker></defs>
+<rect x="0.5" y="0.5" width="799" height="459" rx="10" class="bg"/>
+<rect x="20" y="150" width="90" height="50" rx="8" class="ln"/>
+<text x="65" y="180" class="t" text-anchor="middle">Wall</text>
+<rect x="180" y="120" width="120" height="110" rx="8" class="acc"/>
+<text x="240" y="165" class="h" text-anchor="middle">UPS</text>
+<text x="240" y="185" class="s" text-anchor="middle">rides through</text>
+<text x="240" y="201" class="s" text-anchor="middle">cuts and dips</text>
+<line x1="110" y1="175" x2="178" y2="175" class="acc" marker-end="url(#a)"/>
+<rect x="390" y="30" width="130" height="40" rx="8" class="ln"/>
+<text x="455" y="55" class="t" text-anchor="middle">Router</text>
+<line x1="300" y1="175" x2="388" y2="50" class="acc" marker-end="url(#a)"/>
+<rect x="390" y="85" width="130" height="40" rx="8" class="ln"/>
+<text x="455" y="110" class="t" text-anchor="middle">Switches</text>
+<line x1="300" y1="175" x2="388" y2="105" class="acc" marker-end="url(#a)"/>
+<rect x="390" y="140" width="130" height="40" rx="8" class="ln"/>
+<text x="455" y="165" class="t" text-anchor="middle">Smart plug</text>
+<line x1="300" y1="175" x2="388" y2="160" class="acc" marker-end="url(#a)"/>
+<rect x="390" y="250" width="130" height="40" rx="8" class="ln"/>
+<text x="455" y="275" class="t" text-anchor="middle">NAS</text>
+<line x1="300" y1="175" x2="388" y2="270" class="acc" marker-end="url(#a)"/>
+<rect x="390" y="305" width="130" height="40" rx="8" class="ln"/>
+<text x="455" y="330" class="t" text-anchor="middle">Remote KVM</text>
+<line x1="300" y1="175" x2="388" y2="325" class="acc" marker-end="url(#a)"/>
+<rect x="600" y="140" width="160" height="40" rx="8" class="ln"/>
+<text x="680" y="165" class="t" text-anchor="middle">Mac mini (host)</text>
+<line x1="520" y1="160" x2="598" y2="160" class="acc" marker-end="url(#a)"/>
+<path d="M520 325 C 640 325, 680 260, 680 182" class="acc dash" marker-end="url(#a)"/>
+<text x="600" y="345" class="s" text-anchor="middle">HDMI + USB: unlock after a restart</text>
+<rect x="20" y="380" width="90" height="50" rx="8" class="ln"/>
+<text x="65" y="410" class="t" text-anchor="middle">Wall</text>
+<rect x="180" y="370" width="300" height="70" rx="8" class="ln dash"/>
+<text x="330" y="400" class="t" text-anchor="middle">DGX Sparks, Mac Studios</text>
+<text x="330" y="420" class="s" text-anchor="middle">not on the UPS: restart by themselves</text>
+<line x1="110" y1="405" x2="178" y2="405" class="ln" marker-end="url(#g)"/>
+<text x="20" y="30" class="h" text-anchor="start">What goes on the UPS</text>
+</svg>

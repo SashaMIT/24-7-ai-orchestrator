@@ -30,7 +30,7 @@ No secrets, private paths or customer data.
 
 ## Rules
 
-- Commit each finished item locally. Never push, never merge, never force anything.
+- Commit each finished item locally. If your sandbox cannot commit, say so in the report and leave the work in place; the orchestrator commits for you. Never push, never merge, never force anything.
 - No new dependencies, features or config switches unless listed here.
 - Any new path that reaches an existing check reuses that check; never a new or partial copy of it.
 - If you delete or rename anything, search the whole repo for its name (all languages, including files that embed it) and list every hit in the report.
@@ -49,7 +49,7 @@ No secrets, private paths or customer data.
 
 ## Report
 
-Before you report, work through [builder-preflight.md](builder-preflight.md) and say which items you checked.
+Before you report, work through the builder pre-flight checklist that run-build.sh appends below this spec, and say which items you checked. (It is pasted in because a builder inside its worktree cannot read the office folder.)
 
 The report ends with these sections, in this order:
 

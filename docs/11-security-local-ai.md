@@ -2,6 +2,8 @@
 
 A local model server will do work for anyone who can reach it, and a lab network gives one machine ssh access to all the others. Left open, that is free compute for strangers and a path into every box you own. None of the fixes are exotic; all of them are easy to skip. Here is the whole list, then each part explained.
 
+<p align="center"><img src="../images/trust-boundary.svg" alt="Trust boundaries: the public internet with no inbound ports, private access through Tailscale, the home network with reserved addresses, and protections on each model server and lab machine." width="760"></p>
+
 | Do | Because |
 |---|---|
 | Bind model servers to the LAN or a [Tailscale](https://tailscale.com) address only | Nobody on the internet can reach them |

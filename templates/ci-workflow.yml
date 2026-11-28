@@ -1,0 +1,65 @@
+# TEMPLATE: a reference GitHub Actions workflow showing the patterns in docs/19-github-ci.md.
+# Adapt the build and test commands, the runners and the cache paths to your project.
+name: ci
+
+on:
+  pull_request:
+  merge_group:                # the merge queue tests each PR against the latest main
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"       # nightly: drift, advisories, long gates, cache refresh
+  workflow_dispatch:
+
+concurrency:
+  # PR runs: a new commit cancels the older run. Pushes to main: queue, never cancel a started run.
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  source-gate:                # fast and compile-free: formatting and script-based rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/source-gate.sh        # your format and rule checks
+
+  test:
+    needs: source-gate
+    strategy:
+      fail-fast: true         # cancel-on-failure inside the matrix
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # Only trusted runs (push to main, nightly) WRITE the cache; PRs and the queue only READ it.
+      - if: github.event_name == 'push' || github.event_name == 'schedule'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/build
+          key: build-${{ matrix.os }}-${{ hashFiles('**/lockfile') }}
+      - if: github.event_name != 'push' && github.event_name != 'schedule'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/build
+          key: build-${{ matrix.os }}-${{ hashFiles('**/lockfile') }}
+      - run: ./scripts/test-all.sh           # the full suite, never a name filter
+
+  cancel-on-failure:          # stop the rest of a PR run at the first failure
+    if: failure() && github.event_name == 'pull_request'
+    needs: [source-gate, test]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh run cancel ${{ github.run_id }} -R ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  required:                   # the ONE check branch protection requires
+    if: always()
+    needs: [source-gate, test]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' | jq -e 'all(.[]; .result == "success" or .result == "skipped")'

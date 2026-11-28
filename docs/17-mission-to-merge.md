@@ -30,7 +30,7 @@ The owner sees three numbers, because each answers a different question:
 - **real-product:** checks proven on the real product path, not only in a test harness;
 - **release-blocking:** checks that block the next release and are still open.
 
-They appear on live dashboard pages that the orchestrator keeps current (see [15 · Virtual Office](15-virtual-office.md)).
+They appear on live dashboard pages that the orchestrator keeps current (see [15 · Virtual Office](15-virtual-office.md)). Two templates make this concrete: [templates/checks-ledger.md](../templates/checks-ledger.md) for the checks and their counters, and [templates/grader-prompt.md](../templates/grader-prompt.md) for the grader that books them.
 
 ## 3. Turning a check into tasks
 

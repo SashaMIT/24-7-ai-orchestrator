@@ -9,7 +9,7 @@ Each machine in the lab exists because something kept going wrong without it: mi
 | Machine | Count | Specs | Job |
 |---|---|---|---|
 | **Mac mini (orchestrator host)** | 1 | Never sleeps, restarts after a power cut | Runs [Claude Code](https://github.com/anthropics/claude-code), the scripts, the alert log and the alarms, 24/7 |
-| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | The most powerful machines in the lab: serve [GLM-5.3-Flash](https://huggingface.co/zai-org) with [TensorFold](https://github.com/ashhart/TensorFold) as a local model for building, reviewing or any other slot, run builds, and run every full test-suite run ("receipt") at the exact commit |
+| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | 512 GB holds 300B+ mixture-of-experts weights alongside builds and tests: serve [GLM-5.3-Flash](https://huggingface.co/zai-org) with [TensorFold](https://github.com/ashhart/TensorFold) as a local model for building, reviewing or any other slot, run builds, and run every full test-suite run ("receipt") at the exact commit |
 | **NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) served by TensorFold, split across all four: a local model for building, reviewing, designs or any other slot |
 | **x86 Linux box** | 1 | A gaming laptop running Linux under WSL | Linux test runs on the same chip family as GitHub's CI runners |
 | **MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks, carrying the RDMA ring between them |
@@ -37,7 +37,7 @@ flowchart LR
 
 ### The orchestrator host
 
-The orchestrator must be awake when a job ends at 3 a.m., or that job's result sits unread until morning and every machine waiting on it idles. A laptop is the wrong long-term host: it sleeps when the lid closes, it travels with you, it competes with your own work for memory, and a restart while you are away can leave it at a lock screen nobody can reach. The owner runs the orchestrator on a laptop (Apple M5 Pro, 48 GB) kept awake today, and is moving it to a Mac mini bought on 26 Nov 2026 before travelling. A Mac mini is small, quiet, cheap to run and easy to keep on.
+The orchestrator must be awake when a job ends at 3 a.m., or that job's result sits unread until morning and every machine waiting on it idles. A laptop is the wrong long-term host: it sleeps when the lid closes, it travels with you, it competes with your own work for memory, and a restart while you are away can leave it at a lock screen nobody can reach. The owner's lab runs it on a Mac mini. A Mac mini is small, quiet, cheap to run and easy to keep on.
 
 Each setting below closes one of those gaps:
 
@@ -47,16 +47,16 @@ Each setting below closes one of those gaps:
 - **A remote KVM** (the lab uses a GL.iNet Comet). After a restart, a Mac with FileVault waits at the unlock screen before any software runs, and a KVM lets you type the password from anywhere. Without one, a power cut while you travel stops the lab until you get home.
 - **Login agents for anything that must survive a reboot.** In the owner's lab a heat guard was started by hand, did not come back after a crash, and stayed off for four days. Anything that guards the lab now starts as a launch agent or system service.
 
-Heavy builds and test runs slow the orchestrator down, so the host should do orchestration only, and heavy work goes to other machines.
+Heavy builds and test runs slow the orchestrator down, so ideally the host does orchestration only and heavy work goes to other machines. In practice the owner's laptop has also run builders, which is why the lessons cap parallel builds on the orchestrator host; a dedicated host with only orchestration on it avoids that trade.
 
-> **Your choice:** a dedicated host is not required to start. A Mac you already own works if you keep it awake and at home,. Move to a dedicated host when you start travelling or when other work on the same machine slows the orchestrator down.
+> **Your choice:** a dedicated host is not required to start. A Mac you already own works if you keep it awake and at home. Move to a dedicated host when you start travelling or when other work on the same machine slows the orchestrator down.
 
 ### Build, test and local-model machines: Mac Studios and a Linux box
 
 Reviews read code; they do not run it. In the owner's lab two reviewers passed a change whose full test run then found two failing tests. So no change merges without a full test-suite run at the exact commit, on both macOS and Linux, because some bugs only show on one system.
 
 - **The Mac Studios** are the most powerful machines in the lab. With 512 GB of unified memory each, they serve a large local model, run builds and run full test suites, and can do these at the same time with care: a test run uses a fresh checkout at the exact commit in its own build folder, and builds are capped while a test run is going. Two full suites at once on one machine gave false failures, so each Studio runs one full suite at a time.
-- **The x86 Linux box** matches the chip family GitHub's CI runners use, so a green Linux receipt predicts a green CI run. The owner uses a gaming laptop running Linux under WSL. Any x86 Linux machine works. If you use WSL, know that its virtual disk grows with every build and never shrinks on its own: it filled the owner's Windows drive three times in four days and once made WSL go read-only mid-build. Clean old build folders after every merge, refuse runs below 30 GB free, and see [12 · Recovery runbook](12-recovery-runbook.md#a-wsl-build-box-filled-its-disk) for how to shrink it.
+- **The x86 Linux box** matches the chip family GitHub's CI runners use, so a green Linux receipt predicts a green CI run. The owner uses a gaming laptop running Linux under WSL. Any x86 Linux machine works. Keeping a Linux or WSL machine alive unattended (power-on after a cut, services that start without a login, the WSL virtual disk) is covered in [20 · Linux and WSL](20-linux-and-wsl.md). If you use WSL, know that its virtual disk grows with every build and never shrinks on its own: it filled the owner's Windows drive three times in four days and once made WSL go read-only mid-build. Clean old build folders after every merge, refuse runs below 30 GB free, and see [12 · Recovery runbook](12-recovery-runbook.md#a-wsl-build-box-filled-its-disk) for how to shrink it.
 
 > **Your choice:** if your product runs on one platform only, one test machine may be enough. If it ships on several, test on each, because a change that compiles everywhere can still fail tests on one.
 

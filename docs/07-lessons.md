@@ -343,8 +343,8 @@ What we do now: keep the method (spec, strict prompt, time cap, second family) s
 What happened: on 25 Nov, GLM was compared with DeepSeek on 16 reviews of the same changes. Both passed 8 and both held 2. Six times GLM passed what DeepSeek held, and never the other way round. With the normal prompt, GLM was too lenient.
 What we do now: before a new reviewer counts, run it side by side with a trusted one on the same changes and count the disagreements in each direction.
 
-**A strict prompt fixed the lenient reviewer.**
-What happened: a prompt that lists every claim the change makes and records a break attempt for each one (feature off and on, a crash between steps, two callers, old and new files, bounds) made GLM find 3 of 3 known faults while still passing the clean case.
+**A strict prompt helped the lenient reviewer.**
+What happened: a prompt that lists every claim the change makes and records a break attempt for each one (feature off and on, a crash between steps, two callers, old and new files, bounds) made GLM find 3 of 3 known faults while still passing the clean case. That is an initial check on four cases, not proof, which is why the re-measurement below matters.
 What we do now: that method is in [templates/review-prompt.md](../templates/review-prompt.md), with three rules on top. A local PASS that still lists a Medium counts as a HOLD. A local model is never the only strict review family on core code. Each local reviewer is re-measured after about 20 strict reviews.
 
 **Give local models focused jobs.**

@@ -2,8 +2,13 @@
 # =====================================================================
 # TEMPLATE: adapt the grace period and checks to your lab before use.
 # idle-alarm.sh: runs heartbeat-check.sh every minute and exits (waking
-# the orchestrator) when a worker has been idle, or the disk low, for
-# longer than GRACE_MIN. Idle machines are wasted money.
+# the orchestrator) when one problem (an idle worker family or low disk)
+# has lasted longer than GRACE_MIN. Idle machines are wasted money.
+#
+# Each problem has its own timer, so a newly idle lane is not "old" just
+# because another one was. A lane paused on purpose (touch
+# $OFFICE/paused/<family>, for example after its daily quota share) is
+# skipped by heartbeat-check.sh, so it causes no wake storm.
 #
 # Start it with Claude Code's background-task feature, never with &.
 # Re-arm it in the same turn every time it fires.
@@ -22,21 +27,28 @@ fi
 echo $$ > "$PIDFILE"
 trap 'rm -f "$PIDFILE"' EXIT
 
-first_seen=""   # when the current problem was first seen (epoch seconds)
+seen=""   # lines of "<epoch first seen><TAB><problem key>"; fresh each time it is armed
 
 while :; do
-  # Only idle workers and low disk count here; other ACTION lines are the heartbeat's job.
+  now=$(date +%s); next=""; old=""
   problems=$(bash "$HERE/heartbeat-check.sh" | grep -E '^ACTION (idle-worker|disk-low)' || true)
-  if [ -z "$problems" ]; then
-    first_seen=""
-  else
-    [ -n "$first_seen" ] || first_seen=$(date +%s)
-    if [ $(( $(date +%s) - first_seen )) -ge $(( GRACE_MIN * 60 )) ]; then
-      echo "idle-alarm: for over ${GRACE_MIN} min:"
-      echo "$problems"
-      echo "idle-alarm: assign work now, then re-arm this alarm."
-      exit 0
-    fi
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    key=$(echo "$p" | cut -d' ' -f1-3)   # "ACTION idle-worker: codex" or "ACTION disk-low: 23"
+    case "$key" in "ACTION disk-low:"*) key="ACTION disk-low:" ;; esac
+    since=$(printf '%s\n' "$seen" | awk -F'\t' -v k="$key" '$2 == k {print $1; exit}')
+    [ -n "$since" ] || since=$now
+    next="$next$since	$key
+"
+    [ $((now - since)) -ge $((GRACE_MIN * 60)) ] && old="$old$p
+"
+  done <<< "$problems"
+  seen="$next"
+  if [ -n "$old" ]; then
+    echo "idle-alarm: for over ${GRACE_MIN} min:"
+    printf '%s' "$old"
+    echo "idle-alarm: assign work (or pause the lane on purpose), then re-arm this alarm."
+    exit 0
   fi
   sleep 60
 done
