@@ -192,6 +192,8 @@ Only after the rules in [docs/06-safety.md](docs/06-safety.md) are written into 
 
 Built and run by [@sash__mit](https://x.com/sash__mit). The lab described here builds real software every day; everything in this repo comes from running it, including the mistakes in [docs/07-lessons.md](docs/07-lessons.md).
 
+This lab is how [Elacity Labs](https://github.com/Elacity) ([ela.city](https://ela.city)) builds ElastOS v3, the next version of the [Elastos Runtime](https://github.com/elastos/elastos-runtime): a personal, local-first operating environment where apps and AI agents run as signed capsules on your own machine, with no authority of their own beyond what you grant. The v3 work happens in the open at [Elacity/elastos-agent-host-spike](https://github.com/Elacity/elastos-agent-host-spike).
+
 Local inference by [TensorFold](https://github.com/ashhart/TensorFold), maintained by [ashhart](https://github.com/ashhart). Spark tools: [sparkDash](https://github.com/MiaAI-Lab/sparkDash) and [sparkLimiter](https://github.com/MiaAI-Lab/sparkLimiter).
 
 Licensed under MIT. See [LICENSE](LICENSE).
