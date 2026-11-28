@@ -1,8 +1,10 @@
 # Spec: [name]-r[round]
 
 <!--
-TEMPLATE for a builder job. The orchestrator fills it in; the builder gets only this file.
-No secrets, private paths or customer data. Keep it short: a builder follows a short spec better.
+TEMPLATE for a builder job. A builder does what the spec says, not what you meant, and it
+sees nothing but this file, so every requirement and limit must be written here. Keep it
+short, because a builder follows a short spec better. The orchestrator fills it in.
+No secrets, private paths or customer data.
 -->
 
 **FIRST LINE OF WORK:** create `[REPORT PATH inside your worktree]` now with the title line, and append to it as you finish each item. Do not stop after announcing a step. End only when the report's last line is `BUILD: DONE` or `BUILD: BLOCKED (reason)`.

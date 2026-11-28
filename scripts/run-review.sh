@@ -7,11 +7,12 @@
 #
 #   run-review.sh <family>:<kind> <job> <brief.md>
 #   run-review.sh gemini:gemini-fast    login-r2 ~/office/briefs/login-r2.md
-#   run-review.sh deepseek:local-SPARK1 login-r2 ~/office/briefs/login-r2.md
+#   run-review.sh deepseek:local-SPARKS login-r2 ~/office/briefs/login-r2.md
 #
 # Kinds: gemini-fast ($GEMINI_FAST_MODEL), gemini-strong ($GEMINI_STRONG_MODEL,
 # hardest reviews only), codex (read-only), local-<NAME> (an OpenAI-compatible
-# endpoint: set <NAME>_URL=http://GPU_HOST:8000/v1 and <NAME>_MODEL). Needs jq.
+# endpoint: set <NAME>_URL=http://GPU_HOST:PORT/v1, <NAME>_MODEL and <NAME>_KEY,
+# the endpoint's API key, kept in your environment, never in a brief). Needs jq.
 # =====================================================================
 set -uo pipefail
 
@@ -50,10 +51,12 @@ case "$kind" in
   gemini-strong) gemini -m "${GEMINI_STRONG_MODEL:?set GEMINI_STRONG_MODEL}" -p "$(cat "$brief")" > "$out" 2>&1 ;;
   codex)         codex exec --sandbox read-only --skip-git-repo-check "$(cat "$brief")" > "$out" 2>&1 ;;
   local-*)
-    n="${kind#local-}"; u="${n}_URL"; m="${n}_MODEL"; url="${!u:-}"; model="${!m:-}"
+    n="${kind#local-}"; u="${n}_URL"; m="${n}_MODEL"; k="${n}_KEY"
+    url="${!u:-}"; model="${!m:-}"; key="${!k:-none}"
     [ -n "$url" ] && [ -n "$model" ] || { ended "REFUSED (set ${n}_URL and ${n}_MODEL)"; exit 1; }
     jq -n --rawfile b "$brief" --arg m "$model" '{model:$m, messages:[{role:"user", content:$b}]}' \
-      | curl -sS --max-time $((MAX_MIN * 60)) -H 'Content-Type: application/json' -d @- "$url/chat/completions" \
+      | curl -sS --max-time $((MAX_MIN * 60)) -H 'Content-Type: application/json' \
+          -H "Authorization: Bearer $key" -d @- "$url/chat/completions" \
       | jq -r '.choices[0].message.content // "ERROR: no content in reply"' > "$out" 2>&1 ;;
   *) ended "REFUSED (unknown reviewer kind '$kind')"; exit 1 ;;
 esac

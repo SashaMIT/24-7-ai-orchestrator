@@ -22,7 +22,8 @@ OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CHECK_CMD="${CHECK_CMD:-}"   # for example 'cargo check --locked --all-targets' or 'npm run build'
-REVIEWERS="${REVIEWERS:-gemini:gemini-fast deepseek:local-SPARK1 codex:codex}"   # in order of preference
+# The owner's pair: Gemini (cloud) and DeepSeek (local). Add a third family as a fallback.
+REVIEWERS="${REVIEWERS:-gemini:gemini-fast deepseek:local-SPARKS}"
 TEST_HOSTS="${TEST_HOSTS:-STUDIO_1_HOST LINUX_HOST}"
 BASE="${BASE:-origin/main}"
 PROMPT="${PROMPT:-$HERE/../templates/review-prompt.md}"

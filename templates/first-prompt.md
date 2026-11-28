@@ -1,6 +1,6 @@
 # First prompt
 
-Paste this as your first message to Claude Code on the always-on Mac, after you have filled in `~/office/STANDING-BRIEF.md`. Replace every [bracket]. Then build up one worker at a time.
+A first message that sets the role, the rules and a step-by-step plan saves days of drift, because the orchestrator then builds the lab in the right order and checks each piece. It works best after you have filled in `~/office/STANDING-BRIEF.md`. Paste this as your first message to Claude Code on the always-on Mac, replace every [bracket], then build up one worker at a time.
 
 ---
 

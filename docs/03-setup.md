@@ -1,8 +1,8 @@
 # 03 · Setup
 
-From zero to a working orchestrator. Do the steps in order and check each one works before starting the next. Most steps can be a single plain-English request to Claude once step 2 is done: "Help me do step 6 of the setup guide."
+A lab built all at once is hard to debug, because when something fails you cannot tell which piece broke. So this guide adds one piece at a time, and each step ends with a check that proves it works before the next begins. Once step 2 is done, most steps can be a single plain-English request to Claude: "Help me do step 6 of the setup guide."
 
-A realistic first week:
+A realistic first week, at one or two steps a day, looks like this:
 
 | Day | Steps | You end the day with |
 |---|---|---|
@@ -11,11 +11,13 @@ A realistic first week:
 | 3 | 6 | Your first builder running one small spec |
 | 4 | 6 to 8 | A reviewer from another family, and a local model if you have one |
 | 5 | 9 to 11 | Test receipts, heartbeat, alarms and memory |
-| 6+ | | Let it run, and add one thing at a time |
+| 6+ | 12 | No night prompts; then let it run and add one thing at a time |
 
 ---
 
 ## Step 1. Make the Mac always on
+
+Everything else depends on this. A Mac that sleeps misses every job that ends overnight, and one that stays off after a power cut stops the lab until someone presses the button. macOS has two power settings that fix both: never sleep, and power back on by itself.
 
 In Terminal:
 
@@ -25,37 +27,37 @@ sudo pmset -a autorestart 1    # power back on by itself after a power cut
 pmset -g                       # check: sleep should be 0
 ```
 
-Also:
+Then close the remaining gaps:
 
-- In System Settings, turn off any screen lock behaviour that logs you out, and allow the display to sleep (the display may sleep; the computer must not).
-- Put the Mac and your router on a UPS.
+- In System Settings, let the display sleep but not the computer, and turn off anything that logs you out.
+- Put the Mac and your router on a UPS (see [14 · Power](14-power.md)).
 - If you travel, attach a remote KVM so you can unlock the Mac after a restart.
+
+> **Your choice:** the owner runs the orchestrator on a laptop kept awake today and is moving it to a Mac mini before travelling. A laptop works while you are home; a dedicated host is better once you are not.
 
 **Check:** leave it overnight and confirm it is still awake in the morning.
 
 ## Step 2. Install Claude Code
 
-Install the Claude desktop app, sign in, and open a Code session. Or install the command-line tool:
+The orchestrator is a Claude Code session, so this is the step that gives you a manager. You can use the Claude desktop app (sign in and open a Code session) or the command-line tool:
 
 ```bash
 npm install -g @anthropic-ai/claude-code
 ```
 
-See Anthropic's official Claude Code documentation for the current install options. 24/7 use needs a plan that allows heavy daily use. The owner runs Opus on high effort.
-
-Start the session in a new folder, `~/office` (see step 4).
+See Anthropic's official Claude Code documentation for the current install options. Running it 24/7 needs a plan that allows heavy daily use. The owner runs Opus on high effort, because the orchestrator's decisions are where quality is won or lost. Start the session in a new folder, `~/office` (see step 4).
 
 **Check:** ask Claude "What folder are you in, and what can you see?"
 
 ## Step 3. Turn on Remote Control
 
-Remote Control streams the same Claude Code session to the Claude app on your phone, so you can read reports and answer questions from anywhere. Turn it on in Claude Code's settings, or ask Claude how to enable it in your version.
+A lab you can only reach from one desk is a lab you cannot leave. Remote Control streams the same Claude Code session to the Claude app on your phone, so you can read reports and answer questions from anywhere. Turn it on in Claude Code's settings, or ask Claude how to enable it in your version.
 
 **Check:** send "How's it going?" from your phone and see the answer arrive.
 
 ## Step 4. Create the office folder
 
-The office is the orchestrator's home. Everything it needs to remember or coordinate lives here.
+A session can restart, and when it does, anything held only in its memory is gone. The office folder is the orchestrator's home on disk: everything it needs to remember or coordinate lives here, so a new session can pick up where the old one stopped. The layout:
 
 ```
 ~/office/
@@ -75,16 +77,18 @@ The office is the orchestrator's home. Everything it needs to remember or coordi
 └── state/              small state files, such as the last alert handled
 ```
 
+Create it with:
+
 ```bash
 mkdir -p ~/office/{scripts,specs,briefs,reviews,receipts,logs,running,alarms,locks,superseded,state}
 touch ~/office/alerts.log ~/office/LESSONS.md
 ```
 
-Keep the office out of any folder a cloud AI can read. Builders work in worktrees elsewhere, never in the office.
+The office holds private notes, so keep it out of any folder a cloud AI reads. Builders work in worktrees elsewhere, never in the office.
 
 ## Step 5. Write the standing brief
 
-Copy [templates/STANDING-BRIEF.md](../templates/STANDING-BRIEF.md) to `~/office/STANDING-BRIEF.md` and fill it in:
+An orchestrator left alone will make choices you did not intend unless its limits are written down where it reads them every session. The standing brief is that file. Copy [templates/STANDING-BRIEF.md](../templates/STANDING-BRIEF.md) to `~/office/STANDING-BRIEF.md` and fill in:
 
 - the goal and what "done" means;
 - what Claude may do alone;
@@ -94,21 +98,21 @@ Copy [templates/STANDING-BRIEF.md](../templates/STANDING-BRIEF.md) to `~/office/
 
 Then paste [templates/first-prompt.md](../templates/first-prompt.md) as your first message.
 
-**Check:** ask Claude to summarise the brief in five lines. Fix anything it got wrong in the file, not in chat.
+**Check:** ask Claude to summarise the brief in five lines. Fix anything it got wrong in the file, not in chat, so the fix survives restarts.
 
 ## Step 6. Add worker CLIs (you log in, not Claude)
 
-Install each tool's command-line version and **log in yourself**. Claude never types passwords or handles keys.
+Builders and reviewers from other AI families are what make the lab more than one AI checking itself. Each tool has a command-line version that a script can drive. You install each one and **log in yourself**, so Claude never types passwords or handles keys. The owner's tools:
 
 | Tool | Role in the owner's lab | Install (check the vendor's docs; commands change) | Log in |
 |---|---|---|---|
-| Cursor agent CLI | Builder (Grok model) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
-| OpenAI Codex CLI | Builder | `npm install -g @openai/codex` | `codex login` |
-| Gemini CLI | Reviewer | `npm install -g @google/gemini-cli` | run `gemini` once and sign in |
+| Cursor agent CLI | Main builder, using the Grok model | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
+| OpenAI Codex CLI | Builder: test fixes, smaller slices, designs | `npm install -g @openai/codex` | `codex login` |
+| Gemini CLI | First reviewer on every change | `npm install -g @google/gemini-cli` | run `gemini` once and sign in |
 
 Then ask Claude to adapt [scripts/run-build.sh](../scripts/run-build.sh) and [scripts/run-review.sh](../scripts/run-review.sh) for the tools you have: spec or brief in, job runs, one `ended:` line to the alert log when it finishes.
 
-**Make "workers never push" a hard rule, not a hope.** Add a pre-push hook to your repository so only the orchestrator, on purpose, can push:
+A rule that lives only in a prompt can be forgotten by the next prompt. So make "workers never push" a hard rule with a pre-push hook that refuses every push unless the orchestrator deliberately sets a flag:
 
 ```bash
 cat > YOUR_REPO/.git/hooks/pre-push <<'EOF'
@@ -119,40 +123,42 @@ EOF
 chmod +x YOUR_REPO/.git/hooks/pre-push
 ```
 
-Worktrees share the main repository's hooks, so this covers every builder.
+Worktrees share the main repository's hooks, so this one file covers every builder.
 
 **Check:** run one tiny spec ("add a comment to the README") through one builder and see its `ended: BUILD` line in `alerts.log`.
 
 ## Step 7. Add local model servers
 
-Run a model server that speaks the OpenAI-compatible API. Then any script or agent tool can use it by URL.
+Local models have no per-token bill, so they can review every change all night. Every engine below can speak the OpenAI-compatible API, which means any script or agent tool can use any of them by URL, and you can swap engines later without touching scripts. Pick one with [09 · Local AI engines](09-local-ai-engines.md), then start it:
 
 | Server | Good for | Example | Endpoint |
 |---|---|---|---|
-| vLLM | NVIDIA GPUs, high throughput | `vllm serve MODEL_NAME --host BIND_ADDRESS --port 8000` | `http://GPU_HOST:8000/v1` |
-| llama.cpp | Any machine, GGUF models | `llama-server -m model.gguf --host BIND_ADDRESS --port 8080` | `http://GPU_HOST:8080/v1` |
+| TensorFold | Large models split across Apple Silicon or NVIDIA machines (what the owner uses) | See its docs for the serve command | `http://GPU_HOST:PORT/v1` |
+| vLLM | NVIDIA GPUs, many requests | `vllm serve MODEL_NAME --host BIND_ADDRESS --port 8000 --api-key YOUR_KEY` | `http://GPU_HOST:8000/v1` |
+| llama.cpp | Any machine, GGUF models | `llama-server -m model.gguf --host BIND_ADDRESS --port 8080 --api-key YOUR_KEY` | `http://GPU_HOST:8080/v1` |
 | Ollama | Easiest start | `ollama pull MODEL_NAME` then `OLLAMA_HOST=BIND_ADDRESS ollama serve` | `http://GPU_HOST:11434/v1` |
-| MLX | Apple Silicon (Mac Studio) | `mlx_lm.server --model MODEL_NAME --host BIND_ADDRESS --port 8080` | `http://STUDIO_1_HOST:8080/v1` |
+| MLX | Apple Silicon | `mlx_lm.server --model MODEL_NAME --host BIND_ADDRESS --port 8080` | `http://STUDIO_1_HOST:8080/v1` |
 
-Rules:
+A model server answers anyone who can reach it, and a box running two jobs gets hot and gives muddled results. So:
 
 - **Listen on your private network only.** `BIND_ADDRESS` is the machine's address on your home network or Tailscale. Never expose a model server to the internet.
+- **Put an API key on every endpoint** (or a proxy that checks one, if the engine has no key option), and give it to run-review.sh as `<NAME>_KEY`. See [11 · Security for local AI](11-security-local-ai.md).
 - **One job per GPU box.** Use [scripts/queue-lock.sh](../scripts/queue-lock.sh) so jobs wait their turn.
-- **Check it answers:** `curl http://GPU_HOST:8000/v1/models`.
+- **Check it answers:** `curl -H "Authorization: Bearer YOUR_KEY" http://GPU_HOST:8000/v1/models`.
 - **After any app or OS update, send a one-word prompt** to every endpoint. An update can change network permissions and quietly cut a tool off.
 
 For plain reviews, [scripts/run-review.sh](../scripts/run-review.sh) sends the brief, with the diff attached, straight to `/v1/chat/completions`. For agent work (reading files, running commands), point an agent tool that accepts a custom OpenAI-compatible base URL at the same endpoint.
 
 ## Step 8. Set up ssh keys
 
-The orchestrator host reaches every lab machine with an ssh key, never a password.
+Scripts that type passwords leak them, and scripts that wait for a password stall all night. An ssh key lets the orchestrator host reach every lab machine with no prompt at all.
 
 ```bash
 ssh-keygen -t ed25519 -C "orchestrator"     # once, on the orchestrator host
 ssh-copy-id STUDIO_1_HOST                    # repeat for every lab machine
 ```
 
-Give each machine a short name in `~/.ssh/config` so scripts use names, not addresses:
+Addresses change; names do not have to. Give each machine a short name in `~/.ssh/config` so scripts use names:
 
 ```
 Host STUDIO_1_HOST
@@ -164,26 +170,26 @@ Host STUDIO_1_HOST
 
 ## Step 9. Add test machines
 
-Each test machine needs your project's toolchain and an ssh key from the orchestrator. Then [scripts/receipt-remote.sh](../scripts/receipt-remote.sh) copies the exact commit with `git archive` over ssh, runs the full suite, and saves a receipt: commit, host, passes, failures, time.
+Reviews read code; only a test run proves it works. A receipt is a full test-suite run at one exact commit, on a machine other than the one the builder used. Each test machine needs your project's toolchain and an ssh key from the orchestrator. Then [scripts/receipt-remote.sh](../scripts/receipt-remote.sh) copies the exact commit with `git archive` over ssh, runs the full suite, and saves a receipt: commit, host, passes, failures, time.
 
-Things that bite:
+A few things bite on the first try:
 
-- **macOS ssh sessions start with a low open-files limit.** Big builds fail with "Too many open files". The receipt script raises it with `ulimit -n` first.
-- **`git archive` sends files, not history.** Tests that read git history fail on the copy. Run those few on a real checkout.
-- **One full suite per machine at a time.** Two at once gave false failures in the owner's lab.
+- **macOS ssh sessions start with a low open-files limit,** so big builds fail with "Too many open files". The receipt script raises it with `ulimit -n` first.
+- **`git archive` sends files, not history,** so tests that read git history fail on the copy. Run those few on a real checkout.
+- **Two suites at once on one machine gave false failures** in the owner's lab, so each machine runs one full suite at a time.
 
 **Check:** run a receipt for your current main and compare the pass count with a local run.
 
 ## Step 10. Heartbeat and alarms
 
-Two things wake the orchestrator: the clock, and the end of any job.
+An orchestrator that only acts when you message it is not running 24/7. Two things must wake it on their own: the clock, and the end of any job.
 
-**The heartbeat** runs [scripts/heartbeat-check.sh](../scripts/heartbeat-check.sh) every 15 minutes. It prints one ACTION line per problem (idle worker, alarm down, stuck job, disk low) and nothing when all is well. Set it up two ways, so one covers the other:
+The clock is a heartbeat. Every 15 minutes it runs [scripts/heartbeat-check.sh](../scripts/heartbeat-check.sh), which prints one ACTION line per problem (idle worker, alarm down, stuck job, disk low) and nothing when all is well. Any single mechanism can fail silently, so set it up two ways, each covering the other:
 
 1. **Inside the session:** a scheduled task in the Claude desktop app that targets this same session, or a recurring prompt such as `/loop 15m run scripts/heartbeat-check.sh and act on every ACTION line`.
 2. **Outside the session:** a launch agent that runs the check every 15 minutes and appends any ACTION lines to `alerts.log`, which the alert watcher sees.
 
-A launch agent, saved as `~/Library/LaunchAgents/lab.heartbeat.plist` and loaded with `launchctl load`:
+The launch agent, saved as `~/Library/LaunchAgents/lab.heartbeat.plist` and loaded with `launchctl load`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -197,21 +203,23 @@ A launch agent, saved as `~/Library/LaunchAgents/lab.heartbeat.plist` and loaded
 </dict></plist>
 ```
 
-**The alarms** are small scripts that wait, then exit when something happens. Claude Code tells the session when a background command exits, so an exit is a wake-up:
+> **Your choice:** 15 minutes balances fast reaction against waking the orchestrator (and spending its quota) for nothing. Shorter suits a lab with many short jobs; longer suits one with a few long ones. The alarms below catch job ends at once either way.
+
+The end of a job is caught by alarms: small scripts that wait, then exit when something happens. Claude Code tells the session when a background command exits, so an exit is a wake-up.
 
 - [scripts/alert-watch.sh](../scripts/alert-watch.sh) exits when a new line lands in `alerts.log`.
 - [scripts/idle-alarm.sh](../scripts/idle-alarm.sh) exits when a worker has been idle for more than a few minutes.
 
-Two rules from hard experience:
+Two rules come from hard experience, because each one cost a night:
 
 - **Start alarms with Claude Code's background-task feature,** not with `&`, `nohup` or `disown`. A detached alarm exits and wakes nobody.
 - **Re-arm the alarm that fired, in the same turn, every time.** An alarm exits by design. If it is not restarted, the next event wakes nobody.
 
-**Check:** stop a worker on purpose and confirm you are woken within minutes. Test that an alarm actually reaches the orchestrator before you rely on it. The owner once had a heartbeat that ran all night in its own session and woke nobody.
+**Check:** stop a worker on purpose and confirm you are woken within minutes. The owner once had a heartbeat that ran all night in its own session and woke nobody, so test that an alarm actually reaches the orchestrator before you rely on it.
 
 ## Step 11. Use memory
 
-Tell Claude to save every decision you make and every lesson learned, with the date. Then it never asks the same question twice and does not repeat a mistake after a restart.
+Without memory, every new session asks the questions you already answered and repeats the mistakes it already made. Claude Code can keep memory notes across sessions, and the office folder holds the rest. Tell Claude to save every decision you make and every lesson learned, with the date:
 
 - **Decisions** go in memory notes: one short note per decision, with the date and your words.
 - **Mistakes** go in `~/office/LESSONS.md`: what happened, and the rule that now prevents it.
@@ -220,12 +228,12 @@ An example decision note:
 
 ```
 Decision, 12 Mar: reviews may run by day and by night; only long red-team rounds are night-only.
-Why: the review queue backed up behind the night cut-off.
+Reason: the review queue backed up behind the night cut-off.
 ```
 
 ## Step 12. Stop anything prompting at night
 
-Claude Code asks before running commands that are not on its allow list. While a prompt waits, the session takes no turns, so alarms and heartbeats pile up unanswered. Before you leave it running:
+One command waiting for approval froze the owner's orchestrator for six hours. Claude Code asks before running commands that are not on its allow list, and while a prompt waits, the session takes no turns, so alarms and heartbeats pile up unanswered. Before you leave it running:
 
 - Add the routine commands your scripts use to the allow list in your Claude Code settings (see the official docs for the rule format).
 - Let destructive cleanup run outside the session: [scripts/disk-guard.sh](../scripts/disk-guard.sh) from a launch agent, not `rm -rf` typed by Claude.

@@ -1,12 +1,14 @@
 # 07 · Lessons
 
-These come from a real lab running around the clock for weeks. Each one cost hours, sometimes a whole night. They are grouped by theme, and each says what happened and what we do now.
+A mistake you do not write down, you make again, usually at 3 a.m. Each lesson here cost the owner's lab hours, sometimes a whole night, while running around the clock for weeks. The habit that stops a repeat is simple: **every waste becomes a written rule or a small tool the same day.** Keep your own `LESSONS.md` and add to it every time something goes wrong.
 
-The habit behind all of them: **every waste becomes a written rule or a small tool the same day.** Keep your own `LESSONS.md` and add to it every time something goes wrong.
+The lessons are grouped by theme. Each one starts with what happened, because the story is what makes the rule stick, and ends with what we do now.
 
 ---
 
 ## 1. Keeping the orchestrator awake
+
+If the orchestrator is not awake and listening, nothing else in the lab matters. These lessons are about the ways it went deaf.
 
 **One approval prompt froze the lab for six hours.**
 What happened: at 3 a.m. the orchestrator ran a cleanup command that needed the owner's approval. While a command waits for approval, the session takes no turns, so every alarm and heartbeat queued up unanswered until the owner woke.
@@ -31,6 +33,8 @@ What we do now: anything that guards the lab runs as a launch agent or system se
 ---
 
 ## 2. Evidence beats opinions
+
+Reviewers and builders both sound confident when they are wrong. Only evidence at the exact commit settles a question, and these lessons show how evidence itself can mislead.
 
 **Two reviewers passed a change that broke two tests.**
 What happened: both reviews said PASS. The full-suite run then found two failing tests in another part of the code.
@@ -68,6 +72,8 @@ What we do now: every platform gets a native test run, not just a compile check.
 
 ## 3. Reviewers
 
+Two reviews are only as good as the reviewers and the briefs they get. These lessons are about reviews that looked fine and were not.
+
 **Different families catch different things.**
 What happened: across many rounds, each reviewer family caught serious faults the others passed.
 What we do now: two families other than the builder's review every change. Security-sensitive changes always get two.
@@ -104,6 +110,8 @@ What we do now: after every local review, check `git status` and restore anythin
 
 ## 4. Size and convergence
 
+A lab can be busy all week and close nothing. These lessons are about why work stopped converging, and how it was made to converge again.
+
 **Big changes go round in circles.**
 What happened: in one week about 110 builds closed few goals. Branches had grown past their limits, every review read the whole growing branch and found new faults, and eight to ten lanes ran at once.
 What we do now: about 250 product lines per change, at most about four lanes, delta reviews, and stacked pieces that merge on their own.
@@ -123,6 +131,8 @@ What we do now: refresh a stack from the bottom with each base's newest head bef
 ---
 
 ## 5. Machines and networks
+
+Most machines that looked broken were not. These lessons are about telling a real failure from a false alarm.
 
 **Machines with a new address look crashed.**
 What happened: the router gave a NAS a new address. A loop that checked only the old one reported it down for seven hours, and copies sat idle.
@@ -147,6 +157,8 @@ What we do now: after any app or OS update, send a one-word prompt to every endp
 ---
 
 ## 6. Queues, locks and processes
+
+Background jobs that overlap, duplicate or wait on the wrong thing silently waste hours. These lessons are about keeping one job per slot.
 
 **Duplicate runs, and watchers starting runs in the same minute.**
 What happened: several watchers each waited for a machine to be free, then all started runs at once. Earlier, five copies of one test blocked each other for four hours.
@@ -176,6 +188,8 @@ What we do now: stop children with the parent, then check the lock is free.
 
 ## 7. Disks
 
+A full disk breaks builds in confusing ways and makes empty test runs look like passes. These lessons are about keeping space without deleting the wrong thing.
+
 **Disks fill fast from build folders.**
 What happened: per-change build folders of several gigabytes each filled the orchestrator host to a few hundred megabytes free.
 What we do now: a disk guard with a floor, and builders' folders cleaned as soon as their work is committed and checked.
@@ -192,6 +206,8 @@ What we do now: never remove a folder whose `.git` is a directory, and back up t
 
 ## 8. Sandboxed builders
 
+Sandboxes make builders safer and also stop them doing ordinary things. These lessons are about working with those limits instead of around them.
+
 **A sandboxed builder cannot commit or reach other machines.**
 What happened: a builder's sandbox made git metadata read-only and blocked network sockets. It could not commit, and tests that open sockets failed by the hundred.
 What we do now: the orchestrator commits for sandboxed builders and runs socket tests outside the sandbox.
@@ -207,6 +223,8 @@ What we do now: specs say "commit each finished item", and the build wrapper sav
 ---
 
 ## 9. CI and main
+
+Main is shared by every change, so one problem there spreads to all of them. These lessons are about keeping main green.
 
 **Main went red and every PR inherited it.**
 What happened: two PRs each passed alone and broke main together. Nobody checked main's CI after the merges, so every later PR failed for 90 minutes.
@@ -228,6 +246,8 @@ What we do now: hold other pushes while a PR is in the merge queue.
 
 ## 10. Shell pitfalls
 
+Small shell quirks silently changed commands and left jobs that never started. These lessons are about the traps that hit more than once.
+
 **zsh is not bash.**
 What happened: commands typed into an interactive zsh shell behaved differently: `"$var:r"` is a zsh modifier that mangled paths, and loops did not split words, so six reviews never started.
 What we do now: anything with a loop or `name:value` goes into a `.sh` file run with bash. Write `"${var}:..."` with braces.
@@ -247,6 +267,8 @@ What we do now: copy to a temporary file before transforming.
 ---
 
 ## 11. Reporting
+
+The owner acts on reports, so a wrong report causes wrong decisions. These lessons are about keeping reports true.
 
 **"Closed" was announced too early.**
 What happened: the orchestrator told the owner a goal was closed when one merged piece was only one of its three legs.

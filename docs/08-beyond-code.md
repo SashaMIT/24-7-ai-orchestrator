@@ -1,10 +1,10 @@
 # 08 · Beyond code
 
-People asked whether this works for business tasks. The pattern does. The checks are weaker. Here is an honest take.
+People asked whether this works for business tasks. It matters because most of the value in this setup is the discipline, not the code: written briefs, independent checks and a human yes. That discipline carries over. The checks are weaker, though, so here is an honest take.
 
 ## The pattern, without the code
 
-Strip out the code and the factory is:
+Any work where one AI's mistakes could slip through benefits from the same shape. Strip out the code and the factory is:
 
 1. **A written brief:** what, why, what "good" looks like, and the limits.
 2. **One AI does the work.**
@@ -13,9 +13,13 @@ Strip out the code and the factory is:
 5. **A human yes before anything leaves the building.**
 6. **Lessons written down** so the next run is better.
 
-The orchestrator, the alert log, the heartbeat, the idle alarm and quota pacing all work the same way. Local models take the bulk reading and first drafts; frontier models take the hard judgement calls.
+The orchestrator, the alert log, the heartbeat, the idle alarm and quota pacing all work the same way. Private material is the natural work for local models, because it never leaves your network; frontier models take the hard judgement calls.
+
+> **Your choice:** which work goes local. Anything with customer data, contracts or finances is a strong candidate. Start with one kind of work and check the local model's output against a frontier model's before trusting it.
 
 ## Where it fits
+
+The pattern fits best where a mistake is costly and an independent check is possible. These four kinds of work qualify, and the table shows what each role does in each:
 
 | Work | Builder does | Reviewers check | Objective check | Human yes |
 |---|---|---|---|---|
@@ -26,6 +30,8 @@ The orchestrator, the alert log, the heartbeat, the idle alarm and quota pacing 
 
 ## What is different from code
 
+Code has an advantage business work lacks: a test suite that says pass or fail. Without it, the other safeguards have to carry more weight:
+
 - **There is no test suite.** Code has a hard pass or fail. Most business work does not. Reviews catch a lot, but reviews alone also passed broken code in the owner's lab. Without tests, the human check matters more, not less.
 - **Facts need sources.** Ask for a citation for every claim, and have a reviewer, or a script, open each one. AI models can state wrong things confidently.
 - **Anything external needs your yes.** Emails, posts, replies to customers, changes to records. The safety rules in [06 · Safety](06-safety.md) apply unchanged.
@@ -34,7 +40,7 @@ The orchestrator, the alert log, the heartbeat, the idle alarm and quota pacing 
 
 ## A small first setup
 
-If you want to try it on non-code work:
+Trust in a new kind of work has to be earned run by run, so start with one task and a tight checklist:
 
 1. Write a standing brief for one kind of work, for example "weekly market research summary".
 2. Give a builder the job with a brief that demands citations for every claim.

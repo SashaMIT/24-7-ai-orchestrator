@@ -1,9 +1,11 @@
 # Strict review prompt
 
 <!--
-TEMPLATE. on-round-done.sh puts this at the top of every review brief, followed by the spec,
-the commit log, the diff stat and the full diff. Test it against changes with bugs you already
-know about: if a reviewer misses them, tighten this prompt or demote that reviewer to extra reader.
+TEMPLATE. Some reviewers pass almost anything unless told exactly what to look for, so this
+prompt names the severities, the scope and the places reviewers usually miss faults.
+on-round-done.sh puts it at the top of every review brief, followed by the spec, the commit log,
+the diff stat and the full diff. Test it against changes with bugs you already know about: if a
+reviewer misses them, tighten this prompt or demote that reviewer to extra reader.
 No secrets or private paths may appear anywhere in a brief.
 -->
 

@@ -1,110 +1,128 @@
 # 02 · Hardware
 
-You can start with one Mac. This page shows the owner's full lab, what each machine does, and cheaper ways to get the same job done.
+Hardware decides what can run all night without a quota and what has to wait for a subscription. You can start with one Mac. This page shows the owner's full lab, what each machine does and why, and cheaper ways to get the same job done.
 
 ## The full kit
 
+Each machine in the lab exists because something kept going wrong without it: missed alarms, false test results, idle hours, hot boards. The table lists the kit and the job each piece does.
+
 | Machine | Count | Specs | Job |
 |---|---|---|---|
-| **Mac mini** | 1 | Always on, on a UPS, remote KVM attached | Orchestrator host. Runs Claude Code, the scripts, the alert log and the alarms. Never sleeps |
-| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | Full test-suite runs ("receipts") at the exact commit, and local models such as GLM via MLX |
-| **NVIDIA DGX Spark** | 4 | GPU clock capped at about 1300 MHz, one job at a time each, automatic heat guard | DeepSeek (V4 Flash) as an always-on local reviewer and designer |
+| **Orchestrator host (today)** | 1 | The owner's laptop: Apple M5 Pro, 48 GB, kept awake | Runs Claude Code, the scripts, the alert log and the alarms |
+| **Mac mini (recommended host)** | 1 | Bought 26 Nov 2026, being set up | The orchestrator's 24/7 home before the owner travels |
+| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | Every full test-suite run ("receipt") at the exact commit, plus GLM-5.3-Flash tests served by TensorFold |
+| **NVIDIA DGX Spark** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | DeepSeek V4 Flash served by TensorFold, split across all four: second reviewer on every change, plus designs |
 | **x86 Linux box** | 1 | A gaming laptop running Linux under WSL | Linux test runs on the same chip family as GitHub's CI runners |
-| **MikroTik CRS812 switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks |
+| **MikroTik CRS812 switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks, carrying the RDMA ring between them |
 | **NAS** | 1 | | Backups and archives of old work folders |
-| **Owner's laptop** | 1 | Apple M5 Pro, 48 GB | The owner's own work. Not part of the lab loop |
 | **Tailscale** | | | Private remote access to every machine |
-| **GL.iNet Comet** | 1 | Remote KVM | See and type on the Mac mini from anywhere, even at the unlock screen after a restart |
-| **UPS** | 1+ | | Keeps the orchestrator running through short power cuts |
+| **GL.iNet Comet** | 1 | Remote KVM, ordered, arriving early December | See and type on the Mac mini from anywhere, even at the unlock screen after a restart |
+| **UPS** | 1 | 2000 VA / 1400 W, line-interactive, ordered, arriving early December | Router, switches, Mac mini, NAS and KVM ride through cuts and dips. See [14 · Power](14-power.md) |
+
+The diagram shows how they connect once the Mac mini takes over: everything is reached from the orchestrator host, and you reach the host from your phone.
 
 ```mermaid
 flowchart LR
     phone["Your phone<br/>Claude app"] -->|Remote Control| mini
     kvm["Remote KVM"] --- mini
-    ups["UPS"] --- mini
-    mini["Mac mini<br/>orchestrator"] -->|ssh| studios["2 x Mac Studio<br/>receipts + GLM"]
+    ups["UPS: router, switches,<br/>Mac mini, NAS, KVM"] --- mini
+    mini["Orchestrator host<br/>(moving to a Mac mini)"] -->|ssh| studios["2 x Mac Studio<br/>receipts + GLM-5.3-Flash tests"]
     mini -->|ssh| linux["x86 Linux<br/>receipts"]
-    mini -->|OpenAI-compatible API| sparks["4 x DGX Spark<br/>DeepSeek"]
-    sparks --- switch["CRS812 switch"]
+    mini -->|OpenAI-compatible API| sparks["4 x DGX Spark<br/>DeepSeek V4 Flash on TensorFold<br/>one model across all four"]
+    sparks --- switch["CRS812 switch<br/>RDMA ring"]
     mini -->|https| cloud["GitHub + cloud AIs"]
     mini -->|backups| nas["NAS"]
 ```
 
 ## What each machine does, and why
 
-### The orchestrator host: Mac mini
+### The orchestrator host
 
-The orchestrator must be awake when a job ends at 3 a.m. A laptop that sleeps when the lid closes, or goes travelling with you, is the wrong host. A Mac mini is small, quiet, cheap to run and easy to keep on.
+The orchestrator must be awake when a job ends at 3 a.m., or that job's result sits unread until morning and every machine waiting on it idles. A laptop is the wrong long-term host: it sleeps when the lid closes, it travels with you, it competes with your own work for memory, and a restart while you are away can leave it at a lock screen nobody can reach. The owner runs the orchestrator on a laptop (Apple M5 Pro, 48 GB) kept awake today, and is moving it to a Mac mini bought on 26 Nov 2026 before travelling. A Mac mini is small, quiet, cheap to run and easy to keep on.
 
-What it needs:
+Each setting below closes one of those gaps:
 
-- **Never sleep:** `sudo pmset -a sleep 0`.
-- **Restart after a power cut:** `sudo pmset -a autorestart 1`.
-- **A UPS** so short cuts do not restart it at all.
-- **A remote KVM** (the owner uses a GL.iNet Comet). After a restart, a Mac with FileVault waits at the unlock screen before any software runs. A KVM lets you type the password from anywhere. Without one, a power cut while you travel stops the lab until you get home.
-- **Login agents for anything that must survive a reboot.** In the owner's lab a heat guard was started by hand, did not come back after a crash, and stayed off for four days. Anything that guards the lab now starts as a macOS launch agent.
+- **Never sleep** (`sudo pmset -a sleep 0`), because a sleeping host misses every job that ends.
+- **Restart after a power cut** (`sudo pmset -a autorestart 1`), because otherwise a long cut leaves it off until someone presses the button.
+- **A UPS,** so short cuts and dips do not restart it at all. Details in [14 · Power](14-power.md).
+- **A remote KVM** (the owner ordered a GL.iNet Comet). After a restart, a Mac with FileVault waits at the unlock screen before any software runs, and a KVM lets you type the password from anywhere. Without one, a power cut while you travel stops the lab until you get home.
+- **Login agents for anything that must survive a reboot.** In the owner's lab a heat guard was started by hand, did not come back after a crash, and stayed off for four days. Anything that guards the lab now starts as a launch agent or system service.
 
-The orchestrator host should do orchestration only. Heavy builds and test runs go to other machines so the orchestrator stays responsive.
+Heavy builds and test runs slow the orchestrator down, so the host should do orchestration only, and heavy work goes to other machines.
+
+> **Your choice:** a dedicated host is not required to start. A Mac you already own works if you keep it awake and at home, as the owner does today. Move to a dedicated host when you start travelling or when other work on the same machine slows the orchestrator down.
 
 ### Test machines: Mac Studios and a Linux box
 
-A review reads code. A receipt runs it. The lab never merges without a full test-suite run at the exact commit, on both macOS and Linux, because some bugs only show on one system.
+Reviews read code; they do not run it. In the owner's lab two reviewers passed a change whose full test run then found two failing tests. So no change merges without a full test-suite run at the exact commit, on both macOS and Linux, because some bugs only show on one system.
 
-- **Mac Studios** are fast, have lots of memory and can run a full suite while also serving a local model. One heavy test run per Studio at a time: two suites at once on one machine gave false failures.
+- **Mac Studios** are fast and have lots of memory, so a full suite finishes quickly. Two suites at once on one machine gave false failures, so each Studio runs one heavy test run at a time.
 - **The x86 Linux box** matches the chip family GitHub's CI runners use, so a green Linux receipt predicts a green CI run. The owner uses a gaming laptop running Linux under WSL. Any x86 Linux machine works.
+
+> **Your choice:** if your product runs on one platform only, one test machine may be enough. If it ships on several, test on each, because a change that compiles everywhere can still fail tests on one.
 
 ### Local AI: DGX Sparks and Mac Studios
 
-Local models have no quota, so they carry the steady, high-volume work.
+Local models have no per-token bill and nobody can rate-limit them, so they are the place for steady work that must happen on every change. In the owner's lab that is the second review and design work.
 
-- **DGX Sparks run DeepSeek** as an always-on reviewer and designer. Each Spark runs one job at a time. The queue is a single lane per machine, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)).
-- **Mac Studios run GLM via MLX.** 512 GB of unified memory holds large models that would need several GPUs elsewhere.
+- **The Sparks serve DeepSeek V4 Flash with TensorFold** (a no-spin build), with the model split across all four over an RDMA ring on the fast switch. DeepSeek is the second review family on every change and does design work. Its queue is a single lane, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)). Until 23 Oct 2026 the Sparks ran vLLM; the lab moved to TensorFold after that.
+- **The Mac Studios serve GLM-5.3-Flash with TensorFold,** for tests only since late November. GLM-5.3-Flash is a 320B mixture-of-experts model with 18B active parameters, and 512 GB of unified memory per Studio holds models that would need several GPUs elsewhere. GLM was tried as a builder and paused after a build timed out. The owner's published speed results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB).
 
-Expose every local model as an OpenAI-compatible endpoint (`http://GPU_HOST:PORT/v1`). Then every script and agent tool can talk to any of them the same way. Setup is in [03 · Setup](03-setup.md).
+Scripts and agent tools are simpler when every model looks the same, so expose each local model as an OpenAI-compatible endpoint (`http://GPU_HOST:PORT/v1`). Then you can change engines without changing scripts. Setup is in [03 · Setup](03-setup.md); choosing an engine is in [09 · Local AI engines](09-local-ai-engines.md).
+
+> **Your choice:** how much to run locally. Start with one job type, such as second reviews or test runs. Check the local model against a frontier reviewer on changes with known bugs, and move more work local only once it holds up.
 
 ## Cheaper alternatives
+
+Most of the full kit can be replaced by something you already own, at the cost of speed, capacity or convenience. The table shows the trade for each item.
 
 | Full-lab item | Cheaper option | Trade-off |
 |---|---|---|
 | Mac mini as host | A Mac you already own, set to never sleep | It cannot travel with you or sleep |
 | 2 x Mac Studio for receipts | Run tests on the orchestrator Mac and rely on GitHub CI | Slower feedback; CI minutes may cost money; the orchestrator gets busy |
-| 2 x Mac Studio for local models | One Mac with plenty of unified memory running MLX | Smaller models, one job at a time |
-| 4 x DGX Spark | One DGX Spark, or a Linux PC with an NVIDIA GPU running vLLM, llama.cpp or Ollama | Smaller models or slower answers; still unlimited |
+| Mac Studios for local models | One Mac with plenty of unified memory running TensorFold, MLX or llama.cpp | Smaller models, one job at a time |
+| 4 x DGX Spark | One DGX Spark, or a Linux PC with an NVIDIA GPU running TensorFold, vLLM, llama.cpp or Ollama | Smaller models or slower answers; still no per-token bill |
 | x86 Linux box | Any spare x86 PC with Linux, or GitHub CI as your Linux check | CI only runs after you push |
-| 400G switch | Your normal home network | Fine for one or two GPU boxes; the fast switch matters when Sparks share large models |
+| 400G switch | Your normal home network | Fine for one or two GPU boxes; a fast switch matters when one model is split across several boxes |
 | Remote KVM | None, if you are always near the machine | A power cut while away stops the lab |
 | NAS | An external drive with scheduled backups | Manual swaps; less space |
 
-The order to buy in, if you grow: a dedicated always-on host, then one GPU box for a local reviewer, then a Linux test machine, then more local capacity.
+Each step in a growing lab removes the bottleneck the previous setup hits first. That gives a natural order to buy in: a dedicated always-on host, then one GPU box for a local reviewer, then a Linux test machine, then more local capacity. Costs are discussed, without prices, in [10 · Costs](10-costs.md).
 
 ## Power, UPS and remote access
 
-- **UPS on the orchestrator host and its network.** If the router loses power, the host is awake but cut off.
+A lab that stops at the first power flicker cannot be left alone. The fix is a small chain: a UPS rides through short cuts, auto-restart brings machines back after long ones, and a remote KVM lets you unlock the host from anywhere. In short (full guide in [14 · Power](14-power.md)):
+
+- **The UPS carries the router, switches, Mac mini, NAS and KVM,** not the big GPU boxes or Mac Studios, which draw too much and restart by themselves after a cut.
 - **Auto-restart after power loss** on every machine that supports it.
-- **Remote KVM** for the orchestrator host, so you can unlock it after a restart.
-- **Tailscale** (or a similar private network) for access from outside your home. Do not open ssh ports to the internet.
-- **Test a full restart before you travel.** Pull the power, wait, plug it back in, and check from your phone that the session, the alarms and the guards all come back.
+- **A smart plug on the Mac mini,** so you can power-cycle it remotely if it ever hangs.
+- **A remote KVM** for the orchestrator host, so you can unlock it after a restart.
+- **Tailscale** (or a similar private network) for access from outside your home, instead of opening ssh ports to the internet.
+- **A full restart test before you travel:** pull the plug, wait, plug it back in, and check from your phone that the session, the alarms and the guards all come back.
 
 ## Heat management
 
-GPU boxes running local models all night get hot. The owner's rules for the Sparks:
+A GPU box that overheats stops its model, and a stopped model is slower than a slow one. Boxes running local models all night get hot, so the owner trades a little speed for steady, cool running. On the Sparks that means:
 
-- **Cap the GPU clock.** The Sparks run at about 1300 MHz, below their maximum. A little speed traded for a lot less heat.
-- **One job per machine at a time.** Jobs queue; they never stack.
-- **An automatic heat guard.** A small script reads the board temperature and stops the model if it passes a set limit. It starts at boot as a system service, not by hand.
-- **Idle heat and load heat are different problems.** A fix that cools an idle box may do nothing under a long job. After any change, run one long job while watching the temperature before queuing a night of them.
-- **Read temperature over time, not once.** Board temperature can swing a lot within a couple of minutes of load. Judge by the guard's log, not a single reading.
-- **Keep them cool:** space around each box, good airflow, and no stacking.
+- **a GPU clock cap** of about 1300 MHz, made permanent at boot (the DGX Spark has no settable power limit, so the clock is the lever);
+- **a heat guard** that stops the model at 90 C, and **a cooling gate**: a new job starts only when every board is below 80 C;
+- **one job per Spark at a time,** and **a launch guard** that refuses Spark jobs if any Spark is missing its cap;
+- **a no-spin engine build,** so idle boards are not kept warm by busy-waiting threads;
+- **physical airflow:** boxes upright with space between them.
 
-The orchestrator watches heat as part of its heartbeat. If the guard is not running, starting any GPU job is blocked until it is.
+Every one of those is a choice between cool and steady and fast. [16 · Heat and power](16-heat-and-power.md) explains each setting, how the owner arrived at 1300 MHz, and how to pick your own number.
 
 ## Networking
 
-- **Reserve a fixed address for every machine** in your router (a DHCP reservation). In the owner's lab, machines that got a new address from the router looked crashed for hours. If a machine seems down, first check whether it simply moved.
-- **Probe machines with ssh, not ping.** Some systems block ping. Use `ssh -o BatchMode=yes -o ConnectTimeout=8 HOST true`. If that fails, check for a new address, then check whether the machine is asleep, before calling it crashed.
-- **ssh keys from the orchestrator host to every lab machine.** No passwords in scripts.
-- **A fast switch for GPU boxes** if they share large models over the network. The owner's Sparks sit on a MikroTik CRS812 with 400G, 200G and 50G ports.
-- **One Thunderbolt cable between two Macs** on the default Thunderbolt Bridge. Several cables between the same two Macs on that default setup caused kernel panics in the owner's lab. Set up the network deliberately before adding more.
-- **Placeholders in this repo:** `STUDIO_1_HOST`, `STUDIO_2_HOST`, `GPU_HOST`, `LINUX_HOST`. Replace them with your own ssh host names (set them in `~/.ssh/config`).
+Most "crashed" machines in the owner's lab were not crashed at all: they had a new address, were asleep, or blocked ping. Stable names and the right probe prevent hours of false alarms.
+
+- **Reserve a fixed address for every machine** in your router (a DHCP reservation). Machines that got a new address from the router looked crashed for hours. If a machine seems down, first check whether it simply moved.
+- **Probe machines with ssh, not ping,** because some systems block ping. Use `ssh -o BatchMode=yes -o ConnectTimeout=8 HOST true`. If that fails, check for a new address, then whether the machine is asleep, before calling it crashed.
+- **Use ssh keys from the orchestrator host to every lab machine,** so scripts never hold passwords.
+- **Give GPU boxes a fast switch** if they split one model between them. The owner's Sparks sit on a MikroTik CRS812 with 400G, 200G and 50G ports, carrying the RDMA ring that links them.
+- **Use one Thunderbolt cable between two Macs** on the default Thunderbolt Bridge. Several cables between the same two Macs on that default setup caused kernel panics in the owner's lab. Set up the network deliberately before adding more.
+- **Lock it down** with API keys on model endpoints, firewalls and keys-only ssh. See [11 · Security for local AI](11-security-local-ai.md).
+- **Plan for faster copies later.** The Mac Studios sit on 1 Gb today; a 10 Gb switch is planned for copies to test machines and backups. The whole network, and when each upgrade is worth it, is in [18 · Network](18-network.md).
+- **Replace the placeholders** in this repo (`STUDIO_1_HOST`, `STUDIO_2_HOST`, `GPU_HOST`, `LINUX_HOST`) with your own ssh host names, set in `~/.ssh/config`.
 
 Next: [03 · Setup](03-setup.md)

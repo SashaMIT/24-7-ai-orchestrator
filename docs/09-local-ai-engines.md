@@ -1,0 +1,74 @@
+# 09 · Choosing your local AI engine
+
+The wrong engine can make good hardware feel slow, run hot while idle, or fall over when several agents ask at once. A local model needs an engine: the program that loads the model and answers requests. Which one fits depends mostly on your hardware and on how many requests arrive at once. This page compares the common choices, says what this lab uses and why, and shows how to measure an engine yourself.
+
+## The engines at a glance
+
+Engines change fast, and a comparison full of speed claims would be out of date within months. So this table sticks to general, well-known traits. Check each engine's docs before you decide.
+
+| Engine | Best hardware | Ease of setup | Many users at once | One model across machines | OpenAI-compatible API | When to pick it |
+|---|---|---|---|---|---|---|
+| **TensorFold** | Apple Silicon (Metal), NVIDIA (CUDA); also Vulkan | Moderate: check its docs | Yes, measured in this lab (see below) | Yes: this lab splits one model across two Mac Studios, and another across four DGX Sparks | Check its docs | You want a very large model split across several machines |
+| **MLX (mlx-lm)** | Apple Silicon | Easy: a Python package | Basic: check its docs | Possible with MLX's distributed support: check its docs | Yes (`mlx_lm.server`) | A quick start on one Mac |
+| **MLX-Serve** | Apple Silicon | Check its docs | Check its docs | Check its docs | Check its docs | An MLX-based server to compare against; this lab tested it |
+| **llama.cpp** | Almost anything: CPU, Apple Silicon, NVIDIA, other GPUs | Moderate | Yes, with parallel slots in `llama-server` | Possible with its RPC backend: check its docs | Yes (`llama-server`) | Mixed or modest hardware, quantised GGUF models |
+| **Ollama** | Mac, Linux, Windows; Apple Silicon and NVIDIA | Easiest | Some: built for convenience, not high throughput | No | Yes (`/v1`) | Your first local model, in minutes |
+| **LM Studio** | Desktop: Mac, Windows, Linux | Easiest, with a graphical app | Limited | No | Yes (local server) | You prefer an app to the command line |
+| **vLLM** | NVIDIA GPUs (others: check its docs) | Moderate to hard | Excellent: built to batch many requests | Yes, across GPUs and across machines | Yes | Many requests at once on NVIDIA |
+| **SGLang** | NVIDIA GPUs (others: check its docs) | Moderate to hard | Excellent | Yes: check its docs | Yes | Many requests on NVIDIA, as an alternative to vLLM |
+
+Whatever you pick, you will want to change it one day without rewriting your scripts. So expose it as an OpenAI-compatible endpoint (`http://HOST:PORT/v1`) if it can. Then every script and agent tool in this repo can use any engine the same way.
+
+## What this lab uses, and why
+
+The owner's two groups of machines have different hardware and different jobs, but the same need: one model too large for a single box, split across several. That led to the same engine on both.
+
+| Machines | Model | Engine | Job today |
+|---|---|---|---|
+| 4 x NVIDIA DGX Spark | DeepSeek V4 Flash | **TensorFold** (no-spin build), the model split across all four over an RDMA ring on the fast switch | Second reviewer on every change, plus design work |
+| 2 x Mac Studio (Apple M5 Ultra, 512 GB each) | GLM-5.3-Flash (320B mixture-of-experts, 18B active) | **TensorFold**, the model split across both Macs | Tests only since late November |
+
+[TensorFold](https://github.com/ashhart/TensorFold) is an open LLM inference engine for Metal, CUDA and Vulkan, maintained by GitHub user [ashhart](https://github.com/ashhart). TensorFold's maintainer added the lab's M5 Ultra results to TensorFold's recipe table, credited to SashaMIT.
+
+**On the Sparks,** DeepSeek has to be available for every change, all day and all night, so it must run steadily and cool. TensorFold splits the model across all four Sparks over an RDMA ring on the fast switch. Until 23 Oct 2026 the lab ran vLLM on the Sparks; vLLM remains a strong general choice for NVIDIA serving (see the table). Each Spark runs one job at a time, for heat and for clean results (see [16 · Heat and power](16-heat-and-power.md)).
+
+Engines that link machines often keep threads spinning, checking for new data as fast as they can so they react instantly. That costs heat even when nothing is happening: the old build in this lab busy-spun 3 CPU threads per Spark even when idle. In the current "no-spin" build, TensorFold's RDMA ring proxies "nap" after 1 second idle (the setting `TF_RDMA_IDLE_MS`, default 1000), so idle boards run cooler.
+
+> **Your choice:** a shorter nap (a lower `TF_RDMA_IDLE_MS`) wakes faster but spins more; a longer one runs cooler but adds a little delay to the first request after a quiet spell. The default suits a lab where jobs arrive every few minutes. Check TensorFold's docs for the current options.
+
+**On the Mac Studios,** TensorFold serves GLM-5.3-Flash across both machines. The owner published the results in a public repo: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB), with prefill speed, output speed and multi-user throughput. A fresh agent given only that public repo reproduced its one-Mac result. The lab also tested [MLX-Serve](https://github.com/ddalcu/mlx-serve) as a comparison.
+
+GLM was tried as a builder and paused after a build timed out. Since late November it is for tests only, and most Studio time goes to full test-suite runs, because receipts are what let changes merge.
+
+## How to choose in five questions
+
+Most engine choices come down to five questions. Answer them in order, because each one narrows the next:
+
+1. **What hardware do you have?** Apple Silicon points to TensorFold, MLX, llama.cpp, Ollama or LM Studio. NVIDIA points to TensorFold, vLLM or SGLang for serving, or llama.cpp and Ollama for simplicity.
+2. **One user or many?** One person or one agent at a time: almost any engine works. A queue of agents and reviewers: pick an engine built for batching (vLLM, SGLang), or measure multi-user throughput before you commit.
+3. **Does the model fit on one machine?** If not, you need an engine that splits a model across machines (TensorFold in this lab, on both Apple Silicon and the Sparks; vLLM or SGLang are common on NVIDIA), or a smaller or more quantised model.
+4. **How much setup time do you have?** Ollama or LM Studio take minutes. vLLM, SGLang and building an engine from source take longer, but pay off when the box runs all night.
+5. **What do your tools speak?** If your agent tools expect an OpenAI-compatible API, make sure the engine offers one, or put a small proxy in front of it.
+
+> **Your choice:** a good path is to start with Ollama or LM Studio to learn, then move to the engine that fits your hardware once you know which jobs you will run locally.
+
+## Measure it yourself
+
+Published numbers rarely match your hardware, model and prompts, and an engine that is fast for one user may crawl for eight. Measure before you rely on one. A fair measurement controls what changes between runs and reports each kind of speed separately:
+
+- **Same prompts every time.** Keep a fixed set of real prompts, short and long, and save them with the results (a file plus its checksum).
+- **Several runs, report the median.** One run is noise. Warm the model up first.
+- **Report the quantisation.** A 4-bit and an 8-bit build of the same model are different experiments.
+- **Report prefill and output speed separately.** Prefill (reading the prompt) and output (writing the answer) behave very differently, and agents send long prompts.
+- **Report time to first token.** It is what a person or an agent waits for before anything happens.
+- **Report single-user and multi-user separately.** Throughput with eight requests at once tells you nothing about one request, and the reverse.
+- **Measure on a quiet machine.** A model sharing a GPU with another job, or a test suite running beside it, changes the numbers.
+- **Publish the method with the numbers,** so others can reproduce them.
+
+The owner's [GLM-5.3-Flash results repo](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB) is a worked example of this method, and a fresh agent reproduced its one-Mac result from the repo alone.
+
+## Model licences
+
+A model you are not allowed to use for business is a liability, however good it is. Open models come with different licences: some allow any use, some restrict commercial use, user counts, or how outputs may be used to train other models. The engine's licence and the model's licence are separate. So **check each model's licence before business use,** check the engine's too, and keep a note of which licence each model in your lab has.
+
+Next: [10 · Costs](10-costs.md)

@@ -1,0 +1,91 @@
+# 19 · GitHub CI
+
+CI is the last automatic proof before a change lands, and it is shared by every change: one slow or flaky job delays everyone, and one bad cache can poison every run after it. The owner's lab runs many changes a day through a single CI setup and has made it faster without dropping a single test. This page explains how it is built, how the orchestrator drives it, and what saved the most time.
+
+## What the workflow contains
+
+Different checks fail for different reasons, and cheap checks should fail fast before expensive ones start. So the lab uses one workflow with about 25 jobs, roughly in order of cost:
+
+- **a fast, compile-free source gate:** formatting and script-based rule checks that fail in minutes;
+- **a dependency audit;**
+- **a core-size guard:** the trusted core may only grow by raising a written budget in the same pull request, so growth is always a visible decision;
+- **lint with warnings as errors;**
+- **unit and integration test jobs;**
+- **builds and tests on Linux x86_64 and arm64, and on macOS;**
+- **musl static builds;**
+- **an update-path test;**
+- **lab gates.**
+
+## When it runs
+
+Each trigger catches a different risk, so the workflow runs on:
+
+| Trigger | Why |
+|---|---|
+| `pull_request` | Proof for each change before review finishes |
+| `merge_group` | The merge queue: proof against the latest main before landing |
+| Push to the main branch | Confirms main itself stays green after each merge |
+| Nightly schedule | Catches slow drift: new advisories, external changes, long gates |
+| Manual dispatch | Re-runs on demand |
+
+## One required check
+
+Branch protection that lists 25 checks breaks every time a job is renamed or added. So one "required" aggregator job sits at the end, and branch protection needs only that single check. It passes when every job passed or was skipped by its own guard, and fails otherwise.
+
+> **Your choice:** how strict the required set is. One aggregator that requires everything is simplest and safest. You can exclude slow or experimental jobs from it, but every job left out is a job a merge can ignore.
+
+## Saving runner time without losing coverage
+
+Runner time is the scarcest CI resource when many changes are in flight. Three settings stop runs that can no longer matter:
+
+- **cancel-on-failure:** a pull request run stops at its first failed job, because the result is already known.
+- **Concurrency for pull requests:** a new commit cancels the older run of the same pull request, because only the newest commit matters.
+- **Concurrency for main:** pushes to the main branch queue so only the newest runs, but a post-merge run that has started is never cancelled, because the longest job (macOS) takes about 70 minutes and cancelling it would leave main unproven.
+
+## Caches that cannot be poisoned
+
+Caches make builds fast, but a cache written by an untrusted run can slip bad files into every later run. So the lab separates writing from reading:
+
+- **Only trusted pushes to main and the nightly run write the shared caches** (Rust, apt, model engine).
+- **Pull request and merge-queue runs only read them,** so an untrusted run cannot poison a cache.
+- **The engine cache key is the hash of its build recipe,** so a changed recipe always builds fresh.
+- **External archives are pinned by SHA-256,** so a changed download is refused instead of trusted.
+
+## The merge queue
+
+Two pull requests can each pass CI alone and break main together, because each was tested against a main that did not include the other. The merge queue tests each pull request again against the latest main, plus anything ahead of it in the queue, before it lands. That closes the gap.
+
+One subtlety: re-running a pull request's CI reuses the old merge ref, so it does not test against the newest main. To test against the newest main, merge main into the branch first.
+
+## Quick-check branches
+
+Sometimes you only want to know whether something compiles on another platform, without paying for the full proof. A branch prefix can skip the full proof for such quick checks. Those branches never merge; they are for answers, not changes.
+
+## How the orchestrator drives it
+
+Watching CI by hand for every pull request would take most of the orchestrator's day. So a guard script per pull request does the watching:
+
+1. waits for CI to finish;
+2. marks the pull request ready (out of draft);
+3. enqueues it in the merge queue;
+4. watches it until merged;
+5. on failure, writes a STOP line to the alert log, which wakes the orchestrator.
+
+[scripts/guard-pr.sh](../scripts/guard-pr.sh) is a generic template of that pattern. The guard only runs after the pipeline's other gates have passed (two reviews, Mac and Linux receipts at the exact commit; see [04 · Pipeline](04-pipeline.md)), because CI does not see reviews.
+
+## What saved the most time
+
+None of these drop a test. They make CI fail less often and waste less when it does:
+
+- **Full Mac and Linux test runs on our own machines before the pull request.** The Linux box uses the same chip family as CI, so CI rarely fails on something new.
+- **A builder pre-check** that runs CI's cheaper rule checks locally before a change goes up, so a pull request does not fail in minutes on something the builder could have caught.
+- **Fixing flaky tests as top priority.** One flake fails everyone's runs, and with cancel-on-failure it stops the rest of that run too.
+- **Only 2 or 3 pull requests open at a time,** so runners are not split across many runs and the merge queue moves.
+- **Bundling reviewed slices per check** into one pull request where it makes sense, so one CI run proves several reviewed pieces.
+- **No paid runners.** That is the owner's decision; the measures above made it workable.
+
+> **Your choice: paid or larger runners.** Larger runners cut the longest jobs and cost money; the owner chose not to use them. If your longest job holds up every merge, they may be worth it.
+
+> **Your choice: path filters.** Skipping jobs when unrelated files change saves time, but a filter that is wrong lets a broken change through untested. If you add them, test that each filter really covers what it skips.
+
+Next: back to the [README](../README.md).

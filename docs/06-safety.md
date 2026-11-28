@@ -1,68 +1,89 @@
 # 06 · Safety
 
-The orchestrator works alone most of the time. Its boundaries must be written down before you leave it running, in the standing brief, on day one.
+An orchestrator that works alone most of the time will sooner or later meet a decision you did not foresee. If its limits live only in your head, it will guess. Written boundaries, read at the start of every session, turn those guesses into rules. Put them in the standing brief on day one, before you leave it running.
 
 ## What it may do alone, and what needs your yes
+
+The line falls between actions that are routine and reversible, and actions that are public, costly, destructive or hard to undo. The first kind would stall the lab if each needed you; the second kind should never happen without you. The owner's split:
 
 | May do alone | Needs your yes, every time |
 |---|---|
 | Plan, write specs, assign jobs | Anything public: posts, public repos, public pages, comments on other people's projects |
 | Start and stop builds, reviews and test receipts | Anything that costs money: new subscriptions, paid credits, paid CI, purchases |
 | Restart stuck jobs, alarms and guards | Deleting files or data, except regenerable build folders your brief names |
-| Commit for sandboxed builders | Passwords, logins, keys and tokens (you type them) |
+| Commit for sandboxed builders; make tiny merge fixes | Passwords, logins, keys and tokens (you type them) |
 | Open pull requests and merge under your written merge rule | Messages to anyone outside the lab: email, chat, issues on other projects |
 | Clean regenerable build folders (through the disk guard) | Changing security settings, permissions or what a safety check accepts |
 | Write notes, lessons and reports | Big changes of direction, new projects, dropping a goal |
 | Move folders aside with `mv` | Pushing anything that fixes a security problem in a released version |
 
-Write your own version of this table into [STANDING-BRIEF.md](../templates/STANDING-BRIEF.md). Be specific. "Ask before deleting" is clearer than "be careful".
+Vague rules get stretched, so write your own version of this table into [STANDING-BRIEF.md](../templates/STANDING-BRIEF.md) and be specific: "ask before deleting" is clearer than "be careful".
 
-**One yes covers one action.** A yes to publish one page is not a yes to publish the next. Give standing permissions in writing, in the brief, with a date, and the orchestrator saves them in memory.
+A yes given once tends to be read as a yes forever. So **one yes covers one action**: a yes to publish one page is not a yes to publish the next. Standing permissions go in the brief, in writing, with a date, and the orchestrator saves each in memory.
+
+> **Your choice:** the owner lets the orchestrator merge when every point of the merge rule holds. If you are new to this, start by approving every merge yourself, then hand it over once you trust the gates.
 
 ## Secrets never go into prompts
 
-- **You log in to every tool yourself.** Each CLI keeps its own login. The orchestrator never sees or types a password, key or token.
-- **No secrets in specs, briefs, logs or the office folder.** Anything an AI reads may end up in a cloud provider's logs.
+Anything an AI reads may end up in a provider's logs, in a review output or in a file that gets committed. A secret that never enters a prompt cannot leak from one. So:
+
+- **You log in to every tool yourself.** Each CLI keeps its own login, and the orchestrator never sees or types a password, key or token.
+- **No secrets in specs, briefs, logs or the office folder.**
 - **No secrets in test fixtures that reach a cloud reviewer.** Use obvious fake values.
-- **Check binaries before committing.** A built file can embed local home-folder paths. Run `strings <file> | grep "$HOME"` before committing any binary.
+- **Check binaries before committing,** because a built file can embed local home-folder paths: run `strings <file> | grep "$HOME"` first.
 
 ## Workers never push
 
-- Builders commit locally in their own worktree. Only the orchestrator pushes, and only under the rules in your brief.
-- Enforce it with a pre-push hook (see [03 · Setup](03-setup.md), step 6). A rule enforced by a hook does not depend on every prompt remembering it.
-- Workers never merge, never force-push and never touch main.
-- **Never take a worker's word for a commit.** A builder once reported a commit hash that did not exist. Check with `git cat-file -t <hash>` and look at its parents before using it.
+A worker that can push can publish a mistake before anyone reviews it. Only the orchestrator pushes, and only under the rules in your brief. Builders commit locally in their own worktree, and never merge, force-push or touch main. A rule enforced by a hook does not depend on every prompt remembering it, so add the pre-push hook from [03 · Setup](03-setup.md), step 6.
+
+Workers also report things that are not true. A builder once reported a commit hash that did not exist. So never take a worker's word for a commit: check it with `git cat-file -t <hash>` and look at its parents before using it.
 
 ## Briefs without private data
 
-Every brief that leaves your machines goes to someone else's servers. Before sending one, check it has:
+Every brief that leaves your machines goes to someone else's servers, and some cloud reviewers quietly refuse briefs that contain private paths, which looks like a review that never came back. Before a brief goes out, it must have:
 
 - no private file paths (home folders, internal folder names);
 - no keys, tokens, passwords or customer data;
 - no internal host names or addresses;
 - no details of unfixed security problems.
 
-[scripts/run-review.sh](../scripts/run-review.sh) refuses a brief that matches a private pattern and writes a loud `REFUSED` line. Make that check loud, not silent: cloud reviewers may quietly refuse briefs that contain private paths, and a silent refusal looks like a review that never came back.
-
-Local models can see more, because the data stays on your machines. Still give them only what the job needs.
+[scripts/run-review.sh](../scripts/run-review.sh) refuses a brief that matches a private pattern and writes a loud `REFUSED` line, so a refusal is never silent. Local models can see more, because the data stays on your machines; still give them only what the job needs.
 
 ## No approval-prompt commands at night
 
-When Claude Code waits for your approval on a command, the session takes no other turns. Alarms fire and heartbeats arrive, but nothing handles them until you answer.
+When Claude Code waits for your approval on a command, the session takes no other turns. Alarms fire and heartbeats arrive, but nothing handles them until you answer. This froze the owner's orchestrator for six hours. So before you sleep or travel:
 
-- Before you sleep or travel, routine commands must be on the allow list.
-- Destructive cleanup runs outside the session (the disk guard), not as commands Claude types.
+- Put routine commands on the allow list.
+- Run destructive cleanup outside the session (the disk guard), not as commands Claude types.
 - Prefer `mv` to `rm -rf`. Moving needs no prompt and can be undone.
-- The standing brief says: "Never run a command that might need my approval while I am away."
+- Write in the standing brief: "Never run a command that might need my approval while I am away."
+
+## Backups
+
+The lab's real asset is not the code (that lives in Git) but what the orchestrator knows: your decisions, its lessons, the specs and reviews that explain why things are the way they are. Lose those and a new session starts from zero. A nightly copy to a second device, checked by checksum, means a dead disk costs a day, not a month.
+
+What to back up:
+
+- memory notes (every decision, with dates);
+- the office folder: standing brief, `LESSONS.md`, scripts and state;
+- specs and briefs;
+- alert logs;
+- review outputs and receipts.
+
+How the owner does it: a nightly copy to a NAS, verified by checksum. A backup you have never restored is a hope, so restore one file from it now and then.
+
+> **Your choice:** an external drive works if you do not have a NAS. Keep backups off any machine a cloud AI can read, and never include secrets in them.
 
 ## More rules that keep it safe
 
-- **Each worker has its own worktree.** No two workers edit the same folder.
-- **Reviewers do not write.** After a local model review, check `git status` of the folder it read and restore anything it touched. A review brief says "print the review, write no file".
-- **Changing what a safety check or red-team test accepts is a policy change,** not a fix. It goes to you as a written proposal, gets two independent reviews, and lands in its own commit. Fix jobs treat those files as read-only.
+The remaining rules each close a gap that once opened in the owner's lab:
+
+- **Each worker has its own worktree,** so no two workers edit the same folder.
+- **Reviewers do not write.** A local reviewer once rewrote the builder's report. After a local review, check `git status` of the folder it read and restore anything it touched, and say "print the review, write no file" in every brief.
+- **Changing what a safety check or red-team test accepts is a policy change,** not a fix. It goes to you as a written proposal, gets two independent reviews and lands in its own commit. Fix jobs treat those files as read-only.
 - **Security fixes for a released version stay private** until a fixed release is out. Never push such a branch to a public repository; share it as a private patch.
-- **Treat any shared status page as public.** No addresses, money remarks or unreleased results. Run a privacy scan before each publish.
+- **Any shared status page is public.** No addresses, money remarks or unreleased results; run a privacy scan before each publish.
 - **Never work around a pause or a guard you set.** If a lane is paused, the orchestrator routes the work elsewhere and asks you whether to reopen it. It does not write its own approval to get past the guard.
-- **Plain-language reports.** If the owner cannot understand a report, they cannot really approve anything in it.
+- **Reports are in plain language,** because if you cannot understand a report, you cannot really approve anything in it.
 
 Next: [07 · Lessons](07-lessons.md)

@@ -1,24 +1,28 @@
 # 01 · Concepts
 
-The whole lab rests on three ideas: one manager that never sleeps, workers that each have one clear job, and checks that no single AI can pass on its own.
+A lab that runs while you sleep needs three things: someone always awake to decide what happens next, workers that each have one clear job, and checks that no single AI can pass on its own. This page explains the roles that provide them, why different AI families review each other, and how quotas are paced.
 
 ## The roles
+
+When one AI plans, writes and approves its own work, its mistakes go straight through. Splitting the work into roles means every result is checked by someone who did not produce it, and each worker is used for what it does best. The table below shows who does what in the owner's lab today, and what each role never does.
 
 | Role | Who does it (owner's lab) | What it does | What it never does |
 |---|---|---|---|
 | **Owner** | You | Sets goals, makes decisions, logs in to tools, approves anything public, costly or destructive | Babysits jobs |
-| **Orchestrator** | Claude Code, Opus, high effort, on an always-on Mac mini | Plans, writes specs, assigns jobs, checks every result, commits for sandboxed builders, opens PRs, merges under written rules, reports in plain words | Writes most of the code; acts on anything outside its standing brief |
-| **Builders** | Cursor's agent CLI (Grok model), OpenAI Codex CLI | Build one spec at a time in their own git worktree and commit locally | Push, merge, review their own work |
-| **Reviewers** | Gemini CLI (fast model for most reviews, strongest model for the hardest), DeepSeek on the DGX Sparks | Read the change and its spec, report findings by severity, end with a verdict line | Edit the code they review |
-| **Local models** | DeepSeek (V4 Flash) on 4 x DGX Spark; GLM on the Mac Studios via MLX | Unlimited reviews, design checks, small builds, tests of local AI itself | Get briefs with secrets in them |
-| **Test machines** | 2 x Mac Studio, one x86 Linux box | Run the full test suite at the exact commit and save a receipt | Test a commit other than the one named |
+| **Orchestrator** | Claude Code, Opus, high effort, on an always-on Mac | Plans, writes specs, assigns jobs, checks every result, commits for sandboxed builders, makes tiny merge fixes, opens PRs, merges under written rules, reports in plain words | Writes most of the code; acts outside its standing brief |
+| **Main builder** | Grok, via Cursor's agent CLI (cloud) | Writes most of the code, one spec at a time, in its own git worktree, and commits locally | Push, merge, review |
+| **Builder** | OpenAI Codex CLI (cloud) | Test fixes, smaller slices, designs. Its sandbox cannot commit or reach other machines, so the orchestrator commits for it | Push, merge, review its own work |
+| **First reviewer** | Gemini CLI (cloud): fast model by default, strongest model for the hardest reviews | Reviews every change; also did an independent audit of the whole program | Edit the code it reviews |
+| **Second reviewer** | DeepSeek V4 Flash on 4 x DGX Spark, served by TensorFold (local) | The second review family on every change, plus design work | Edit the code it reviews; get briefs with secrets in them |
+| **Test machines** | 2 x Mac Studio and an x86 Linux box (local) | Every full test-suite run, at the exact commit, saved as a receipt | Test a commit other than the one named |
+| **Local model tests** | GLM-5.3-Flash on the Mac Studios, served by TensorFold (local) | Test use only since late November. It was tried as a builder and paused after a build timed out | Build production code today |
 | **GitHub** | Pull requests, CI, merge queue | Final automatic proof, tested against the latest main | Merge anything with a red check |
 
 ### The orchestrator is a manager, not a typist
 
-Claude spends its quota on thinking: deciding what to build next, writing a tight spec, reading results, catching a reviewer's mistake, and choosing the next step. Bulk typing goes to builders on other subscriptions. Bulk reading goes to local models with no quota. That split is why one Claude session on high effort can run all week and still have quota left on the last day.
+The orchestrator's quota is the scarcest thing in the lab, and the decisions it makes are the ones nobody else can. So Claude spends its quota on thinking: deciding what to build next, writing a tight spec, reading results, catching a reviewer's mistake and choosing the next step. Bulk typing goes to builders on other subscriptions, and the second review and every test run happen on local machines with no per-token bill.
 
-A good orchestrator day looks like this:
+In practice, a good orchestrator turn looks like this:
 
 1. Read the alert log and the heartbeat's ACTION lines.
 2. For each finished job, check the result against the evidence, not the worker's summary.
@@ -28,52 +32,75 @@ A good orchestrator day looks like this:
 
 ### Builders work in their own copy
 
-Each builder gets its own git worktree: a separate folder on its own branch, sharing the repository's history. Two builders never edit the same files at the same time, and a broken build in one folder cannot touch another. Builders commit locally only. Some builders run in a sandbox that cannot write git metadata or reach other machines; in that case the orchestrator commits for them.
+Two builders editing the same folder overwrite each other, and one broken build can spoil another's. A git worktree avoids that: it is a separate folder on its own branch that shares the repository's history. So each builder gets its own worktree and commits locally only. Some builders (Codex, in this lab) run in a sandbox that cannot write git metadata or reach other machines, and the orchestrator commits for them.
 
 ### Reviewers end with a verdict line
 
-Every review ends with exactly one line: `VERDICT: PASS` or `VERDICT: HOLD (n, ...)`. Scripts read the last such line, so the orchestrator can act without reading every review in full. The strict review prompt is in [templates/review-prompt.md](../templates/review-prompt.md).
+The orchestrator cannot read every review in full at 3 a.m. and still keep the lab moving. So every review ends with exactly one machine-readable line, which scripts pick up: `VERDICT: PASS` or `VERDICT: HOLD (n, ...)`. The strict prompt that asks for it is in [templates/review-prompt.md](../templates/review-prompt.md).
+
+## Who writes what
+
+When two workers both think a job is theirs, it gets done twice; when neither does, it is not done at all. And a worker that writes something should never be the one who approves it. A delegation matrix settles both questions in one table:
+
+| Who | Writes |
+|---|---|
+| Owner | Decides direction, approves anything public or with money, reads plain-language reports |
+| Claude (orchestrator) | Specs, review briefs, glue scripts, PR descriptions, status pages, decisions log. Commits for sandboxed builders. Tiny merge fixes only |
+| Grok via Cursor | Product code (main builder) |
+| Codex | Test fixes, smaller slices, designs |
+| Gemini | Reviews and audits |
+| DeepSeek (local) | Second reviews and designs |
+| Test machines | Receipts |
+| A separate grader agent | Booking grades against the exact check wording (see [17 · From mission to merge](17-mission-to-merge.md)) |
+
+The rule behind it: **the designer of a fix never reviews it, and a builder's family never reviews its own work.**
+
+> **Your choice:** with fewer tools, one worker will hold several rows. Keep the rule anyway: whoever wrote or designed something does not review it.
 
 ## Why different AI families review each other
 
-A model is weakest at spotting its own kind of mistake. Code written by one model and reviewed by the same model tends to pass with the same blind spot intact. So the lab follows one rule:
+A model is weakest at spotting its own kind of mistake. Code written by one model and reviewed by the same model tends to pass with the same blind spot intact. In the owner's lab, each family has caught serious faults that another reviewer passed, and no single reviewer catches everything. That is why the lab follows one rule:
 
 > The builder's AI family never reviews its own work. Every change gets two reviews from two other families.
 
-In the owner's lab this has paid off again and again. Each family has caught serious faults that the other reviewers passed: one is better at logic and security, another at confusing behaviour for the user, another at platform details. No single reviewer catches everything.
+With Grok and Codex as builders, the pairing is simple: Gemini in the cloud and DeepSeek on local hardware review everything.
 
-| Builder | Reviewer 1 | Reviewer 2 |
+| Builder | Reviewer 1 (cloud) | Reviewer 2 (local) |
 |---|---|---|
-| Cursor (Grok) | Gemini | DeepSeek (local) |
-| Codex | Gemini | DeepSeek (local) |
-| A local model | Gemini | A different local model, or Codex |
+| Grok via Cursor | Gemini | DeepSeek |
+| Codex | Gemini | DeepSeek |
 
-Two more rules come with this:
+Two reviews only help if their verdicts are read honestly, so two more rules come with this:
 
 - **A PASS from one family does not cancel a specific HOLD from another.** If one reviewer names a concrete fault, the orchestrator checks that fault against the code before booking either verdict.
 - **Some reviewers are too lenient.** Test every reviewer's prompt against bugs you already know about. If it misses them, make the prompt stricter or use that model only as an extra reader.
 
+> **Your choice: how many reviewers.** Two families is the owner's rule for every change, because one reviewer alone passed faults the other caught. With only one other tool, one review plus a full test run still beats no review; add the second family as soon as you can. For changes with no product code (docs, tests, scripts), you may decide one reviewer plus green CI is enough. Write whichever you choose into the standing brief.
+
 ## Quotas
 
-Every frontier subscription has limits, usually a weekly allowance. Run out on Thursday and that worker is gone until Monday. The lab treats quota as a budget to pace, not a tank to drain.
+A subscription that runs out on Thursday leaves its lane empty until the reset, and the lab slows down for days. Most frontier subscriptions have a weekly allowance, so the lab treats quota as a budget to pace across the week rather than a tank to drain. The table shows how each worker's quota is used and paced.
 
 | Worker | How it is used | Pacing rule |
 |---|---|---|
-| Claude (orchestrator) | Planning, specs, checking, merging, reporting | Codes little. Spends quota on decisions, not typing |
-| Gemini CLI | Most reviews on the fast model; the strongest model only for the hardest reviews | About 14% of the weekly allowance per day, so 7 days use about 98% |
-| Cursor (Grok) and Codex | Builds | Watch each account's usage; when one runs out, move builds to the other |
-| DeepSeek, GLM (local) | Reviews, design checks, small builds | No quota. Keep them busy around the clock, one job per machine |
+| Claude (orchestrator) | Planning, specs, checking, commits, merging, reporting | Codes little. Spends quota on decisions, not typing |
+| Gemini CLI | First review of every change: fast model by default, strongest model for the hardest reviews | About 13 to 14% of the weekly limit per day, so the allowance lasts all seven days |
+| Grok (Cursor) and Codex | Builds | Watch each account's usage; when one runs out, move builds to the other |
+| DeepSeek (local) | Second review, designs | No quota. Keep it busy, one job at a time |
+| Test machines (local) | Every full test run | No quota. One suite per machine at a time |
 
-How pacing works in practice:
+Pacing only works if someone watches the numbers, so the orchestrator does this every day:
 
 - **Check usage at the start of each day.** Most CLIs show it. Write the number in the orchestrator's notes.
-- **Spend the daily share, not more.** If Gemini is at 14% by mid-afternoon, the rest of the day's reviews go to local models.
+- **Spend the daily share, not more.** If Gemini reaches its share by mid-afternoon, the rest of the day's reviews wait, or go to a different family, never to the builder's own.
 - **Save the strongest model for the hardest jobs.** A security-sensitive change gets the top model. A typo fix does not.
-- **Have a fallback for every lane.** When a builder account runs out, the orchestrator moves its work to another builder the same hour.
+- **Have a fallback for every lane.** When a builder account runs out, the orchestrator moves its work to the other builder the same hour.
 
-The goal is a cloud side that is steady all week and a local side that never idles. In the owner's words: "cloud side is always consistent and local machines never idle."
+> **Your choice: the daily share.** 1/7 of a weekly allowance (about 14%) spreads it evenly. Pick a smaller share if you want a reserve for urgent work late in the week, or a larger one on days you know will be busy, as long as the week adds up.
 
 ## Key words
+
+These words appear throughout the docs and the scripts, so it helps to fix their meaning once.
 
 | Word | Meaning |
 |---|---|

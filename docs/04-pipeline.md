@@ -1,8 +1,10 @@
 # 04 · Pipeline
 
-Every change goes through the same six gates. No single AI both writes and approves its own work, and no review replaces a real test run.
+An AI that writes code will also tell you the code is fine, and it is often wrong. The pipeline exists so that no single AI both writes and approves its own work, and so that no review, however confident, replaces a real test run. Every change goes through the same six gates.
 
 ## The six gates
+
+Each gate catches a kind of failure the others miss, so the order matters: cheap checks run first, expensive ones only on work that survived them. The flow:
 
 ```mermaid
 flowchart TD
@@ -23,26 +25,30 @@ flowchart TD
     P --> D["Merged"]
 ```
 
+What each gate is for, and who runs it in the owner's lab:
+
 | Gate | Who | What it catches |
 |---|---|---|
-| **1. Spec** | Orchestrator | A vague job. Every spec says what, why, how to prove it, and the size limit. Template: [spec-template.md](../templates/spec-template.md) |
-| **2. Build** | One builder family | Writes the change in its own worktree and commits locally. Never pushes |
-| **3. Two reviews** | Two other families | Logic, security, missed callers, weak tests. Prompt: [review-prompt.md](../templates/review-prompt.md) |
+| **1. Spec** | Orchestrator (Claude) | A vague job. Every spec says what, why, how to prove it, and the size limit. Template: [spec-template.md](../templates/spec-template.md) |
+| **2. Build** | One builder: Grok via Cursor (main), or Codex | Writes the change in its own worktree and commits locally. Never pushes |
+| **3. Two reviews** | Gemini (cloud) and DeepSeek (local) | Logic, security, missed callers, weak tests. Prompt: [review-prompt.md](../templates/review-prompt.md) |
 | **4. Fix rounds** | Builder, then reviews again | Repeat until no High and no Medium in changed lines |
-| **5. Full test suite** | Mac and Linux test machines | Anything that breaks elsewhere in the code, or only on one platform |
+| **5. Full test suite** | Mac Studio and Linux box | Anything that breaks elsewhere in the code, or only on one platform |
 | **6. Pull request** | GitHub CI and merge queue | The final automatic proof, run against the latest main |
 
 The fix loop is normal. Most changes need one or two fix rounds.
 
 ### Small checks between the gates
 
-- **Compile check at the committed head** before any review starts. Builders sometimes report "all green" on a head that does not compile. [scripts/on-round-done.sh](../scripts/on-round-done.sh) does this check first.
-- **Read the builder's "not proven" section** before starting reviews. A builder that lists something it broke has not finished.
-- **Read the non-test diff of every round** yourself (the orchestrator does). Builders under pressure to pass a rule sometimes find a way around it instead.
+A reviewer's time is wasted on code that does not compile, and a builder's summary is not evidence. Three small checks keep the expensive gates honest:
+
+- **A compile check at the committed head** before any review starts, because builders sometimes report "all green" on a head that does not compile. [scripts/on-round-done.sh](../scripts/on-round-done.sh) does this first.
+- **Reading the builder's "not proven" section** before starting reviews, because a builder that lists something it broke has not finished.
+- **The orchestrator reading the non-test diff of every round,** because builders under pressure to pass a rule sometimes find a way around it instead.
 
 ## The merge rule
 
-A change merges only when all of these are true:
+A merge is the one step that is hard to take back, and it lands on everyone else's work. So a change merges only when all of these are true:
 
 1. Two reviews from two families other than the builder's, both on the **final** round.
 2. No High anywhere, and no Medium in the lines this change touches.
@@ -50,28 +56,29 @@ A change merges only when all of these are true:
 4. Green CI on the pull request.
 5. The merge queue tested it against the latest main and passed.
 
-Notes on the rule:
+A rule that blocks on every small note stalls the lab, so the owner's rule has deliberate limits:
 
 - **Lows do not block.** A HOLD that lists only Lows meets the rule. Fix them in the next change or note them.
-- **A Medium in untouched code** (not a security issue) does not block. It becomes a tracked follow-up. Highs and Mediums in changed lines always block.
-- **Changes with no product code** (tests, docs, scripts) can use a lighter rule: one independent review plus green CI. Write that into your standing brief if you want it.
+- **A Medium in untouched code** (not a security issue) does not block. It becomes a tracked follow-up. Highs, and Mediums in changed lines, always block.
 - **The orchestrator may merge by itself** only when every point holds, and only if your standing brief says so.
+
+> **Your choice:** changes with no product code (tests, docs, scripts) can use a lighter rule, such as one independent review plus green CI. The owner allows that. If you prefer to approve every merge yourself, say so in the standing brief and the orchestrator will ask.
 
 ## The size rule
 
-Keep each change to about **250 lines of product code** (tests and docs not counted).
+Big changes go round in circles. Each review reads the whole growing branch and finds new faults in lines that had not changed, and each fix round adds more lines with more faults. In one bad week the owner's lab ran about 110 builds and closed few goals, because branches had grown past their limits and too many lanes ran at once. Small changes usually pass in one or two rounds, because a reviewer can hold the whole change in mind.
 
-Why: a big change goes round in circles. Each review reads the whole growing branch, finds new faults in lines that had not changed, and the fix round adds more lines with more faults. In one bad week the owner's lab ran about 110 builds and closed few goals, because branches had grown past their limits and too many lanes ran at once. Small changes usually pass in one or two rounds.
+So keep each change to about **250 lines of product code** (tests and docs not counted), and add these limits:
 
-Rules that go with it:
+- **At most about four lanes of work at once,** so tracks finish instead of all moving slowly.
+- **Lines counted with normal formatting.** A builder once squeezed under a line limit by packing logic and turning off the formatter; the spec now forbids that.
+- **A simpler rule before a new moving part.** When a fix needs a new background task, restart or watcher, first ask whether a static rule removes the need, because a new moving part in a fix round usually costs another round.
 
-- **At most about four lanes of work at once.** Finish few tracks rather than start many.
-- **Count lines the normal way.** A builder once squeezed under a line limit by packing logic and turning off the formatter. The spec now forbids that.
-- **When a fix needs a new moving part** (a background task, a restart, a watcher), first ask whether a simpler static rule removes the need. A new moving part in a fix round usually costs another round.
+> **Your choice:** 250 lines is where the owner's reviews stopped converging, not a law. A smaller limit means more pieces and more merges; a larger one means fewer pieces and more rounds each. If your rounds keep growing, lower the limit. If small changes merge in one round every time, you may raise it a little.
 
 ## How to split a big change
 
-Split by what can merge on its own and leave main working:
+A split only helps if each piece can merge on its own and leave main working. These patterns do that:
 
 | Pattern | Example |
 |---|---|
@@ -85,44 +92,44 @@ Each piece gets its own spec, its own reviews and its own receipts.
 
 ## Stacked pieces
 
-When piece 2 needs piece 1 before piece 1 has merged, stack it: build piece 2 on piece 1's branch.
+Waiting for piece 1 to merge before starting piece 2 leaves builders idle. Stacking avoids the wait: piece 2 is built on piece 1's branch while piece 1 is still in review.
 
 ```mermaid
 flowchart LR
     main["main"] --> p1["piece 1<br/>PR open"] --> p2["piece 2<br/>built on piece 1"] --> p3["piece 3<br/>built on piece 2"]
 ```
 
-Rules for stacks:
+A stack goes wrong when an upper piece is built on an old version of a lower one, so:
 
 - **Stack on the newest head.** If piece 1 gets a fix round, merge piece 1's new head into piece 2 before building piece 2's next round. A stack built on an old head re-creates bugs the base already fixed.
-- **Refresh from the bottom, in order.** Merge piece 1 into 2, then 2 into 3.
-- **Check open pull requests before writing a spec.** A plan written from main alone cannot see work already in flight. Before assigning a piece, list the open PRs for the same goal and stack on them, or you build the same thing twice.
+- **Refresh from the bottom, in order:** piece 1 into 2, then 2 into 3.
+- **Check open pull requests before writing a spec.** A plan written from main alone cannot see work already in flight, so list the open PRs for the same goal and stack on them, or you build the same thing twice.
 - **Trial-merge lanes that are close to merging** before the first one lands, so you see conflicts early.
-- **A merge of main into a branch that resolves conflicts needs its own review.** A non-builder family reads the merge (`git show --remerge-diff`) before it goes forward.
+- **Have a non-builder family read any merge of main that resolved conflicts** (`git show --remerge-diff`) before it goes forward, because conflict fixes are new code nobody reviewed.
 
 ## Receipts at the exact head
 
-A receipt is a full test-suite run at one exact commit, saved with that commit's hash, the host, the pass and fail counts, the exit code and the time. [scripts/receipt-remote.sh](../scripts/receipt-remote.sh) makes one.
+A test run of an older commit proves nothing about the new one: one commit of difference is enough to break a test. A receipt is therefore tied to one exact commit and saved with its hash, the host, the pass and fail counts, the exit code and the time. [scripts/receipt-remote.sh](../scripts/receipt-remote.sh) makes one.
 
-Why exact: a receipt for an older commit proves nothing about the new one. One commit of difference is enough to break a test.
+Each of these rules closes a way a receipt once lied in the owner's lab:
 
-Rules:
-
-- **Commit first, then run the receipt.** A receipt of a working folder with uncommitted changes is not a receipt of anything.
-- **Run the full suite, never a name filter.** Filters miss tests in other modules that read the files you changed. In the owner's lab two reviewers passed a change whose full-suite run then found two failing tests.
+- **Commit first, then run the receipt.** A run of a folder with uncommitted changes is not a receipt of anything.
+- **Run the full suite, never a name filter.** Filters miss tests in other modules that read the files you changed. Two reviewers once passed a change whose full-suite run then found two failing tests.
 - **Check the count is the size you expect.** A suite that "passed" in a fraction of its usual time may have run zero tests because the disk was full or a step was cut off. The receipt script marks a run with too few results as INCOMPLETE.
 - **Read the exit code of every step,** not just the test counts. A suite can pass while its lint step failed.
-- **Mac and Linux at the same commit.** Some bugs live on one platform only. A platform port that compiles cleanly can still fail many tests when actually run there.
-- **One suite per machine at a time.** Overlapping suites cause false failures. A failure from an overlapping run is unproven until a solo rerun.
+- **Test Mac and Linux at the same commit.** Some bugs live on one platform only, and a port that compiles cleanly can still fail many tests when actually run there.
+- **Run one suite per machine at a time.** Overlapping suites cause false failures, so a failure from an overlapping run is unproven until a solo rerun.
 
 ## Testing against the latest main
 
-A pull request's CI tests the PR **merged with the current main**, not the branch alone. Main keeps moving, so a branch that was green yesterday can fail today.
+Main keeps moving, so a branch that was green yesterday can fail today. A pull request's CI tests the PR **merged with the current main**, not the branch alone, and that is the result that counts. To stay ahead of it:
 
 - **Use a merge queue.** It tests each PR against the latest main, plus anything ahead of it in the queue, before it lands.
-- **Before the final receipt, merge current main into the branch.** Especially after any merge that added a test which checks the whole codebase.
-- **After each merge, check main's own CI.** Two PRs can each pass alone and break main together. If main goes red, every PR after it inherits the failure. When a PR fails a test it does not touch, check main first before calling it flaky.
-- **Hold other pushes while a PR sits in the merge queue.** Each push starts a CI run that competes for the same runners.
-- **A cancelled check is not a pass.** Treat a check GitHub cancelled (for example, at its time limit) as a failure until a rerun says otherwise.
+- **Merge current main into the branch before the final receipt,** especially after any merge that added a test which checks the whole codebase.
+- **Check main's own CI after each merge.** Two PRs can each pass alone and break main together, and then every later PR inherits the failure. When a PR fails a test it does not touch, check main first before calling it flaky.
+- **Hold other pushes while a PR sits in the merge queue,** because each push starts a CI run that competes for the same runners.
+- **Treat a cancelled check as a failure** (for example, one GitHub stopped at its time limit) until a rerun says otherwise.
+
+How a mission becomes these changes in the first place, and how merged changes are counted as progress, is in [17 · From mission to merge](17-mission-to-merge.md). How CI and the merge queue are set up is in [19 · GitHub CI](19-github-ci.md).
 
 Next: [05 · Operations](05-operations.md)
