@@ -26,7 +26,7 @@ The owner's two groups of machines have different hardware and different jobs, b
 | Machines | Model | Engine | Job today |
 |---|---|---|---|
 | 4 x NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/) | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) | **TensorFold** (no-spin build), the model split across all four over an RDMA ring on the fast switch | Second reviewer on every change, plus design work |
-| 2 x Mac Studio (Apple M5 Ultra, 512 GB each) | [GLM-5.3-Flash](https://huggingface.co/zai-org) (320B mixture-of-experts, 18B active) | **TensorFold**, the model split across both Macs | Tests only since late November |
+| 2 x Mac Studio (Apple M5 Ultra, 512 GB each) | [GLM-5.3-Flash](https://huggingface.co/zai-org) (320B mixture-of-experts, 18B active) | **TensorFold**, the model split across both Macs | Building or reviewing |
 
 [TensorFold](https://github.com/ashhart/TensorFold) is an open LLM inference engine for Metal, CUDA and Vulkan, maintained by GitHub user [ashhart](https://github.com/ashhart). TensorFold's maintainer added the lab's M5 Ultra results to TensorFold's recipe table, credited to SashaMIT.
 
@@ -38,11 +38,11 @@ Engines that link machines often keep threads spinning, checking for new data as
 
 **On the Mac Studios,** TensorFold serves GLM-5.3-Flash across both machines. The owner published the results in a public repo: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB), with prefill speed, output speed and multi-user throughput. A fresh agent given only that public repo reproduced its one-Mac result. The lab also tested [MLX-Serve](https://github.com/ddalcu/mlx-serve) as a comparison.
 
-GLM was tried as a builder and paused after a build timed out. Since late November it is for tests only, and most Studio time goes to full test-suite runs, because receipts are what let changes merge.
+GLM on the Studios is an option for building or reviewing. When the Studios are busy with full test-suite runs, those come first, because receipts are what let changes merge.
 
 ## Coding, reviewing, or both
 
-An engine choice is not a role choice. Once a model is served locally with unlimited tokens, it can write code, review it, or do both, and the lab moves it between roles as needs change. Today the Sparks review every change and write designs, the Mac Studios run full test suites, and GLM is in test use. In mid-November DeepSeek on the Sparks also built code for top jobs, and from 22 to 25 Nov GLM on the Studios built code and reviewed, until its builds were paused after timeouts and the cloud builders took over building. Any local model can go back to building through the same builder lane.
+An engine choice is not a role choice. Once a model is served locally with unlimited tokens, it can write code, review it, or do both, and the lab moves it between roles as needs change. DeepSeek on the Sparks and GLM on the Studios can each take a builder or a reviewer slot, through the same builder lane and review rules as any cloud model.
 
 A large-memory machine can also do several jobs at once: a Mac Studio with 512 GB can serve a model while running builds and tests, and the owner approved that. A model beside a full test suite slows the test run, though, so protect the test run (fresh checkout at the exact commit, its own build folder), cap builds while it runs, and give each machine a main job.
 

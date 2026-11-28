@@ -10,12 +10,12 @@ When one AI plans, writes and approves its own work, its mistakes go straight th
 |---|---|---|---|
 | **Owner** | You | Sets goals, makes decisions, logs in to tools, approves anything public, costly or destructive | Babysits jobs |
 | **Orchestrator** | [Claude Code](https://github.com/anthropics/claude-code), Opus, high effort, on an always-on Mac | Plans, writes specs, assigns jobs, checks every result, commits for sandboxed builders, makes tiny merge fixes, opens PRs, merges under written rules, reports in plain words | Writes most of the code; acts outside its standing brief |
-| **Main builder** | [Grok](https://x.ai), via [Cursor](https://cursor.com/cli)'s agent CLI (cloud) today; [DeepSeek](https://huggingface.co/deepseek-ai) on the local Sparks filled this slot in mid-November | Writes most of the code, one spec at a time, in its own git worktree, and commits locally | Push, merge, review |
-| **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex) (cloud) today; GLM on the local Mac Studios filled this slot from 22 to 25 November | Test fixes, smaller slices, designs. Its sandbox cannot commit or reach other machines, so the orchestrator commits for it | Push, merge, review its own work |
+| **Main builder** | [Grok](https://x.ai), via [Cursor](https://cursor.com/cli)'s agent CLI (cloud) or [DeepSeek](https://huggingface.co/deepseek-ai) V4 Flash on DGX Sparks (local) | Writes most of the code, one spec at a time, in its own git worktree, and commits locally | Push, merge, review |
+| **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex) (cloud) or GLM-5.3-Flash on Mac Studios (local) | Test fixes, smaller slices, designs. Its sandbox cannot commit or reach other machines, so the orchestrator commits for it | Push, merge, review its own work |
 | **First reviewer** | [Gemini CLI](https://github.com/google-gemini/gemini-cli) (cloud): fast model by default, strongest model for the hardest reviews | Reviews every change; also did an independent audit of the whole program | Edit the code it reviews |
 | **Second reviewer** | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) on 4 x [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/), served by [TensorFold](https://github.com/ashhart/TensorFold) (local) | The second review family on every change, plus design work | Edit the code it reviews; get briefs with secrets in them |
 | **Test machines** | 2 x Mac Studio and an x86 Linux box (local) | Every full test-suite run, at the exact commit, saved as a receipt | Test a commit other than the one named |
-| **Local model** | [GLM-5.3-Flash](https://huggingface.co/zai-org) on the Mac Studios, served by TensorFold (local): builder and reviewer in late November, test use today | Test use only since late November. It was tried as a builder and paused after a build timed out | Build production code today |
+| **Local model** | [GLM-5.3-Flash](https://huggingface.co/zai-org) on the Mac Studios, served by TensorFold (local): a local builder or reviewer option | A local option for building or reviewing | Build production code today |
 | **GitHub** | Pull requests, CI, merge queue | Final automatic proof, tested against the latest main | Merge anything with a red check |
 
 ### The orchestrator is a manager, not a typist
@@ -85,9 +85,9 @@ A machine with no per-token bill is wasted if it is locked into one role while o
 
 - the Sparks (DeepSeek) review every change and write designs;
 - the Mac Studios run full test suites;
-- GLM on the Studios is in test use.
+- GLM on the Studios can take a builder or reviewer slot.
 
-It has been different before. In mid-November DeepSeek on the Sparks was also a builder, writing code for top jobs. From 22 to 25 Nov GLM on the Studios built code and reviewed. Its builds were paused after timeouts, and the cloud builders (Grok via Cursor, Codex) took over building. The lab can switch a local model back to building at any time, through the same builder lane and the same rules as any cloud builder (written spec, time cap, review by a different family).
+Any local model can move into a builder slot through the same builder lane and the same rules as a cloud builder (written spec, time cap, removed-line check, review by a different family).
 
 A Mac Studio with 512 GB can serve a model and run builds and tests on the same machine, and the owner approved running builders, testers and local AI together on the Studios. The lab learned that a model running beside a full test suite slows the test run, so sharing needs care:
 

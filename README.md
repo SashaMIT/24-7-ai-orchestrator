@@ -65,20 +65,19 @@ Two things wake the orchestrator: a heartbeat every 15 minutes, and the alert lo
 
 ## Who does what
 
-Every role in the lab is a slot, not a fixed product. Any slot can be filled by a cloud AI or by a model on your own hardware, and you can move a slot between them whenever your hardware, quotas or results change. The only fixed rules are that every worker has one clear job and none approves its own work. Here is how the owner's lab fills each slot today, and what it has also run locally:
+Every role in the lab is a slot, not a fixed product: each one can be filled by a cloud AI or by a model on your own hardware, and you can move a slot between them whenever your hardware, quotas or results change. The only fixed rules are that every worker has one clear job and none approves its own work, so a reviewer always comes from a different AI family than the builder. The options this lab uses for each slot:
 
-| Role | Today in the owner's lab | Also run locally in this lab | What the role does |
+| Role | Cloud option | Local option | What the role does |
 |---|---|---|---|
-| **Orchestrator** | Claude Code (Opus, high effort), on the owner's Mac | | Plans, writes specs, assigns jobs, checks results, merges under written rules, reports in plain words |
-| **Main builder** | [Grok](https://x.ai), via [Cursor](https://cursor.com/cli)'s agent CLI (cloud) | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) on the 4 DGX Sparks wrote code for top jobs in mid-November | Writes the code, one spec at a time, in its own git worktree, and never pushes |
-| **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex) (cloud) | [GLM-5.3-Flash](https://huggingface.co/zai-org) on the Mac Studios built code from 22 to 25 November | Test fixes, smaller slices, designs |
-| **First reviewer** | [Gemini CLI](https://github.com/google-gemini/gemini-cli) (cloud) | GLM-5.3-Flash on the Mac Studios reviewed, after its strict-prompt calibration | Reviews every change; also audits the whole program |
-| **Second reviewer** | DeepSeek V4 Flash on the 4 DGX Sparks (local, [TensorFold](https://github.com/ashhart/TensorFold)) | (local today) | The second review family on every change, plus designs |
-| **Test machines** | 2 x Mac Studio and an x86 Linux box (local) | (local today) | Every full test-suite run, at the exact commit |
+| **Orchestrator** | [Claude Code](https://github.com/anthropics/claude-code) (Opus, high effort) | | Plans, writes specs, assigns jobs, checks results, merges under written rules, reports in plain words |
+| **Main builder** | [Grok](https://x.ai), via [Cursor](https://cursor.com/cli)'s agent CLI | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) on DGX Sparks, served by [TensorFold](https://github.com/ashhart/TensorFold) | Writes the code, one spec at a time, in its own git worktree, and never pushes |
+| **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex) | [GLM-5.3-Flash](https://huggingface.co/zai-org) on Mac Studios, served by TensorFold | Test fixes, smaller slices, designs |
+| **First reviewer** | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | GLM-5.3-Flash on Mac Studios, with the strict review prompt | Reviews every change; also audits the whole program |
+| **Second reviewer** | Codex CLI or Gemini CLI, whichever is not the builder's family | DeepSeek V4 Flash on DGX Sparks | A second, independent review of every change, plus designs |
+| **Test machines** | GitHub CI runners | Mac Studios and an x86 Linux box | Every full test-suite run, at the exact commit |
 | **Owner** | You, on your phone | | Goals, decisions, logins, approvals |
 
-Today the owner runs building in the cloud and keeps reviews, designs and every test run local. That is a choice for this month's quotas and jobs, not a limit: both local models have written code in this lab through the same builder lane (written spec, time cap, removed-line check, review by another family), and either can take a builder slot again. See [01 Concepts](docs/01-concepts.md) for how to decide, and [07 Lessons](docs/07-lessons.md) for what running local coders taught us.
-
+Pick per slot. Local models give unlimited tokens and keep your code in the building; cloud models give the strongest results today without hardware. Every local option above runs through the same builder lane and review rules as the cloud ones (written spec, time cap, removed-line check, review by another family). See [01 Concepts](docs/01-concepts.md) for how to decide, and [07 Lessons](docs/07-lessons.md) for what running local coders and reviewers taught us.
 
 ---
 
