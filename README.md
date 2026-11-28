@@ -2,6 +2,8 @@
 
 An AI coding assistant that waits for you to type is idle most of the day, and one that checks its own work lets its own mistakes through. This repo is a blueprint for the alternative: a hybrid AI lab where one Claude Code session runs around the clock as the lead engineer and keeps a team of always-on local machines busy alongside frontier coding AIs. Your own machines review every change, design the next steps and run every full test suite, with unlimited tokens and your code never leaving the building; cloud AIs write the builds and give each change a second review from a different AI family. Nothing merges until both reviews and the full local test runs pass, and the lead engineer reports to you in plain words. You steer it from your phone and approve anything that matters. It covers the setup, the specs and the strategy, written so you can start from zero with one Mac and grow from there.
 
+The pattern works with whatever local hardware you have: one Mac, a gaming PC with an NVIDIA card, a rack of GPU servers, or a mix. Nothing here depends on a particular brand or model; the orchestrator only needs to reach each machine over ssh or an OpenAI-compatible API. To keep it concrete, every guide uses the owner's own lab as the worked example (two Mac Studios, four DGX Sparks, a Linux box and an always-on Mac), and each one says what to change for a smaller or different setup.
+
 ---
 
 ## Why hybrid
