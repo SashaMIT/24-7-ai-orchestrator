@@ -12,11 +12,14 @@ Then, one step at a time, checking each works before the next:
 
 1. Check this Mac will not sleep and restarts after a power cut (pmset). Tell me any
    command that needs sudo; I will run it.
-2. Check templates/ is copied into ~/office/templates, then adapt the template scripts in ~/office/scripts to this lab. Explain each one to me
+2. Check templates/ is copied into ~/office/templates, put this lab's settings in ~/office/lab.env
+   (no keys in it; read them from the Keychain), then adapt the template scripts in ~/office/scripts.
+   Always call them as `bash scripts/<name>.sh` with flags, never with VAR=... in front, so my
+   allow list matches and nothing waits for my approval at night. Explain each one to me
    in two plain sentences before you use it.
-3. Set up the heartbeat: every 15 minutes run scripts/heartbeat-check.sh and act on
+3. Set up the heartbeat: every 15 minutes run bash scripts/heartbeat-check.sh and act on
    every ACTION line. Prove it reaches this session.
-4. Start the alarms (scripts/alert-watch.sh and scripts/idle-alarm.sh) with your
+4. Start the alarms (bash scripts/alert-watch.sh and bash scripts/idle-alarm.sh) with your
    background-task feature, and re-arm each one every time it wakes you.
 5. Set up [Cursor agent CLI / Codex CLI / the local model at http://GPU_HOST:PORT/v1] as a builder with scripts/run-build.sh.
    I have already logged in. Run one tiny test spec.

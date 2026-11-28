@@ -5,14 +5,17 @@
 # run-build.sh: start one builder on one spec, in its own git worktree,
 # and write exactly one "ended: BUILD ..." line to the alert log.
 #
-#   run-build.sh <family> <job> <spec.md> [base-ref]
-#   run-build.sh cursor    login-r1 ~/office/specs/login-r1.md origin/main
-#   run-build.sh cursor    login-r2 ~/office/specs/login-r2.md   # fix round, same worktree
-#   run-build.sh local-omp login-r3 ~/office/specs/login-r3.md   # a local model builds
+#   bash scripts/run-build.sh <family>[:<kind>] <job> <spec.md> [base-ref]
+#   bash scripts/run-build.sh cursor             login-r1 ~/office/specs/login-r1.md origin/main
+#   bash scripts/run-build.sh cursor             login-r2 ~/office/specs/login-r2.md   # fix round
+#   bash scripts/run-build.sh deepseek:local-omp login-r3 ~/office/specs/login-r3.md   # local model
 #
-# Families: cursor (Grok via Cursor's agent CLI), codex (Codex CLI), local-omp
-# (oh-my-pi driving a local model: $OMP_MODEL as provider/model, provider set to
-# your local OpenAI-compatible endpoint per omp's docs; $OMP_HOST is the lock name).
+# The FAMILY (cursor, codex, deepseek, glm, ...) is the AI family: it names the pid file and
+# is what the cross-family review rule compares. The KIND says how to run it: cursor
+# (Grok via Cursor's agent CLI), codex (Codex CLI), local-omp (oh-my-pi driving a local
+# model: $OMP_MODEL as provider/model, provider set to your local endpoint per omp's docs;
+# $OMP_HOST is the lock name). Without ":kind", the kind is the family name.
+# Settings (REPO, OMP_MODEL, ...) come from $OFFICE/lab.env, so calls need no VAR= prefixes.
 # The worktree is the job name minus a trailing -rN, so fix rounds reuse it.
 # The builder pre-flight checklist is appended to every spec, because a builder
 # inside its worktree cannot read the office folder. A pre-push hook (docs/03)
@@ -23,13 +26,17 @@ set -uo pipefail
 OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 REPO="${REPO:-}"                     # your local clone, for example ~/code/YOUR_REPO
 WORKTREES="${WORKTREES:-$HOME/code/worktrees}"
 CAP_HOURS="${CAP_HOURS:-6}"          # wall-clock limit for one build
 AUTO_ROUND="${AUTO_ROUND:-1}"        # 1 = run on-round-done.sh after a clean DONE
 PREFLIGHT="${PREFLIGHT:-$OFFICE/templates/builder-preflight.md}"
 
-fam="${1:?family}"; job="${2:?job name}"; spec="${3:?spec file}"; base="${4:-origin/main}"
+slot="${1:?family[:kind]}"; job="${2:?job name}"; spec="${3:?spec file}"
+fam="${slot%%:*}"; kind="${slot#*:}"
+base_given=0; [ -n "${4:-}" ] && base_given=1; base="${4:-origin/main}"
 if [[ "$job" =~ ^(.+)-r[0-9]+$ ]]; then wt="$WORKTREES/${BASH_REMATCH[1]}"; else wt="$WORKTREES/$job"; fi
 log="$OFFICE/logs/build-$job.log"
 pidf="$OFFICE/running/${fam}__${job}.pid"
@@ -37,7 +44,7 @@ ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: BUILD $job $fam $*" >> "$ALERTS
 mkdir -p "$OFFICE/logs" "$OFFICE/running" "$WORKTREES"
 
 # A local model takes one job per machine: re-run under that machine's lock.
-if [ "$fam" = local-omp ] && [ -z "${HOLDING_BUILD_LOCK:-}" ]; then
+if [ "$kind" = local-omp ] && [ -z "${HOLDING_BUILD_LOCK:-}" ]; then
   export HOLDING_BUILD_LOCK=1; exec bash "$HERE/queue-lock.sh" "${OMP_HOST:-omp}" bash "$0" "$@"
 fi
 
@@ -51,20 +58,26 @@ else
   git -C "$REPO" fetch -q origin 2>/dev/null || true
   git -C "$REPO" worktree prune      # forget worktrees that were moved aside
   br="build/$(basename "$wt")"
-  if git -C "$REPO" show-ref -q --verify "refs/heads/$br"; then add=("$wt" "$br"); else add=(-b "$br" "$wt" "$base"); fi
+  if git -C "$REPO" show-ref -q --verify "refs/heads/$br"; then
+    # Reusing an existing build branch: an explicit base-ref that disagrees is a mistake, not a hint.
+    if [ "$base_given" = 1 ] && [ "$(git -C "$REPO" rev-parse "$br")" != "$(git -C "$REPO" rev-parse "$base" 2>/dev/null)" ]; then
+      ended "REFUSED (branch $br exists at another commit than $base; drop the base-ref to reuse it, or rename the branch)"; exit 1
+    fi
+    add=("$wt" "$br")
+  else add=(-b "$br" "$wt" "$base"); fi
   git -C "$REPO" worktree add -q "${add[@]}" || { ended "REFUSED (git worktree add failed)"; exit 1; }
 fi
 start_head=$(git -C "$wt" rev-parse HEAD)
 prompt="$(cat "$spec"; printf '\n\n'; cat "$PREFLIGHT")"
 
-case "$fam" in
+case "$kind" in
   codex)  # --add-dir lets the sandbox write the shared .git of a linked worktree, so Codex can commit
     gitdir=$(cd "$wt" && cd "$(git rev-parse --git-common-dir)" && pwd)
     cmd=(codex exec -m "${CODEX_MODEL:-gpt-6-astra}" -c model_reasoning_effort=xhigh \
          --sandbox workspace-write --add-dir "$gitdir" -C "$wt" "$prompt") ;;
   cursor) cmd=(cursor-agent -p --model "${CURSOR_MODEL:-grok-4.7-xhigh}" --output-format text "$prompt") ;;
   local-omp) cmd=(omp -p --no-session --cwd "$wt" --model "${OMP_MODEL:?set OMP_MODEL}" "$prompt") ;;
-  *)      ended "REFUSED (unknown family '$fam'; add it to run-build.sh)"; exit 1 ;;
+  *)      ended "REFUSED (unknown kind '$kind'; add it to run-build.sh)"; exit 1 ;;
 esac
 
 wip() {   # staged, unstaged and untracked work, so nothing is lost if the builder dies

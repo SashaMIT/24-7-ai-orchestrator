@@ -16,6 +16,8 @@
 set -euo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
 POINTER="$OFFICE/state/alerts.handled"
 PIDFILE="$OFFICE/alarms/alert-watch.pid"
@@ -41,6 +43,7 @@ deadline=$(( $(date +%s) + MAX_HOURS * 3600 ))
 
 while :; do
   now=$(count)
+  [ "$now" -ge "$start" ] || start=0     # the log was rotated while we waited: read from its top
   if [ "$now" -gt "$start" ]; then
     sleep "$SETTLE_SEC"; now=$(count)
     echo "alert-watch: new alert lines ($((start + 1)) to $now):"

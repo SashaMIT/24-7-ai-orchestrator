@@ -4,8 +4,8 @@
 # queue-lock.sh: run a command while holding a named lock, so heavy jobs
 # on one machine queue up instead of overlapping.
 #
-#   queue-lock.sh <lock-name> <command> [args...]
-#   queue-lock.sh GPU_HOST ./my-long-model-job.sh
+#   bash scripts/queue-lock.sh <lock-name> <command> [args...]
+#   bash scripts/queue-lock.sh GPU_HOST ./my-long-model-job.sh
 #
 # receipt-remote.sh and run-review.sh already take their own host lock;
 # do not wrap them again with the same name, or they wait on themselves.

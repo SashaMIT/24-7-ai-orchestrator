@@ -129,7 +129,7 @@ Idle machines are wasted money, and a finished job that nobody follows up is the
 Two heavy jobs on one machine give false failures, and duplicate runs waste hours. In the owner's lab several watchers once started runs in the same minute, and three copies of one test run hit a machine at once. A lock per machine makes heavy jobs queue instead. [scripts/queue-lock.sh](../scripts/queue-lock.sh) wraps any command:
 
 ```bash
-scripts/queue-lock.sh GPU_HOST ./my-long-model-job.sh
+bash scripts/queue-lock.sh GPU_HOST ./my-long-model-job.sh
 ```
 
 [receipt-remote.sh](../scripts/receipt-remote.sh) and [run-review.sh](../scripts/run-review.sh) (for local endpoints) already take their machine's lock themselves, so do not wrap them again under the same name. Local model jobs and test runs on the same machine share one lock name (the host name; set `<NAME>_HOST` or `OMP_HOST` to match), so a model job never overlaps a full test run there. If you choose to run a model beside test runs on a big machine (a Mac Studio can), give the model jobs their own lock name instead and protect the test run as described in [01 · Concepts](01-concepts.md#local-machines-can-code-review-or-both).
@@ -176,6 +176,11 @@ Everything the lab writes keeps growing: the alert log, reviews, receipts, brief
 - **Rotate `alerts.log` only when everything in it has been delivered** (the line count equals `state/alerts.handled`): move it to an archive name, start an empty log, and write `0` to the pointer. The watcher also treats a log shorter than the pointer as rotated and starts from the top.
 - **Prune finished worktrees and branches** after their pull requests merge: `git worktree remove` for clean ones, `git worktree prune` for ones already moved aside, then delete merged branches. Never remove a folder a running job names, and never a folder whose `.git` is a directory.
 - **Archive reviews, receipts and briefs** older than a few weeks to the NAS, by month, rather than deleting them; they are the evidence behind booked checks.
+- **Clear `running/*.dead` files** once the heartbeat has reported them and you have followed up: each one marks a job that died without its ended line, so read it before moving it to the archive.
+
+## One settings file, no command prefixes
+
+An allow list matches the start of a command. A call such as `TEST_CMD=... bash scripts/receipt-remote.sh` does not start with `bash scripts/`, so it would stop at an approval prompt, the one thing that must never happen at night. So every script reads its settings (REPO, CHECK_CMD, TEST_CMD, REVIEWERS, TEST_HOSTS, REPO_SLUG, model names and endpoints) from one file, `~/office/lab.env`, and per-call choices are flags (`--delta-from`, `--receipts later`, `--clean`, `--cwd`). The orchestrator always calls `bash scripts/<name>.sh ...` from the office folder, which is exactly what [templates/claude-settings.json](../templates/claude-settings.json) allows. Keys never go in `lab.env`: let it read them at run time, for example `SPARKS_KEY="$(security find-generic-password -w -s lab-sparks)"` on macOS (see [06 · Safety](06-safety.md#secrets-for-jobs-that-run-without-you)).
 
 ## Night rules
 

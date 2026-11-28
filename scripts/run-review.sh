@@ -5,10 +5,14 @@
 # run-review.sh: send one brief to one reviewer and write exactly one
 # "ended: VERDICT ..." line to the alert log (PASS, HOLD, REFUSED, ...).
 #
-#   run-review.sh <family>:<kind> <job> <brief.md>
-#   run-review.sh gemini:gemini-fast     login-r2 ~/office/briefs/login-r2.md
-#   run-review.sh deepseek:local-SPARKS  login-r2 ~/office/briefs/login-r2.md
-#   run-review.sh deepseek:local-omp     login-r2 ~/office/briefs/login-r2.md
+#   bash scripts/run-review.sh <family>:<kind> <job> <brief.md> [--cwd <worktree>]
+#   bash scripts/run-review.sh gemini:gemini-fast    login-r2 briefs/login-r2.md --cwd ~/code/worktrees/login
+#   bash scripts/run-review.sh deepseek:local-SPARKS login-r2 briefs/login-r2.md
+#   bash scripts/run-review.sh deepseek:local-omp    login-r2 briefs/login-r2.md --cwd ~/code/worktrees/login
+#
+# Every reviewer runs inside the worktree under review (--cwd, or REVIEW_CWD from
+# on-round-done.sh), so it can read the callers of what changed; with neither, inside a
+# fresh empty folder. Never inside the office folder, which holds private notes.
 #
 # Kinds:
 #   gemini-fast / gemini-strong  Gemini via the Antigravity CLI ($GEMINI_FAST_MODEL /
@@ -26,6 +30,8 @@ set -uo pipefail
 OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 MAX_MIN="${MAX_MIN:-90}"              # time limit for a local endpoint answer
 ARGV_MAX_KB="${ARGV_MAX_KB:-100}"     # bigger briefs go on standard input, never argv
 # Things that must never reach a cloud reviewer: home paths, private keys, common token
@@ -34,6 +40,8 @@ PRIVATE_RE="${PRIVATE_RE:-$HOME/|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0
 [ -n "${PRIVATE_EXTRA:-}" ] && PRIVATE_RE="$PRIVATE_RE|$PRIVATE_EXTRA"
 
 slot="${1:?family:kind}"; job="${2:?job}"; brief="${3:?brief file}"
+[ "${4:-}" = --cwd ] && REVIEW_CWD="${5:?folder}"
+case "$brief" in /*) ;; *) brief="$(cd "$(dirname "$brief")" 2>/dev/null && pwd)/$(basename "$brief")" ;; esac
 fam="${slot%%:*}"; kind="${slot#*:}"
 out="$OFFICE/reviews/$fam-$job.txt"
 ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: VERDICT $job $fam $*" >> "$ALERTS"; }
@@ -55,7 +63,10 @@ if [[ "$kind" != local-* ]] && grep -Eq -- "$PRIVATE_RE" "$brief"; then
 fi
 
 pidf="$OFFICE/running/${fam}__${job}.pid"
-echo "$$ $out" > "$pidf"; trap 'rm -f "$pidf"' EXIT
+tmpdir=""
+if [ -n "${REVIEW_CWD:-}" ]; then rdir="$REVIEW_CWD"; else tmpdir=$(mktemp -d); rdir="$tmpdir"; fi
+cd "$rdir" 2>/dev/null || { ended "REFUSED (review folder missing: $rdir)"; exit 1; }
+echo "$$ $out" > "$pidf"; trap 'rm -f "$pidf"; [ -n "$tmpdir" ] && rm -rf "$tmpdir"' EXIT
 big=0; [ "$(wc -c < "$brief")" -gt $((ARGV_MAX_KB * 1024)) ] && big=1
 ask="Follow the review brief on standard input exactly. Print the review; write no file."
 
@@ -67,10 +78,10 @@ case "$kind" in
     if [ "$big" = 1 ]; then agy -p "$ask" --mode plan --sandbox --model "$m" --output-format text < "$brief" > "$out" 2>&1
     else agy -p "$(cat "$brief")" --mode plan --sandbox --model "$m" --output-format text > "$out" 2>&1; fi ;;
   codex)   # "-" makes codex exec read the prompt from standard input
-    codex exec --sandbox read-only --skip-git-repo-check - < "$brief" > "$out" 2>&1 ;;
+    codex exec --sandbox read-only --skip-git-repo-check -C "$rdir" - < "$brief" > "$out" 2>&1 ;;
   local-omp)   # a local agent reads the brief file itself: nothing leaves the machine.
     # Give it the narrowest working folder (the worktree under review), never the office.
-    omp -p --no-session --cwd "${REVIEW_CWD:-$(dirname "$brief")}" --model "${OMP_MODEL:?set OMP_MODEL}" \
+    omp -p --no-session --cwd "$rdir" --model "${OMP_MODEL:?set OMP_MODEL}" \
       "Read the review brief at $brief and follow it exactly. Print the review; write no file." > "$out" 2>&1 ;;
   local-*)
     n="${kind#local-}"; u="${n}_URL"; m="${n}_MODEL"; k="${n}_KEY"
@@ -84,6 +95,7 @@ case "$kind" in
     if [ "$rc" -ne 0 ]; then   # surface network, timeout and HTTP errors instead of a blank review
       ended "FAILED (endpoint error, curl exit $rc: $(head -c 160 "$out.err" | tr '\n' ' ') $(printf '%s' "$resp" | head -c 160 | tr '\n' ' '))"; exit 1
     fi
+    rm -f "$out.err"
     printf '%s' "$resp" | jq -r '.choices[0].message.content // "ERROR: no content in reply"' > "$out" 2>&1 ;;
   *) ended "REFUSED (unknown reviewer kind '$kind')"; exit 1 ;;
 esac

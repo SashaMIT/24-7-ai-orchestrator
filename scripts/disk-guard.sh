@@ -7,8 +7,8 @@
 # waits on an approval prompt. Its ACTION lines go to alerts.log, so they
 # reach the orchestrator even when nobody reads this script's output.
 #
-#   disk-guard.sh             report only: an ACTION line when low
-#   MODE=clean disk-guard.sh  also removes idle build folders until above the floor
+#   bash scripts/disk-guard.sh          report only: an ACTION line when low
+#   bash scripts/disk-guard.sh --clean  also removes idle build folders until above the floor
 #
 # Your standing brief must say that removing these build folders is
 # allowed. Anything else on disk needs the owner's yes.
@@ -16,9 +16,11 @@
 set -uo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
 FLOOR_GB="${FLOOR_GB:-40}"
-MODE="${MODE:-report}"
+MODE="${MODE:-report}"; [ "${1:-}" = --clean ] && MODE=clean
 # Space-separated glob patterns of build-output folders that are safe to delete and
 # rebuild. The patterns themselves must not contain spaces; matched paths may.
 CLEAN_GLOB="${CLEAN_GLOB:-$HOME/code/worktrees/*/target $HOME/code/worktrees/*/node_modules/.cache}"

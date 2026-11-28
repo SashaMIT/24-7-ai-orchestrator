@@ -200,7 +200,7 @@ An orchestrator that only acts when you message it is not running 24/7. Two thin
 
 The clock is a heartbeat. Every 15 minutes it runs [scripts/heartbeat-check.sh](../scripts/heartbeat-check.sh), which prints one ACTION line per problem (idle worker, alarm down, stuck job, disk low) and nothing when all is well. Any single mechanism can fail silently, so set it up two ways, each covering the other:
 
-1. **Inside the session:** a scheduled task in the Claude desktop app that targets this same session, or a recurring prompt such as `/loop 15m run scripts/heartbeat-check.sh and act on every ACTION line`.
+1. **Inside the session:** a scheduled task in the Claude desktop app that targets this same session, or a recurring prompt such as `/loop 15m run bash scripts/heartbeat-check.sh and act on every ACTION line`.
 2. **Outside the session:** a launch agent that runs the check every 15 minutes and appends any ACTION lines to `alerts.log`, which the alert watcher sees.
 
 The launch agent, saved as `~/Library/LaunchAgents/lab.heartbeat.plist` and loaded with `launchctl load`:

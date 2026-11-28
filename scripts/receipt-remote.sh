@@ -4,9 +4,9 @@
 # receipt-remote.sh: run the FULL test suite for one exact commit on a
 # test machine, save a log and a summary, write one "ended: RECEIPT" line.
 #
-#   receipt-remote.sh <ssh-host> <repo-or-worktree> <commit> <job>
-#   TEST_CMD='cargo test --workspace --no-fail-fast' \
-#     receipt-remote.sh STUDIO_1_HOST ~/code/worktrees/login HEAD login-r2
+#   bash scripts/receipt-remote.sh <ssh-host> <repo-or-worktree> <commit> <job>
+#   bash scripts/receipt-remote.sh STUDIO_1_HOST ~/code/worktrees/login HEAD login-r2
+# TEST_CMD (for example 'cargo test --workspace --no-fail-fast') comes from $OFFICE/lab.env.
 #
 # The exact commit is sent with "git archive" over ssh into a fresh folder
 # with its own build output, so uncommitted edits and a builder's folder can
@@ -20,6 +20,8 @@ set -uo pipefail
 OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 TEST_CMD="${TEST_CMD:-}"         # your FULL-suite command, never a name filter; runs on the host
 MIN_TESTS="${MIN_TESTS:-100}"    # fewer results (and no failures) = INCOMPLETE, not green
 MAX_MIN="${MAX_MIN:-240}"        # wall-clock cap for the whole suite
@@ -45,7 +47,14 @@ mkdir -p "$OFFICE/receipts" "$OFFICE/running"
 log="$OFFICE/receipts/$job-$host-$short.log"; summary="${log%.log}.txt"
 rdir="receipts/$job-$short"   # relative to the remote user's home
 pidf="$OFFICE/running/receipt__$job-$host.pid"
-echo "$$ $log" > "$pidf"; trap 'rm -f "$pidf"' EXIT   # the heartbeat sees a stuck receipt
+sp=""; cap=""
+cleanup() {   # a killed or cut-off receipt must not leave ssh, the timer or the lock behind
+  [ -n "$sp" ] && kill -TERM -- -"$sp" 2>/dev/null
+  [ -n "$cap" ] && kill -TERM -- -"$cap" 2>/dev/null
+  rm -f "$pidf"
+}
+echo "$$ $log" > "$pidf"   # the heartbeat sees a stuck receipt
+trap cleanup EXIT; trap 'exit 143' INT TERM
 
 # Probe with ssh, not ping. A failure may mean a new address or a sleeping machine.
 "${SSH[@]}" "$host" true 2>/dev/null \
@@ -57,24 +66,33 @@ git -C "$repo" archive --format=tar "$commit" \
 
 echo "commit=$commit host=$host job=$job started=$(date '+%F %T') cmd=$TEST_CMD" > "$log"
 start=$(date +%s)
-# Quoted heredoc: nothing in it expands here. The folder and TEST_CMD travel as
-# arguments ($1, $2) and TEST_CMD is evaluated on the test machine.
+# Quoted heredoc: nothing in it expands here. The folder, TEST_CMD and the cap travel
+# as arguments ($1, $2, $3). The tests run AND are capped on the test machine, so a cut
+# connection or a local kill cannot leave them running there for ever.
 set -m
-"${SSH[@]}" "$host" "bash -l -s -- $(printf '%q ' "$rdir" "$TEST_CMD")" >> "$log" 2>&1 <<'EOF' &
+"${SSH[@]}" "$host" "bash -l -s -- $(printf '%q ' "$rdir" "$TEST_CMD" "$MAX_MIN")" >> "$log" 2>&1 <<'EOF' &
 set -o pipefail
 ulimit -n 10240 2>/dev/null || true   # macOS ssh sessions start with a low open-files limit
 cd "$1" || exit 97
 clock() { python3 -c 'import time; print("clock steady=%.0f wall=%.0f" % (time.monotonic(), time.time()))' 2>/dev/null || echo "clock wall=$(date +%s)"; }
 clock   # steady vs wall clock at start and end: if they disagree, timing failures are suspect
-eval "$2"; rc=$?
+T=$(command -v timeout || command -v gtimeout || true)
+if [ -n "$T" ]; then "$T" --kill-after=60 "${3}m" bash -c "$2"; rc=$?
+else   # no timeout tool: a background timer stops the run and its children
+  bash -c "$2" & tp=$!
+  ( sleep $(( $3 * 60 )); pkill -TERM -P "$tp"; kill -TERM "$tp" ) 2>/dev/null & kp=$!
+  wait "$tp"; rc=$?; kill "$kp" 2>/dev/null
+fi
+if [ "$rc" -eq 124 ] || [ "$rc" -eq 143 ]; then echo "CUT-OFF after $3 min (on the test machine)"; fi
 clock; exit "$rc"
 EOF
 sp=$!
-( sleep $((MAX_MIN * 60)); echo "CUT-OFF after ${MAX_MIN} min" >> "$log"; kill -TERM "$sp" 2>/dev/null ) &
+# Local backstop, a little after the remote cap, in case the connection itself hangs.
+( sleep $(( (MAX_MIN + 5) * 60 )); echo "CUT-OFF after ${MAX_MIN} min" >> "$log"; kill -TERM "$sp" 2>/dev/null ) &
 cap=$!
 set +m
 wait "$sp"; rc=$?
-kill -TERM -- -"$cap" 2>/dev/null
+kill -TERM -- -"$cap" 2>/dev/null; cap=""; sp=""
 secs=$(( $(date +%s) - start ))
 
 sum() { grep -Eo "$1" "$log" | grep -Eo '[0-9]+' | awk '{s += $1} END {print s + 0}'; }

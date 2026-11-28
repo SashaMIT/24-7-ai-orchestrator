@@ -51,7 +51,7 @@ Linux hosts and WSL build boxes have their own recovery notes in [20 · Linux an
 
 **Fix:**
 1. Start a new [Claude Code](https://github.com/anthropics/claude-code) session in the office folder.
-2. Tell it: "Read STANDING-BRIEF.md and LESSONS.md, run scripts/heartbeat-check.sh, read the alert log since the last line handled, and restart the alarms."
+2. Tell it: "Read STANDING-BRIEF.md and LESSONS.md, run bash scripts/heartbeat-check.sh, read the alert log since the last line handled, and restart the alarms."
 3. It re-arms alert-watch and the idle alarm with the background-task feature, and re-checks every job.
 4. Turn Remote Control back on if needed.
 
@@ -92,7 +92,7 @@ Prevention: a UPS, `sudo pmset -a autorestart 1`, guards as login agents, and a 
 **Check:** `df -h` on the affected machine. Then find the biggest folders: usually build output folders, old worktrees and logs.
 
 **Fix:**
-1. Let the disk guard clean idle build folders (`MODE=clean scripts/disk-guard.sh`), or move old folders aside with `mv`.
+1. Let the disk guard clean idle build folders (`bash scripts/disk-guard.sh --clean`), or move old folders aside with `mv`.
 2. Never remove a folder whose `.git` is a directory, or any folder a running job uses.
 3. Re-run any receipt that ran while the disk was full. Its result is not trustworthy.
 4. Lower the number of builds that run at once, and clean build folders as soon as their work is committed.

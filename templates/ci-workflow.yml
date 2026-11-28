@@ -12,9 +12,17 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # PR runs: a new commit cancels the older run. Pushes to main: queue, never cancel a started run.
-  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  # PR runs: a new commit cancels the older run of the same PR. Pushes to main: queue, never
+  # cancel a started run. The nightly run has its own group, so it can never cancel or
+  # displace a post-merge run on main.
+  group: >-
+    ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number)
+    || (github.event_name == 'schedule' && 'nightly' || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  actions: write              # lets a failing PR job cancel the rest of its own run
 
 jobs:
   source-gate:                # fast and compile-free: formatting and script-based rules
@@ -22,6 +30,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/source-gate.sh        # your format and rule checks
+      # Cancel-on-failure: the failing job itself cancels the rest of a PR run at once.
+      # (A separate job with needs: would only start after every needed job had finished.)
+      - if: failure() && github.event_name == 'pull_request'
+        run: gh run cancel ${{ github.run_id }} -R ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   test:
     needs: source-gate
@@ -44,15 +58,8 @@ jobs:
           path: ~/.cache/build
           key: build-${{ matrix.os }}-${{ hashFiles('**/lockfile') }}
       - run: ./scripts/test-all.sh           # the full suite, never a name filter
-
-  cancel-on-failure:          # stop the rest of a PR run at the first failure
-    if: failure() && github.event_name == 'pull_request'
-    needs: [source-gate, test]
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - run: gh run cancel ${{ github.run_id }} -R ${{ github.repository }}
+      - if: failure() && github.event_name == 'pull_request'
+        run: gh run cancel ${{ github.run_id }} -R ${{ github.repository }}
         env:
           GH_TOKEN: ${{ github.token }}
 

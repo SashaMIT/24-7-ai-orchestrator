@@ -40,7 +40,7 @@ The fix loop is normal. Most changes need one or two fix rounds.
 
 ### When test runs start: alongside the reviews, or after them
 
-The diagram draws the full test suite after the reviews, because that is the rule that matters: a change needs both clean reviews and green receipts at the same commit. When the receipts actually start is a choice about scarce machines. When test hosts are free, start them alongside the reviews: [scripts/on-round-done.sh](../scripts/on-round-done.sh) does that by default (`RECEIPTS=now`), and the example day in [13 · A day in the life](13-day-in-the-life.md) runs that way. When test hosts are scarce, start them only after both reviews pass (`RECEIPTS=later`), so a change that needs a fix round does not spend an hour of test time first. Either way, a new round means new receipts at the new commit.
+The diagram draws the full test suite after the reviews, because that is the rule that matters: a change needs both clean reviews and green receipts at the same commit. When the receipts actually start is a choice about scarce machines. When test hosts are free, start them alongside the reviews: [scripts/on-round-done.sh](../scripts/on-round-done.sh) does that by default, and the example day in [13 · A day in the life](13-day-in-the-life.md) runs that way. When test hosts are scarce, start them only after both reviews pass (`--receipts later`), so a change that needs a fix round does not spend an hour of test time first. Either way, a new round means new receipts at the new commit.
 
 ### Small checks between the gates
 

@@ -3,8 +3,11 @@
 # TEMPLATE: adapt names, paths and limits to your lab before use.
 # heartbeat-check.sh: one pass over the lab. Prints one "ACTION ..." line
 # per problem and nothing when all is well. Run every 15 minutes.
-#   heartbeat-check.sh              print ACTION lines (for the session)
-#   heartbeat-check.sh --to-alerts  also append them to alerts.log (for launchd)
+#   bash scripts/heartbeat-check.sh              print ACTION lines (for the session)
+#   bash scripts/heartbeat-check.sh --to-alerts  also append them to alerts.log (launchd, systemd)
+#   bash scripts/heartbeat-check.sh --peek       look only: change nothing (idle-alarm.sh uses
+#                                                this every minute, so dead jobs stay for the
+#                                                real heartbeat to report and mark)
 # Conventions shared by the other templates:
 #   $OFFICE/running/<family>__<job>.pid  "<pid> <log path>" of a live job
 #   $OFFICE/alarms/<alarm>.pid           "<pid>" of a running alarm
@@ -15,6 +18,8 @@
 set -uo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
 POINTER="$OFFICE/state/alerts.handled"
 FAMILIES="${FAMILIES:-cursor codex gemini deepseek}"   # worker families that should always be busy
@@ -23,7 +28,8 @@ DISK_FLOOR_GB="${DISK_FLOOR_GB:-40}"
 STUCK_MIN="${STUCK_MIN:-45}"            # job log unchanged this long = stuck
 SKIP_STUCK="${SKIP_STUCK:-}"            # space-separated job names that wait by design
 REPO_SLUG="${REPO_SLUG:-}"              # e.g. YOUR_ORG/YOUR_REPO to check main's CI with gh
-to_alerts=0; [ "${1:-}" = "--to-alerts" ] && to_alerts=1
+to_alerts=0; peek=0
+for a in "$@"; do case "$a" in --to-alerts) to_alerts=1 ;; --peek) peek=1 ;; esac; done
 
 mkdir -p "$OFFICE/running" "$OFFICE/alarms" "$OFFICE/state" "$OFFICE/paused"
 out=()
@@ -34,7 +40,9 @@ for f in "$OFFICE/running/"*.pid; do
   [ -e "$f" ] || continue
   job=$(basename "$f" .pid); read -r pid log < "$f"
   if ! kill -0 "$pid" 2>/dev/null; then
-    act "dead-job: $job (pid $pid gone, no ended line?)"; mv -f "$f" "$f.dead"; continue
+    act "dead-job: $job (pid $pid gone, no ended line?)"
+    [ "$peek" = 1 ] || mv -f "$f" "$f.dead"   # reported once; --peek leaves it for the real pass
+    continue
   fi
   case " $SKIP_STUCK " in *" ${job#*__} "*) continue ;; esac
   if [ -n "${log:-}" ] && [ -n "$(find "$log" -mmin +"$STUCK_MIN" 2>/dev/null)" ]; then

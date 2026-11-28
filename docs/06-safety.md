@@ -47,7 +47,7 @@ Every brief that leaves your machines goes to someone else's servers, and some c
 - no internal host names or addresses;
 - no details of unfixed security problems.
 
-[scripts/run-review.sh](../scripts/run-review.sh) refuses a brief that matches a private pattern and writes a loud `REFUSED` line, so a refusal is never silent. Local models can see more, because the data stays on your machines; still give them only what the job needs.
+[scripts/run-review.sh](../scripts/run-review.sh) refuses a brief that matches a private pattern and writes a loud `REFUSED` line, so a refusal is never silent. It also runs every reviewer inside the worktree under review (or a fresh empty folder), never in the office folder, so a reviewer with file access sees the code and its callers but none of your private notes. Local models can see more, because the data stays on your machines; still give them only what the job needs.
 
 ## No approval-prompt commands at night
 

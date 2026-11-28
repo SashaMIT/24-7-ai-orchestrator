@@ -10,8 +10,8 @@
 #   4. enqueue it in the merge queue
 #   5. watch until merged; on any problem, write STOP and exit
 #
-#   guard-pr.sh <pr-number> <expected-head-sha>
-#   REPO_SLUG=YOUR_ORG/YOUR_REPO guard-pr.sh 123 4be1c0a9...
+#   bash scripts/guard-pr.sh <pr-number> <expected-head-sha>
+#   bash scripts/guard-pr.sh 123 4be1c0a9...   # REPO_SLUG=YOUR_ORG/YOUR_REPO in $OFFICE/lab.env
 #
 # Run it only after the other gates passed (two reviews, Mac and Linux
 # receipts at this exact head). CI cannot see reviews.
@@ -19,6 +19,8 @@
 set -uo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
 REPO_SLUG="${REPO_SLUG:-}"                 # e.g. YOUR_ORG/YOUR_REPO
 MAX_HOURS="${MAX_HOURS:-10}"               # give up (STOP) after this long, measured from start

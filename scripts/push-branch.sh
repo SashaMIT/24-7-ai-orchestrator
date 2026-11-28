@@ -6,7 +6,7 @@
 # so a mistaken or injected push waits for the owner, while ordinary
 # pull-request branches go out without a prompt at 3 a.m.
 #
-#   push-branch.sh <worktree> <branch>
+#   bash scripts/push-branch.sh <worktree> <branch>
 #
 # Refuses: the main branch, force pushes, branches whose names mark
 # private or security work, and anything that is not a plain branch name.
@@ -15,9 +15,11 @@
 set -euo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 ALERTS="$OFFICE/alerts.log"
 PROTECTED_RE="${PROTECTED_RE:-^(main|master|develop|release/.*)$}"
-PRIVATE_RE="${PRIVATE_RE:-^(private|sec|security)/}"   # never pushed to a public remote
+PRIVATE_RE="${PRIVATE_RE:-^(build/)?(private|sec|security)([/_-]|$)}"   # never pushed to a public remote
 
 wt="${1:?worktree}"; br="${2:?branch}"
 say() { echo "$(date '+%Y-%m-%d %H:%M') ended: PUSH $br $*" >> "$ALERTS"; }

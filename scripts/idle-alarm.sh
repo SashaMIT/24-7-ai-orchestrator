@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =====================================================================
 # TEMPLATE: adapt the grace period and checks to your lab before use.
-# idle-alarm.sh: runs heartbeat-check.sh every minute and exits (waking
+# idle-alarm.sh: runs heartbeat-check.sh --peek every minute and exits (waking
 # the orchestrator) when one problem (an idle worker family or low disk)
 # has lasted longer than GRACE_MIN. Idle machines are wasted money.
 #
@@ -16,6 +16,8 @@
 set -uo pipefail
 
 OFFICE="${OFFICE:-$HOME/office}"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PIDFILE="$OFFICE/alarms/idle-alarm.pid"
 GRACE_MIN="${GRACE_MIN:-5}"
@@ -31,7 +33,7 @@ seen=""   # lines of "<epoch first seen><TAB><problem key>"; fresh each time it 
 
 while :; do
   now=$(date +%s); next=""; old=""
-  problems=$(bash "$HERE/heartbeat-check.sh" | grep -E '^ACTION (idle-worker|disk-low)' || true)
+  problems=$(bash "$HERE/heartbeat-check.sh" --peek | grep -E '^ACTION (idle-worker|disk-low)' || true)
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     key=$(echo "$p" | cut -d' ' -f1-3)   # "ACTION idle-worker: codex" or "ACTION disk-low: 23"

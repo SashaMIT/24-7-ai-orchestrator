@@ -7,12 +7,14 @@
 #   2. write one review brief: strict prompt + spec + log + diff,
 #   3. start two reviews from two families other than the builder's,
 #   4. start a full-suite receipt on every test host at the same commit
-#      (RECEIPTS=now, the default), or leave receipts for the orchestrator
-#      to start after both reviews pass (RECEIPTS=later, when test hosts
-#      are scarce).
+#      (the default), or leave receipts for the orchestrator to start after
+#      both reviews pass (--receipts later, when test hosts are scarce).
 #
-#   on-round-done.sh <builder-family> <job> <worktree> [spec]
-#   DELTA_FROM=<last passed commit> on-round-done.sh ...   # review only the new delta
+#   bash scripts/on-round-done.sh <builder-family> <job> <worktree> [spec] [options]
+#     --delta-from <commit>   review only the changes since a head that already passed
+#     --receipts later        do not start receipts now
+#   The family is the AI family (cursor, codex, deepseek, glm), never a kind like local-omp.
+#   Settings (CHECK_CMD, REVIEWERS, TEST_HOSTS, ...) come from $OFFICE/lab.env.
 #
 # Needs templates/ copied into $OFFICE/templates (docs/03, step 4).
 # Reviews and receipts run detached on purpose: each writes its own ended
@@ -24,6 +26,8 @@ set -uo pipefail
 OFFICE="${OFFICE:-$HOME/office}"
 ALERTS="$OFFICE/alerts.log"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=/dev/null
+[ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 CHECK_CMD="${CHECK_CMD:-}"   # for example 'cargo check --locked --all-targets' or 'npm run build'
 # Reviewer slots in order of preference, cloud or local; the first two families that are
 # not the builder's are picked. Add more families as fallbacks.
@@ -33,7 +37,17 @@ RECEIPTS="${RECEIPTS:-now}"
 BASE="${BASE:-origin/main}"
 PROMPT="${PROMPT:-$OFFICE/templates/review-prompt.md}"
 
-bfam="${1:?builder family}"; job="${2:?job}"; wt="${3:?worktree}"; spec="${4:-$OFFICE/specs/$job.md}"
+DELTA_FROM="${DELTA_FROM:-}"
+pos=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --delta-from) DELTA_FROM="${2:?commit}"; shift 2 ;;
+    --receipts)   RECEIPTS="${2:?now or later}"; shift 2 ;;
+    *)            pos+=("$1"); shift ;;
+  esac
+done
+bfam="${pos[0]:?builder family}"; job="${pos[1]:?job}"; wt="${pos[2]:?worktree}"; spec="${pos[3]:-$OFFICE/specs/$job.md}"
+bfam="${bfam%%:*}"   # accept family:kind, compare families only
 ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: ROUND $job $*" >> "$ALERTS"; }
 mkdir -p "$OFFICE/briefs" "$OFFICE/logs"
 # Fail loudly: a brief without the prompt or the spec would be refused or meaningless.
