@@ -43,7 +43,7 @@
 <text x="290" y="144" class="t">Orchestrator: cloud frontier</text>
 <text x="290" y="174" class="t">Builders: cloud or local</text>
 <text x="290" y="204" class="t">Reviewers: 2 other families</text>
-<text x="290" y="234" class="t">Full test runs: always local</text>
+<text x="290" y="234" class="t">Full test runs: local + CI</text>
 <text x="290" y="264" class="t">Secrets and data: stay local</text>
 
 <!-- Right: Local slots -->

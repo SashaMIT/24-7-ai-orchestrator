@@ -94,5 +94,5 @@
 
 <!-- Bottom note -->
 <rect x="20" y="308" width="760" height="42" rx="8" class="mut"/>
-<text x="400" y="333" class="s" text-anchor="middle">Heartbeat checks the heat guard is running; every new or reset Spark gets cap + no-spin build + heat guard.</text>
+<text x="400" y="333" class="s" text-anchor="middle">Add the heat-guard check to the heartbeat; every new or reset Spark gets cap + no-spin build + heat guard.</text>
 </svg>

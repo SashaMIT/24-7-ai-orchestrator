@@ -91,7 +91,7 @@
 <text x="312" y="378" class="t" text-anchor="middle">GitHub CI runners</text>
 <text x="312" y="394" class="s" text-anchor="middle">PR checks and merge queue</text>
 <line x1="438" y1="381" x2="474" y2="381" class="acc1" marker-start="url(#a)" marker-end="url(#a)"/>
-<text x="456" y="374" class="sa" text-anchor="middle">or</text>
+<text x="456" y="374" class="sa" text-anchor="middle">and</text>
 <rect x="480" y="358" width="240" height="46" rx="6" class="ln"/>
 <text x="600" y="378" class="t" text-anchor="middle">Mac Studios + x86 Linux</text>
 <text x="600" y="394" class="s" text-anchor="middle">full test receipts and builds</text>
