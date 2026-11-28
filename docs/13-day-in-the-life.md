@@ -36,7 +36,7 @@ In the session (and on your phone), three lines:
 The Linux log shows one test failing on code that only builds on Linux. The orchestrator:
 
 1. Writes a fix spec for slice-2, round 4, listing the one failure.
-2. Starts the main builder ([Grok](https://x.ai) via [Cursor](https://cursor.com/cli)) on it.
+2. Starts the builder slot, filled here by [Grok](https://x.ai) via [Cursor](https://cursor.com/cli)'s agent CLI, on it.
 3. Removes the round 3 review still queued on the local model, since round 4 replaces it.
 4. Notes the lesson: "run the Linux lint before the Mac receipt when a change touches Linux-only code".
 

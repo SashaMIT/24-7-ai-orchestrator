@@ -9,12 +9,12 @@ You cannot weigh cloud against local until every cost is on the table, including
 | Cost | What it is | One-off or ongoing | Your figure |
 |---|---|---|---|
 | **Orchestrator subscription** | Claude with [Claude Code](https://github.com/anthropics/claude-code), on a plan that allows heavy daily use | Monthly | |
-| **Builder subscriptions** | For example [Cursor](https://cursor.com/cli) (the owner's main builder, using [Grok](https://x.ai)) and Codex | Monthly | |
+| **Builder subscriptions** | Cloud options for the builder slot, for example [Cursor](https://cursor.com/cli) (with [Grok](https://x.ai)) and Codex. A local model in the builder slot has no subscription | Monthly | |
 | **Reviewer subscription** | For example Gemini | Monthly | |
 | **Extra usage** | Paid credits when a plan runs out mid-week | When it happens | |
 | **Orchestrator host** | An always-on Mac (a Mac mini, or one you own) | One-off | |
 | **Local AI hardware** | GPU boxes, high-memory Macs | One-off | |
-| **Test machines** | A Mac and a Linux machine for full test runs | One-off | |
+| **Build and test machines** | Machines for builds, local models and full test runs (for example Mac Studios), and a Linux machine | One-off | |
 | **Electricity** | Machines running all night, plus cooling | Monthly | |
 | **UPS** | Battery backup for the host and the network | One-off, plus battery replacement | |
 | **Network** | Switch, cables, router with address reservations | One-off | |
@@ -33,7 +33,7 @@ Money spent on hardware before you know which jobs you will run locally is often
 2. **Buy one orchestrator plan plus one other tool.** That gives you a builder and a reviewer from different families (Tier 1 in the [README](../README.md)).
 3. **Try free local models before new hardware.** Run a small model on the Mac you have, with [Ollama](https://github.com/ollama/ollama) or [LM Studio](https://lmstudio.ai), to learn which jobs you would move local.
 4. **Use GitHub CI as your Linux test machine** until you need faster feedback.
-5. **Buy hardware for a job you already run,** not for a job you might run. The first buy is usually a dedicated always-on host, then one GPU box for a local reviewer.
+5. **Buy hardware for a job you already run,** not for a job you might run. The first buy is usually a dedicated always-on host, then one GPU box for a local builder or reviewer.
 
 ## When local hardware pays off
 
@@ -63,7 +63,7 @@ Running out of a subscription early has two costs: paid extra credits, or a work
 - **Spread each allowance evenly.** About 13 to 14% of a weekly allowance a day uses it all by the end of the week without running out early. The owner paces Gemini this way.
 - **Let the orchestrator think and others type.** Claude spends its quota on planning and checking, not bulk coding, which goes to the builders.
 - **Use the fast model by default and the strongest only for the hardest jobs.** A typo fix does not need the top model.
-- **Send steady work to local machines.** In the owner's lab, the second review of every change and every test run happen locally, at no per-token cost.
+- **Fill slots locally where the model holds up.** Every test run happens on your own machines, and any builder or reviewer slot a local model fills costs no tokens.
 - **Keep changes small.** A change that goes round in circles spends builder and reviewer quota on every round, so the size rule in [04 · Pipeline](04-pipeline.md) is a cost rule too.
 - **Watch for waste:** duplicate runs, stale reviews still in a queue, and builders re-running work a later round replaces. Each one spends quota or machine time for nothing.
 

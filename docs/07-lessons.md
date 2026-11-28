@@ -288,7 +288,7 @@ A local model with unlimited tokens is only an asset if you know how far to trus
 What happened: the review and build method was refined on the Sparks with DeepSeek first. When GLM arrived on the Mac Studios, the same principles applied without starting over.
 What we do now: keep the method (spec, strict prompt, time cap, second family) separate from the model, so a new model inherits it.
 
-**Measure a local reviewer against a trusted one before you rely on it.**
+**Measure a local model against a trusted one before you give it a review slot.**
 What happened: on 25 Nov, GLM was compared with DeepSeek on 16 reviews of the same changes. Both passed 8 and both held 2. Six times GLM passed what DeepSeek held, and never the other way round. With the normal prompt, GLM was too lenient.
 What we do now: before a new reviewer counts, run it side by side with a trusted one on the same changes and count the disagreements in each direction.
 

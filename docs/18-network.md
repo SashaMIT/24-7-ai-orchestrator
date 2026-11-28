@@ -1,6 +1,6 @@
 # 18 · Network
 
-The network decides how fast models talk across machines, how quickly code reaches test machines, and whether the orchestrator can tell a crashed machine from a moved one. Most lab networks start as a home router and grow a piece at a time, each piece solving a problem the last one caused. This page shows the owner's network, why each part exists, and your choices.
+The network decides how fast models talk across machines, how quickly code reaches build and test machines, and whether the orchestrator can tell a crashed machine from a moved one. Most lab networks start as a home router and grow a piece at a time, each piece solving a problem the last one caused. This page shows the owner's network, why each part exists, and your choices.
 
 Simplified: exact cabling varies.
 
@@ -22,7 +22,7 @@ flowchart TB
 
 **A high-speed switch for the GPU boxes.** When one model is split across several machines, every token needs data to cross between them, so the link between boxes sets the speed. The owner's four DGX Sparks sit on a MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) with ports at 400G, 200G and 50G, and split one model across all four over RDMA on that switch. RDMA lets one machine read another's memory directly, without the usual network overhead.
 
-**The Mac Studios sit on 1 Gb today.** That is fine for commands, but slow for copying code to test machines and for backups. A 10 Gb switch (MikroTik [CRS312](https://mikrotik.com/product/crs312_4c_8xg_rm)) is planned to speed up both.
+**The Mac Studios sit on 1 Gb today.** That is fine for commands, but slow for copying code to build and test machines and for backups. A 10 Gb switch (MikroTik [CRS312](https://mikrotik.com/product/crs312_4c_8xg_rm)) is planned to speed up both.
 
 **[Tailscale](https://tailscale.com)** gives private remote access without opening ports to the internet. The always-on Mac acts as the gateway into the home network, so from anywhere you can reach any lab machine through it.
 
@@ -38,7 +38,7 @@ flowchart TB
 
 Network upgrades are easy to overbuy. Spend where a real delay shows up:
 
-> **Your choice: speed.** Start on plain 1 Gb. Add 10 Gb when copies hurt: when sending code to test machines or nightly backups take long enough to hold up the pipeline. A 400G-class switch only matters if you split one model across several GPU boxes.
+> **Your choice: speed.** Start on plain 1 Gb. Add 10 Gb when copies hurt: when sending code to build and test machines or nightly backups take long enough to hold up the pipeline. A 400G-class switch only matters if you split one model across several GPU boxes.
 
 > **Your choice: remote access.** Tailscale through the always-on Mac is the owner's setup. Any private network that avoids opening ports works; what matters is that nothing in the lab is reachable from the public internet.
 

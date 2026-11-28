@@ -30,10 +30,10 @@ What each gate is for, and who runs it in the owner's lab:
 | Gate | Who | What it catches |
 |---|---|---|
 | **1. Spec** | Orchestrator (Claude) | A vague job. Every spec says what, why, how to prove it, and the size limit. Template: [spec-template.md](../templates/spec-template.md) |
-| **2. Build** | One builder: [Grok](https://x.ai) via [Cursor](https://cursor.com/cli) (main), or Codex | Writes the change in its own worktree and commits locally. Never pushes |
-| **3. Two reviews** | Gemini (cloud) and [DeepSeek](https://huggingface.co/deepseek-ai) (local) | Logic, security, missed callers, weak tests. Prompt: [review-prompt.md](../templates/review-prompt.md) |
+| **2. Build** | The builder slot: [Grok](https://x.ai) via [Cursor](https://cursor.com/cli)'s agent CLI, Codex, or a local model such as [DeepSeek](https://huggingface.co/deepseek-ai) on the Sparks or GLM on the Mac Studios | Writes the change in its own worktree and commits locally. Never pushes |
+| **3. Two reviews** | Two reviewer slots from families other than the builder's: Gemini, Codex (read-only), DeepSeek or GLM | Logic, security, missed callers, weak tests. Prompt: [review-prompt.md](../templates/review-prompt.md) |
 | **4. Fix rounds** | Builder, then reviews again | Repeat until no High and no Medium in changed lines |
-| **5. Full test suite** | Mac Studio and Linux box | Anything that breaks elsewhere in the code, or only on one platform |
+| **5. Full test suite** | Mac Studios and the Linux box | Anything that breaks elsewhere in the code, or only on one platform |
 | **6. Pull request** | GitHub CI and merge queue | The final automatic proof, run against the latest main |
 
 The fix loop is normal. Most changes need one or two fix rounds.
@@ -97,7 +97,7 @@ Sometimes a large branch that was already reviewed has to be re-cut into smaller
 
 ## Reviews: two families, plus a third when it is free
 
-Two reviewer families catch far more than one, but they still share blind spots. When a third family has spare capacity, add it as an extra reader on important changes; its verdict informs, and the two main reviews still decide. On 28 Nov, Codex as an extra reader found a High that both main reviewers had missed.
+Two reviewer families catch far more than one, but they still share blind spots. When a third family has spare capacity, add it as an extra reader on important changes; its verdict informs, and the two main reviews still decide. In the owner's lab, Codex as an extra reader once found a High that both main reviewers had missed.
 
 Reviews also need a method, not just a prompt. The strict method in [templates/review-prompt.md](../templates/review-prompt.md) makes the reviewer list every claim the change makes and record a break attempt for each one, so a PASS means "I tried to break each claim and could not", not "it looks fine".
 

@@ -6,7 +6,7 @@
 # "ended: VERDICT ..." line to the alert log (PASS, HOLD, REFUSED, ...).
 #
 #   run-review.sh <family>:<kind> <job> <brief.md>
-#   run-review.sh gemini:gemini-fast    login-r2 ~/office/briefs/login-r2.md
+#   run-review.sh gemini:gemini-fast    login-r2 ~/office/briefs/login-r2.md   # Gemini via Antigravity CLI
 #   run-review.sh deepseek:local-SPARKS login-r2 ~/office/briefs/login-r2.md
 #
 # Kinds: gemini-fast ($GEMINI_FAST_MODEL), gemini-strong ($GEMINI_STRONG_MODEL,
@@ -47,8 +47,10 @@ pidf="$OFFICE/running/${fam}__${job}.pid"
 echo "$$ $out" > "$pidf"; trap 'rm -f "$pidf"' EXIT
 
 case "$kind" in
-  gemini-fast)   gemini -m "${GEMINI_FAST_MODEL:?set GEMINI_FAST_MODEL}" -p "$(cat "$brief")" > "$out" 2>&1 ;;
-  gemini-strong) gemini -m "${GEMINI_STRONG_MODEL:?set GEMINI_STRONG_MODEL}" -p "$(cat "$brief")" > "$out" 2>&1 ;;
+  # Gemini via the Antigravity CLI (agy); for example gemini-4-neon-high / gemini-4-carbon-high.
+  # Read-only: --mode plan --sandbox. Flags as used by this lab with agy 1.5; check `agy --help` for yours.
+  gemini-fast)   agy -p "$(cat "$brief")" --mode plan --sandbox --model "${GEMINI_FAST_MODEL:?set GEMINI_FAST_MODEL}" --output-format text > "$out" 2>&1 ;;
+  gemini-strong) agy -p "$(cat "$brief")" --mode plan --sandbox --model "${GEMINI_STRONG_MODEL:?set GEMINI_STRONG_MODEL}" --output-format text > "$out" 2>&1 ;;
   codex)         codex exec --sandbox read-only --skip-git-repo-check "$(cat "$brief")" > "$out" 2>&1 ;;
   local-*)
     n="${kind#local-}"; u="${n}_URL"; m="${n}_MODEL"; k="${n}_KEY"

@@ -79,7 +79,7 @@ How the owner does it: a nightly copy to a NAS, verified by checksum. A backup y
 The remaining rules each close a gap that once opened in the owner's lab:
 
 - **Each worker has its own worktree,** so no two workers edit the same folder.
-- **Reviewers do not write.** A local reviewer once rewrote the builder's report. After a local review, check `git status` of the folder it read and restore anything it touched, and say "print the review, write no file" in every brief.
+- **Reviewers do not write.** A local model doing a review once rewrote the builder's report. After a local review, check `git status` of the folder it read and restore anything it touched, and say "print the review, write no file" in every brief.
 - **Changing what a safety check or red-team test accepts is a policy change,** not a fix. It goes to you as a written proposal, gets two independent reviews and lands in its own commit. Fix jobs treat those files as read-only.
 - **Security fixes for a released version stay private** until a fixed release is out. Never push such a branch to a public repository; share it as a private patch.
 - **Any shared status page is public.** No addresses, money remarks or unreleased results; run a privacy scan before each publish.

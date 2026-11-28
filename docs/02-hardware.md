@@ -10,8 +10,8 @@ Each machine in the lab exists because something kept going wrong without it: mi
 |---|---|---|---|
 | **Orchestrator host (today)** | 1 | The owner's laptop: Apple M5 Pro, 48 GB, kept awake | Runs [Claude Code](https://github.com/anthropics/claude-code), the scripts, the alert log and the alarms |
 | **Mac mini (recommended host)** | 1 | Bought 26 Nov 2026, being set up | The orchestrator's 24/7 home before the owner travels |
-| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | Every full test-suite run ("receipt") at the exact commit, plus [GLM-5.3-Flash](https://huggingface.co/zai-org) tests served by [TensorFold](https://github.com/ashhart/TensorFold) |
-| **NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) served by TensorFold, split across all four: second reviewer on every change, plus designs |
+| **Mac Studio** | 2 | Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each | The most powerful machines in the lab: serve [GLM-5.3-Flash](https://huggingface.co/zai-org) with [TensorFold](https://github.com/ashhart/TensorFold) as a local model for building, reviewing or any other slot, run builds, and run every full test-suite run ("receipt") at the exact commit |
+| **NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/)** | 4 | GPU clock capped at about 1300 MHz, heat guard, cooling gate | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) served by TensorFold, split across all four: a local model for building, reviewing, designs or any other slot |
 | **x86 Linux box** | 1 | A gaming laptop running Linux under WSL | Linux test runs on the same chip family as GitHub's CI runners |
 | **MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch** | 1 | 400G, 200G and 50G ports | Fast network for the Sparks, carrying the RDMA ring between them |
 | **NAS** | 1 | | Backups and archives of old work folders |
@@ -26,9 +26,9 @@ flowchart LR
     phone["Your phone<br/>Claude app"] -->|Remote Control| mini
     kvm["Remote KVM"] --- mini
     ups["UPS: router, switches,<br/>Mac mini, NAS, KVM"] --- mini
-    mini["Orchestrator host<br/>(moving to a Mac mini)"] -->|ssh| studios["2 x Mac Studio<br/>receipts + GLM-5.3-Flash tests"]
+    mini["Orchestrator host<br/>(moving to a Mac mini)"] -->|ssh| studios["2 x Mac Studio<br/>GLM-5.3-Flash on TensorFold,<br/>builds + full test receipts"]
     mini -->|ssh| linux["x86 Linux<br/>receipts"]
-    mini -->|OpenAI-compatible API| sparks["4 x DGX Spark<br/>DeepSeek V4 Flash on TensorFold<br/>one model across all four"]
+    mini -->|OpenAI-compatible API| sparks["4 x DGX Spark<br/>DeepSeek V4 Flash on TensorFold<br/>building or reviewing, plus designs"]
     sparks --- switch["CRS812 switch<br/>RDMA ring"]
     mini -->|https| cloud["GitHub + cloud AIs"]
     mini -->|backups| nas["NAS"]
@@ -52,25 +52,25 @@ Heavy builds and test runs slow the orchestrator down, so the host should do orc
 
 > **Your choice:** a dedicated host is not required to start. A Mac you already own works if you keep it awake and at home, as the owner does today. Move to a dedicated host when you start travelling or when other work on the same machine slows the orchestrator down.
 
-### Test machines: Mac Studios and a Linux box
+### Build, test and local-model machines: Mac Studios and a Linux box
 
 Reviews read code; they do not run it. In the owner's lab two reviewers passed a change whose full test run then found two failing tests. So no change merges without a full test-suite run at the exact commit, on both macOS and Linux, because some bugs only show on one system.
 
-- **Mac Studios** are fast and have lots of memory, so a full suite finishes quickly. Two suites at once on one machine gave false failures, so each Studio runs one heavy test run at a time.
+- **The Mac Studios** are the most powerful machines in the lab. With 512 GB of unified memory each, they serve a large local model, run builds and run full test suites, and can do these at the same time with care: a test run uses a fresh checkout at the exact commit in its own build folder, and builds are capped while a test run is going. Two full suites at once on one machine gave false failures, so each Studio runs one full suite at a time.
 - **The x86 Linux box** matches the chip family GitHub's CI runners use, so a green Linux receipt predicts a green CI run. The owner uses a gaming laptop running Linux under WSL. Any x86 Linux machine works.
 
 > **Your choice:** if your product runs on one platform only, one test machine may be enough. If it ships on several, test on each, because a change that compiles everywhere can still fail tests on one.
 
 ### Local AI: DGX Sparks and Mac Studios
 
-Local models have no per-token bill and nobody can rate-limit them, so they are the place for steady work that must happen on every change. In the owner's lab that is the second review and design work.
+Local models have no per-token bill and nobody can rate-limit them, so they can fill any slot that runs on every change: building, reviewing or designs. Which slot each one fills is your choice, and it can change.
 
-- **The Sparks serve DeepSeek V4 Flash with TensorFold** (a no-spin build), with the model split across all four over an RDMA ring on the fast switch. DeepSeek is the second review family on every change and does design work. Its queue is a single lane, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)). Until 23 Oct 2026 the Sparks ran [vLLM](https://github.com/vllm-project/vllm); the lab moved to TensorFold after that.
-- **The Mac Studios serve GLM-5.3-Flash with TensorFold,** as a local builder or reviewer. GLM-5.3-Flash is a 320B mixture-of-experts model with 18B active parameters, and 512 GB of unified memory per Studio holds models that would need several GPUs elsewhere. The owner's published speed results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB).
+- **The Sparks serve DeepSeek V4 Flash with TensorFold** (a no-spin build), with the model split across all four over an RDMA ring on the fast switch. DeepSeek can build or review, and writes designs. Its queue is a single lane, so stale jobs are pruned when a newer round makes them pointless (see [05 · Operations](05-operations.md)). The Sparks ran [vLLM](https://github.com/vllm-project/vllm) before the lab moved to TensorFold.
+- **The Mac Studios serve GLM-5.3-Flash with TensorFold,** for building or reviewing, alongside their builds and test runs. GLM-5.3-Flash is a 320B mixture-of-experts model with 18B active parameters, and 512 GB of unified memory per Studio holds models that would need several GPUs elsewhere. The owner's published speed results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB).
 
 Scripts and agent tools are simpler when every model looks the same, so expose each local model as an OpenAI-compatible endpoint (`http://GPU_HOST:PORT/v1`). Then you can change engines without changing scripts. Setup is in [03 · Setup](03-setup.md); choosing an engine is in [09 · Local AI engines](09-local-ai-engines.md).
 
-> **Your choice:** how much to run locally. Start with one job type, such as second reviews or test runs. Check the local model against a frontier reviewer on changes with known bugs, and move more work local only once it holds up.
+> **Your choice:** how much to run locally. Start with one slot, such as a reviewer, a builder for small slices, or test runs. Check the local model against a frontier reviewer on changes with known bugs, and move more work local only once it holds up.
 
 ## Cheaper alternatives
 
@@ -79,7 +79,7 @@ Most of the full kit can be replaced by something you already own, at the cost o
 | Full-lab item | Cheaper option | Trade-off |
 |---|---|---|
 | Mac mini as host | A Mac you already own, set to never sleep | It cannot travel with you or sleep |
-| 2 x Mac Studio for receipts | Run tests on the orchestrator Mac and rely on GitHub CI | Slower feedback; CI minutes may cost money; the orchestrator gets busy |
+| 2 x Mac Studio for builds and receipts | Run builds and tests on the orchestrator Mac and rely on GitHub CI | Slower feedback; CI minutes may cost money; the orchestrator gets busy |
 | Mac Studios for local models | One Mac with plenty of unified memory running TensorFold, [MLX](https://github.com/ml-explore/mlx) or [llama.cpp](https://github.com/ggml-org/llama.cpp) | Smaller models, one job at a time |
 | 4 x DGX Spark | One DGX Spark, or a Linux PC with an NVIDIA GPU running TensorFold, vLLM, llama.cpp or [Ollama](https://github.com/ollama/ollama) | Smaller models or slower answers; still no per-token bill |
 | x86 Linux box | Any spare x86 PC with Linux, or GitHub CI as your Linux check | CI only runs after you push |
@@ -87,7 +87,7 @@ Most of the full kit can be replaced by something you already own, at the cost o
 | Remote KVM | None, if you are always near the machine | A power cut while away stops the lab |
 | NAS | An external drive with scheduled backups | Manual swaps; less space |
 
-Each step in a growing lab removes the bottleneck the previous setup hits first. That gives a natural order to buy in: a dedicated always-on host, then one GPU box for a local reviewer, then a Linux test machine, then more local capacity. Costs are discussed, without prices, in [10 · Costs](10-costs.md).
+Each step in a growing lab removes the bottleneck the previous setup hits first. That gives a natural order to buy in: a dedicated always-on host, then one GPU box for a local builder or reviewer, then a Linux test machine, then more local capacity. Costs are discussed, without prices, in [10 · Costs](10-costs.md).
 
 ## Power, UPS and remote access
 
@@ -122,7 +122,7 @@ Most "crashed" machines in the owner's lab were not crashed at all: they had a n
 - **Give GPU boxes a fast switch** if they split one model between them. The owner's Sparks sit on a MikroTik CRS812 with 400G, 200G and 50G ports, carrying the RDMA ring that links them.
 - **Use one Thunderbolt cable between two Macs** on the default Thunderbolt Bridge. Several cables between the same two Macs on that default setup caused kernel panics in the owner's lab. Set up the network deliberately before adding more.
 - **Lock it down** with API keys on model endpoints, firewalls and keys-only ssh. See [11 · Security for local AI](11-security-local-ai.md).
-- **Plan for faster copies later.** The Mac Studios sit on 1 Gb today; a 10 Gb switch is planned for copies to test machines and backups. The whole network, and when each upgrade is worth it, is in [18 · Network](18-network.md).
+- **Plan for faster copies later.** The Mac Studios sit on 1 Gb today; a 10 Gb switch is planned for copies to build and test machines and for backups. The whole network, and when each upgrade is worth it, is in [18 · Network](18-network.md).
 - **Replace the placeholders** in this repo (`STUDIO_1_HOST`, `STUDIO_2_HOST`, `GPU_HOST`, `LINUX_HOST`) with your own ssh host names, set in `~/.ssh/config`.
 
 Next: [03 · Setup](03-setup.md)

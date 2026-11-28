@@ -99,7 +99,7 @@ A lock that outlives its holder is worse than none: a folder-based lock once out
 
 ## Pruning stale reviews
 
-A local reviewer is a single lane: one job at a time, in order. When a builder finishes round 3, the round 2 review still in the queue is pointless, but it will still run and delay round 3. In the owner's lab, twelve stale reviews once backed up on one lane and current reviews waited hours. So:
+A local model on one machine is a single lane: one job at a time, in order, whether it is building or reviewing. When a builder finishes round 3, a round 2 review still in that queue is pointless, but it will still run and delay round 3. In the owner's lab, twelve stale reviews once backed up on one lane and current reviews waited hours. So:
 
 - **Remove the old round's queued review in the same turn a new round replaces it.** With the template scripts, `touch ~/office/superseded/<old-round-name>` and the review skips itself when its turn comes, or stop its waiting process.
 - **Prune at every new round,** not in batches.

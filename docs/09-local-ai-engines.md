@@ -23,14 +23,14 @@ Whatever you pick, you will want to change it one day without rewriting your scr
 
 The owner's two groups of machines have different hardware and different jobs, but the same need: one model too large for a single box, split across several. That led to the same engine on both.
 
-| Machines | Model | Engine | Job today |
+| Machines | Model | Engine | Slots it can fill |
 |---|---|---|---|
-| 4 x NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/) | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) | **TensorFold** (no-spin build), the model split across all four over an RDMA ring on the fast switch | Second reviewer on every change, plus design work |
-| 2 x Mac Studio (Apple M5 Ultra, 512 GB each) | [GLM-5.3-Flash](https://huggingface.co/zai-org) (320B mixture-of-experts, 18B active) | **TensorFold**, the model split across both Macs | Building or reviewing |
+| 4 x NVIDIA [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/) | [DeepSeek V4 Flash](https://huggingface.co/deepseek-ai) | **TensorFold** (no-spin build), the model split across all four over an RDMA ring on the fast switch | Building or reviewing, plus designs |
+| 2 x Mac Studio (Apple M5 Ultra, 512 GB each) | [GLM-5.3-Flash](https://huggingface.co/zai-org) (320B mixture-of-experts, 18B active) | **TensorFold**, the model split across both Macs | Building or reviewing, beside the Studios' own builds and full test runs |
 
 [TensorFold](https://github.com/ashhart/TensorFold) is an open LLM inference engine for Metal, CUDA and Vulkan, maintained by GitHub user [ashhart](https://github.com/ashhart). TensorFold's maintainer added the lab's M5 Ultra results to TensorFold's recipe table, credited to SashaMIT.
 
-**On the Sparks,** DeepSeek has to be available for every change, all day and all night, so it must run steadily and cool. TensorFold splits the model across all four Sparks over an RDMA ring on the fast switch. Until 23 Oct 2026 the lab ran vLLM on the Sparks; vLLM remains a strong general choice for NVIDIA serving (see the table). Each Spark runs one job at a time, for heat and for clean results (see [16 · Heat and power](16-heat-and-power.md)).
+**On the Sparks,** DeepSeek may be building or reviewing at any hour, all day and all night, so it must run steadily and cool. TensorFold splits the model across all four Sparks over an RDMA ring on the fast switch. The lab ran vLLM on the Sparks before moving to TensorFold; vLLM remains a strong general choice for NVIDIA serving (see the table). Each Spark runs one job at a time, for heat and for clean results (see [16 · Heat and power](16-heat-and-power.md)).
 
 Engines that link machines often keep threads spinning, checking for new data as fast as they can so they react instantly. That costs heat even when nothing is happening: the old build in this lab busy-spun 3 CPU threads per Spark even when idle. In the current "no-spin" build, TensorFold's RDMA ring proxies "nap" after 1 second idle (the setting `TF_RDMA_IDLE_MS`, default 1000), so idle boards run cooler.
 
@@ -38,7 +38,7 @@ Engines that link machines often keep threads spinning, checking for new data as
 
 **On the Mac Studios,** TensorFold serves GLM-5.3-Flash across both machines. The owner published the results in a public repo: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB), with prefill speed, output speed and multi-user throughput. A fresh agent given only that public repo reproduced its one-Mac result. The lab also tested [MLX-Serve](https://github.com/ddalcu/mlx-serve) as a comparison.
 
-GLM on the Studios is an option for building or reviewing. When the Studios are busy with full test-suite runs, those come first, because receipts are what let changes merge.
+The Mac Studios are the most powerful machines in the lab: with 512 GB each they serve GLM for building or reviewing, run builds, and run full test suites, at the same time with care. When a full test run is going, it comes first, because receipts are what let changes merge.
 
 ## Coding, reviewing, or both
 
@@ -48,7 +48,7 @@ A large-memory machine can also do several jobs at once: a Mac Studio with 512 G
 
 Before trusting a local model in either role, measure it against a trusted one. The lab's numbers and rules for doing that are in [07 · Lessons, section 12](07-lessons.md#12-running-local-models-as-coders-and-reviewers).
 
-> **Your choice:** use your local model where it is strongest. A model that writes well but reviews leniently makes a better builder (with a cloud reviewer); one that reads carefully makes a better second reviewer.
+> **Your choice:** use your local model where it is strongest. A model that writes well but reviews leniently makes a better builder (with a reviewer from another family); one that reads carefully makes a better reviewer.
 
 ## How to choose in five questions
 

@@ -45,7 +45,7 @@ The orchestrator is a Claude Code session, so this is the step that gives you a 
 npm install -g @anthropic-ai/claude-code
 ```
 
-See Anthropic's official Claude Code documentation for the current install options. Running it 24/7 needs a plan that allows heavy daily use. The owner runs Opus on high effort, because the orchestrator's decisions are where quality is won or lost. Start the session in a new folder, `~/office` (see step 4).
+See Anthropic's official Claude Code documentation for the current install options. Running it 24/7 needs a plan that allows heavy daily use. The owner runs Claude Opus 5.5 at high effort, because the orchestrator's decisions are where quality is won or lost. Start the session in a new folder, `~/office` (see step 4).
 
 **Check:** ask Claude "What folder are you in, and what can you see?"
 
@@ -102,13 +102,13 @@ Then paste [templates/first-prompt.md](../templates/first-prompt.md) as your fir
 
 ## Step 6. Add worker CLIs (you log in, not Claude)
 
-Builders and reviewers from other AI families are what make the lab more than one AI checking itself. Each tool has a command-line version that a script can drive. You install each one and **log in yourself**, so Claude never types passwords or handles keys. The owner's tools:
+Builders and reviewers from other AI families are what make the lab more than one AI checking itself. Each tool has a command-line version that a script can drive. You install each one and **log in yourself**, so Claude never types passwords or handles keys. These are the cloud options the owner uses; local models can fill the same builder and reviewer slots (step 7):
 
 | Tool | Role in the owner's lab | Install (check the vendor's docs; commands change) | Log in |
 |---|---|---|---|
-| [Cursor](https://cursor.com/cli) agent CLI | Main builder, model `grok-4.7-xhigh` (Grok 4.7, extra-high reasoning) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
-| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder: test fixes, smaller slices, designs. This lab sets `model = "gpt-6-astra"` and `model_reasoning_effort = "xhigh"` in `~/.codex/config.toml`, and runs builds with `--sandbox workspace-write` and reviews with `--sandbox read-only` | `npm install -g @openai/codex` | `codex login` |
-| Google's [Antigravity CLI](https://antigravity.google) (`agy`), which this lab uses for Gemini 4; the [Gemini CLI](https://github.com/google-gemini/gemini-cli) is an alternative | First reviewer on every change | `brew install --cask antigravity-cli` (or `npm install -g @google/gemini-cli`) | run it once and sign in |
+| [Cursor](https://cursor.com/cli) agent CLI | Builder slot, model `grok-4.7-xhigh` (Grok 4.7, extra-high reasoning) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
+| OpenAI [Codex CLI](https://github.com/openai/codex) | Builder slot (test fixes, smaller slices, designs) and reviewer slot. This lab sets `model = "gpt-6-astra"` and `model_reasoning_effort = "xhigh"` in `~/.codex/config.toml`, and runs builds with `--sandbox workspace-write` and reviews with `--sandbox read-only` | `npm install -g @openai/codex` | `codex login` |
+| Google's [Antigravity CLI](https://antigravity.google) (`agy`), which this lab uses for Gemini 4; the [Gemini CLI](https://github.com/google-gemini/gemini-cli) is an alternative | Reviewer slot: reviews every change | `brew install --cask antigravity-cli` (or `npm install -g @google/gemini-cli`) | run it once and sign in |
 
 Then ask Claude to adapt [scripts/run-build.sh](../scripts/run-build.sh) and [scripts/run-review.sh](../scripts/run-review.sh) for the tools you have: spec or brief in, job runs, one `ended:` line to the alert log when it finishes.
 
@@ -129,7 +129,7 @@ Worktrees share the main repository's hooks, so this one file covers every build
 
 ## Step 7. Add local model servers
 
-Local models have no per-token bill, so they can review every change all night. Every engine below can speak the OpenAI-compatible API, which means any script or agent tool can use any of them by URL, and you can swap engines later without touching scripts. Pick one with [09 · Local AI engines](09-local-ai-engines.md), then start it:
+Local models have no per-token bill, so they can build or review all night, in any slot you give them. Every engine below can speak the OpenAI-compatible API, which means any script or agent tool can use any of them by URL, and you can swap engines later without touching scripts. Pick one with [09 · Local AI engines](09-local-ai-engines.md), then start it:
 
 | Server | Good for | Example | Endpoint |
 |---|---|---|---|
@@ -168,9 +168,9 @@ Host STUDIO_1_HOST
 
 **Check:** `ssh -o BatchMode=yes STUDIO_1_HOST true` returns at once with no prompt.
 
-## Step 9. Add test machines
+## Step 9. Add build and test machines
 
-Reviews read code; only a test run proves it works. A receipt is a full test-suite run at one exact commit, on a machine other than the one the builder used. Each test machine needs your project's toolchain and an ssh key from the orchestrator. Then [scripts/receipt-remote.sh](../scripts/receipt-remote.sh) copies the exact commit with `git archive` over ssh, runs the full suite, and saves a receipt: commit, host, passes, failures, time.
+Reviews read code; only a test run proves it works. A receipt is a full test-suite run at one exact commit, on a machine other than the one the builder used. Each build and test machine needs your project's toolchain and an ssh key from the orchestrator. A large machine such as a Mac Studio can also serve a local model and run builds beside its test runs, as long as each test run gets a fresh checkout at the exact commit in its own build folder and builds are capped while it runs. Then [scripts/receipt-remote.sh](../scripts/receipt-remote.sh) copies the exact commit with `git archive` over ssh, runs the full suite, and saves a receipt: commit, host, passes, failures, time.
 
 A few things bite on the first try:
 

@@ -45,8 +45,11 @@ start_head=$(git -C "$wt" rev-parse HEAD)
 prompt="$(cat "$spec")"   # pass the spec as a file's text, never built by sed into a string
 
 case "$fam" in
-  codex)  cmd=(codex exec --sandbox workspace-write -C "$wt" "$prompt") ;;
-  cursor) cmd=(cursor-agent -p --model "${CURSOR_MODEL:-grok}" --output-format text "$prompt") ;;
+  codex)  cmd=(codex exec -m "${CODEX_MODEL:-gpt-6-astra}" -c model_reasoning_effort=xhigh \
+            --sandbox workspace-write -C "$wt" "$prompt") ;;
+  cursor) cmd=(cursor-agent -p --model "${CURSOR_MODEL:-grok-4.7-xhigh}" --output-format text "$prompt") ;;
+  # A local model (DeepSeek, GLM) fills this slot through an agent tool that accepts an
+  # OpenAI-compatible base URL: add a case here with that tool's command.
   *)      ended "REFUSED (unknown family '$fam'; add it to run-build.sh)"; exit 1 ;;
 esac
 

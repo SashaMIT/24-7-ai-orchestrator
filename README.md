@@ -1,6 +1,6 @@
 # 24/7 AI Orchestrator
 
-An AI coding assistant that waits for you to type is idle most of the day, and one that checks its own work lets its own mistakes through. This repo is a blueprint for the alternative: a hybrid AI lab where one [Claude Code](https://github.com/anthropics/claude-code) session runs around the clock as the lead engineer and keeps a team of always-on local machines busy alongside frontier coding AIs. Your own machines review every change, design the next steps and run every full test suite, with unlimited tokens and your code never leaving the building; cloud AIs write the builds and give each change a second review from a different AI family. Nothing merges until both reviews and the full local test runs pass, and the lead engineer reports to you in plain words. You steer it from your phone and approve anything that matters. It covers the setup, the specs and the strategy, written so you can start from zero with one Mac and grow from there.
+An AI coding assistant that waits for you to type is idle most of the day, and one that checks its own work lets its own mistakes through. This repo is a blueprint for the alternative: a hybrid AI lab where one [Claude Code](https://github.com/anthropics/claude-code) session runs around the clock as the lead engineer and keeps a team of always-on local machines busy alongside frontier coding AIs. Every job is a slot that a cloud AI or a model on your own hardware can fill: building, a first review, a second review from a different AI family, designs. Your own machines also run every full test suite, with unlimited tokens and your code never leaving the building. Nothing merges until both reviews and the full local test runs pass, and the lead engineer reports to you in plain words. You steer it from your phone and approve anything that matters. It covers the setup, the specs and the strategy, written so you can start from zero with one Mac and grow from there.
 
 The pattern works with whatever local hardware you have: one Mac, a gaming PC with an NVIDIA card, a rack of GPU servers, or a mix. Nothing here depends on a particular brand or model; the orchestrator only needs to reach each machine over ssh or an OpenAI-compatible API. To keep it concrete, every guide uses the owner's own lab as the worked example (two Mac Studios, four DGX Sparks, a Linux box and an always-on Mac), with notes on what to change for a smaller or different setup.
 
@@ -15,12 +15,12 @@ Going fully local today means giving up the strongest models. Going fully cloud 
 | **Intelligence ownership** | Models running on your own machines are yours. They do not change, disappear or get rate-limited without your say. Every job you move local is a job nobody can take away |
 | **IP protection** | Local work never leaves your network. Cloud AIs see only what a job needs, and briefs are checked for private data before they go out |
 | **Privacy** | Customer data, keys and internal paths stay local. The rules in [docs/06-safety.md](docs/06-safety.md) make that a habit, not a hope |
-| **Cost** | Local models and test machines have no per-token bill, so they can run all night. Frontier subscriptions are paced so they last the whole week |
+| **Cost** | Local models and your own machines have no per-token bill, so they can run all night. Frontier subscriptions are paced so they last the whole week |
 | **Quality** | Code built by one AI family is reviewed by two others. Different families miss different things |
 
-Today the local side does every second review and design check ([DeepSeek](https://huggingface.co/deepseek-ai) on the Sparks), every full test-suite run (Mac Studios and the Linux box), and local model tests (GLM). Building, orchestration and first reviews run in the cloud. Moving more work local is the direction, as local models earn trust on known bugs; it is not a measured share.
+Every slot except the orchestrator can run locally: building, both reviews and designs can each go to a local model such as [DeepSeek](https://huggingface.co/deepseek-ai) on the Sparks or GLM on the Mac Studios, and every full test-suite run already happens on your own machines (Mac Studios and the Linux box). Which slots you fill locally depends on your hardware, your quotas and how each local model measures up on known bugs. Moving more work local is the direction; it is not a measured share.
 
-> **Your choice:** how much to run locally. A good first move is one job type, such as second reviews or test runs. Check the local model against a frontier reviewer on changes with known bugs, and move more only when it holds up.
+> **Your choice:** how much to run locally. A good first move is one slot, such as a reviewer, a builder for small slices, or test runs. Check the local model against a frontier reviewer on changes with known bugs, and move more only when it holds up.
 
 ---
 
@@ -31,28 +31,33 @@ A lab that only acts when you message it is not running 24/7, so everything is b
 ```mermaid
 flowchart TB
     you["You<br/>Claude app on your phone<br/>goals, decisions, approvals"]
-    orch["Orchestrator: Claude Code, Opus, high effort<br/>always-on Mac (moving to a Mac mini)<br/>plans, assigns, checks, merges, reports"]
+    orch["Orchestrator: Claude Code, Opus 5.5, high effort<br/>always-on Mac (moving to a Mac mini)<br/>plans, assigns, checks, merges, reports"]
     alerts[("Alert log<br/>one 'ended:' line per job")]
-    subgraph cloud["Cloud (subscriptions, paced quotas)"]
-        builders["Builders<br/>Grok via Cursor agent CLI (main), Codex CLI<br/>own git worktree, commit locally, never push"]
-        gemini["Reviewer 1: Gemini 4 via Antigravity CLI<br/>every change"]
+    subgraph slots["Slots: each filled by a cloud AI or a local model"]
+        builders["Builder<br/>cloud: Grok via Cursor agent CLI, Codex CLI<br/>local: DeepSeek on the Sparks, GLM on the Mac Studios<br/>own git worktree, commit locally, never push"]
+        rev1["Reviewer 1<br/>cloud: Gemini via Antigravity CLI<br/>local: GLM on the Mac Studios"]
+        rev2["Reviewer 2 and designs<br/>cloud: Codex or Gemini<br/>local: DeepSeek on the Sparks"]
     end
-    subgraph local["Local machines (no per-token bill)"]
-        sparks["Reviewer 2: DeepSeek V4 Flash<br/>4 x DGX Spark, TensorFold<br/>every change, plus designs"]
-        studios["2 x Mac Studio<br/>full test-suite receipts<br/>GLM-5.3-Flash tests"]
+    subgraph machines["Your machines (no per-token bill)"]
+        sparks["4 x DGX Spark<br/>DeepSeek V4 Flash on TensorFold<br/>building or reviewing, plus designs"]
+        studios["2 x Mac Studio<br/>GLM-5.3-Flash on TensorFold,<br/>builds and full test-suite receipts"]
         linux["x86 Linux box<br/>Linux test receipts"]
     end
     gh["GitHub<br/>pull requests, CI, merge queue"]
 
     you <--> |Remote Control| orch
     orch --> |spec| builders
-    orch --> |brief| gemini
-    orch --> |brief| sparks
+    orch --> |brief| rev1
+    orch --> |brief| rev2
     orch --> |exact commit| studios
     orch --> |exact commit| linux
+    builders -.-> |local option| sparks
+    builders -.-> |local option| studios
+    rev2 -.-> |local option| sparks
+    rev1 -.-> |local option| studios
     builders --> alerts
-    gemini --> alerts
-    sparks --> alerts
+    rev1 --> alerts
+    rev2 --> alerts
     studios --> alerts
     linux --> alerts
     alerts --> |wakes| orch
@@ -74,7 +79,7 @@ Every role in the lab is a slot, not a fixed product: each one can be filled by 
 | **Builder** | OpenAI [Codex CLI](https://github.com/openai/codex): model `gpt-6-astra`, reasoning `xhigh`, `workspace-write` sandbox | [GLM-5.3-Flash](https://huggingface.co/zai-org) (4-bit, MTP drafting) on Mac Studios, served by TensorFold | Test fixes, smaller slices, designs |
 | **First reviewer** | Gemini 4 via Google's [Antigravity CLI](https://antigravity.google) (`agy`): `gemini-4-neon-high` by default, `gemini-4-carbon-high` for the hardest reviews, read-only plan mode, paced to about 14% of the weekly quota a day | GLM-5.3-Flash on Mac Studios, with the strict review prompt | Reviews every change; also audits the whole program |
 | **Second reviewer** | Codex CLI (read-only sandbox) or Gemini, whichever is not the builder's family | DeepSeek V4 Flash on DGX Sparks | A second, independent review of every change, plus designs |
-| **Test machines** | GitHub CI runners | Mac Studios and an x86 Linux box | Every full test-suite run, at the exact commit |
+| **Build and test machines** | GitHub CI runners | Mac Studios (also serving local models and builds) and an x86 Linux box | Every full test-suite run at the exact commit, plus builds |
 | **Owner** | You, on your phone | | Goals, decisions, logins, approvals |
 
 Model names and settings change often; treat these as the lab's current picks and check each vendor's docs for what is available to you. The settings matter more than they look: builders run at the highest reasoning level because a wrong build costs a whole review and test cycle, while reviewers mostly run one step lower to save quota and are moved up only for the hardest changes.
@@ -90,10 +95,10 @@ Buying the full lab before you know what you need is the most expensive way to s
 | | Tier 1: Start | Tier 2: Grow | Tier 3: Full lab (the owner's setup) |
 |---|---|---|---|
 | **Orchestrator host** | A Mac you already own, set to never sleep | A dedicated Mac mini on a UPS | Today the owner's laptop, kept awake; moving to a Mac mini with UPS, remote KVM and [Tailscale](https://tailscale.com) |
-| **Orchestrator** | Claude Code on a plan that allows heavy daily use | Same | Claude Code, Opus, high effort, 24/7 |
-| **Other AI tools** | One CLI from another family (for example Gemini via the Antigravity CLI, or Codex CLI) | Two or three CLIs, so builder and both reviewers are different families | Cursor agent CLI (Grok) and Codex CLI to build, Gemini CLI to review |
-| **Local models** | None yet | One GPU box (one [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/), or a Linux PC with an NVIDIA GPU) serving an open model as second reviewer | 4 x DGX Spark (DeepSeek V4 Flash on TensorFold); GLM-5.3-Flash on TensorFold on the Mac Studios for tests |
-| **Test machines** | The same Mac, plus GitHub CI | Add one Linux machine | 2 x Mac Studio and one x86 Linux box, receipts at the exact commit |
+| **Orchestrator** | Claude Code on a plan that allows heavy daily use | Same | Claude Code, Opus 5.5, high effort, 24/7 |
+| **Other AI tools** | One CLI from another family (for example Gemini via the Antigravity CLI, or Codex CLI) | Two or three CLIs or local models, so builder and both reviewers are different families | Cursor agent CLI (Grok) and Codex CLI, Gemini via the Antigravity CLI, plus local models in any builder or reviewer slot |
+| **Local models** | None yet | One GPU box (one [DGX Spark](https://www.nvidia.com/en-us/products/workstations/dgx-spark/), or a Linux PC with an NVIDIA GPU) serving an open model as a builder or reviewer | 4 x DGX Spark (DeepSeek V4 Flash on TensorFold); GLM-5.3-Flash on TensorFold on the Mac Studios |
+| **Build and test machines** | The same Mac, plus GitHub CI | Add one Linux machine | 2 x Mac Studio (local models, builds and full test runs) and one x86 Linux box (Linux test runs) |
 | **Network and backup** | Your home router | Fixed addresses for every machine | 400G-class switch for the Sparks, NAS backups, Tailscale |
 
 Full specs and cheaper alternatives are in [docs/02-hardware.md](docs/02-hardware.md). What it costs to run, without price figures: [docs/10-costs.md](docs/10-costs.md).
@@ -166,19 +171,19 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 The questions people asked most after the owner described the lab:
 
 **What are the specs of the machines?**
-Orchestrator: today the owner's laptop (Apple M5 Pro, 48 GB), kept awake. A Mac mini bought on 26 Nov 2026 is being set up as its 24/7 home before the owner travels, with a UPS and a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1) remote KVM ordered for early December. Local AI: 4 x NVIDIA DGX Spark serving DeepSeek V4 Flash with TensorFold, the model split across all four over an RDMA ring, GPU clock capped at about 1300 MHz, with a heat guard and a cooling gate. Tests and local model tests: 2 x Mac Studio, Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each, running full test suites, plus GLM-5.3-Flash served by TensorFold for tests. Published results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB). Linux tests: one x86 gaming laptop running Linux under WSL, which matches the chip family of GitHub's CI runners. A MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch (400G/200G/50G ports) for the Sparks, a NAS for backups, Tailscale for remote access. Details in [docs/02-hardware.md](docs/02-hardware.md).
+Orchestrator: today the owner's laptop (Apple M5 Pro, 48 GB), kept awake. A Mac mini bought on 26 Nov 2026 is being set up as its 24/7 home before the owner travels, with a UPS and a [GL.iNet Comet](https://www.gl-inet.com/en-us/products/gl-rm1) remote KVM ordered for early December. Local AI: 4 x NVIDIA DGX Spark serving DeepSeek V4 Flash with TensorFold for building or reviewing, plus designs, the model split across all four over an RDMA ring, GPU clock capped at about 1300 MHz, with a heat guard and a cooling gate. Local models, builds and tests: 2 x Mac Studio, Apple M5 Ultra, 512 GB unified memory, 4 TB SSD each, the most powerful machines in the lab, serving GLM-5.3-Flash with TensorFold, running builds and running full test suites, at the same time with care. Published results: [GLM-5.3-Flash at 141 tok/s on two Mac Studio M5 Ultras](https://github.com/SashaMIT/GLM-5.3-Flash-320B-MoE-141-tok-s-on-2x-Mac-Studio-M5-Ultra-512GB). Linux tests: one x86 gaming laptop running Linux under WSL, which matches the chip family of GitHub's CI runners. A MikroTik [CRS812](https://mikrotik.com/product/crs812_ddq) switch (400G/200G/50G ports) for the Sparks, a NAS for backups, Tailscale for remote access. Details in [docs/02-hardware.md](docs/02-hardware.md).
 
 **Can a non-technical person do this?**
 Yes, if you start small and accept a learning curve. Claude does the technical setup: it writes the scripts, explains what each one does, and asks before anything risky. Your job is to set the goal, log in to each tool yourself, and say yes or no to the decisions it brings you. Start with Tier 1 (one Mac, Claude and one other tool) and get that running for a week before adding machines. Expect to ask "what does this mean?" a lot. Plain-language explanations are part of the orchestrator's job, and the standing brief says so.
 
 **I already pay for frontier subscriptions. How do I get more value from local machines?**
-Give local machines the work that is steady and high in volume: second reviews, design checks and every full test run. They have no per-token bill, so they should never sit idle. Keep frontier models for orchestrating, building and first reviews. Pace each subscription so it lasts the week (the owner paces Gemini at about 13 to 14% of its weekly limit a day). The orchestrator's heartbeat flags any idle machine, so an unused GPU becomes an action, not a forgotten box. See [docs/01-concepts.md](docs/01-concepts.md) and [docs/05-operations.md](docs/05-operations.md).
+Give local machines any slot they handle well: building, reviewing, design checks and every full test run. They have no per-token bill, so they should never sit idle, and a slot can move between cloud and local whenever quotas or results change. Keep the orchestrator on a frontier model, and measure each local model on known bugs before giving it a slot. Pace each subscription so it lasts the week (the owner paces Gemini at about 13 to 14% of its weekly limit a day). The orchestrator's heartbeat flags any idle machine, so an unused GPU becomes an action, not a forgotten box. See [docs/01-concepts.md](docs/01-concepts.md) and [docs/05-operations.md](docs/05-operations.md).
 
 **Does it work for business tasks, not just code?**
 The pattern does: a written brief, one AI does the work, two others check it, an objective check where one exists, and a human yes before anything goes out. Code is the easiest case because tests give a hard pass or fail. For research, content and operations the checks are weaker, so the human approval matters more. See [docs/08-beyond-code.md](docs/08-beyond-code.md) for an honest take.
 
 **Does Claude write the code?**
-Very little. Grok, via Cursor's agent CLI, writes most of it, and Codex takes test fixes, smaller slices and designs. Claude's quota goes on planning, writing specs, checking results and deciding what happens next. It also commits for Codex, whose sandbox cannot, and makes tiny merge fixes.
+Very little. The builders write most of it: Grok via Cursor's agent CLI, Codex, or a local model such as DeepSeek on the DGX Sparks or GLM on the Mac Studios, whichever fills the builder slot in your setup. Claude's quota goes on planning, writing specs, checking results and deciding what happens next. It also commits for sandboxed builders and makes tiny merge fixes.
 
 **What does it cost?**
 It depends on your tier and which subscriptions you already have. This repo does not quote prices because they change; check each vendor's current plans. [docs/10-costs.md](docs/10-costs.md) lists every cost to fill in yourself.
@@ -192,7 +197,7 @@ Only after the rules in [docs/06-safety.md](docs/06-safety.md) are written into 
 
 Built and run by [@sash__mit](https://x.com/sash__mit). The lab described here builds real software every day; everything in this repo comes from running it, including the mistakes in [docs/07-lessons.md](docs/07-lessons.md).
 
-This lab is how [Elacity Labs](https://github.com/Elacity) ([ela.city](https://ela.city)) builds ElastOS v3, the next version of the [Elastos Runtime](https://github.com/elastos/elastos-runtime): a personal, local-first operating environment where apps and AI agents run as signed capsules on your own machine, with no authority of their own beyond what you grant. The v3 work happens in the open at [Elacity/elastos-agent-host-spike](https://github.com/Elacity/elastos-agent-host-spike).
+This lab is how [Elacity Labs](https://github.com/Elacity) ([elacitylabs.com](https://elacitylabs.com)) builds ElastOS v3, the next version of the [Elastos Runtime](https://github.com/elastos/elastos-runtime): a personal, local-first operating environment where apps and AI agents run as signed capsules on your own machine, with no authority of their own beyond what you grant. The v3 work happens in the open at [Elacity/elastos-agent-host-spike](https://github.com/Elacity/elastos-agent-host-spike).
 
 Local inference by [TensorFold](https://github.com/ashhart/TensorFold), maintained by [ashhart](https://github.com/ashhart). Spark tools: [sparkDash](https://github.com/MiaAI-Lab/sparkDash) and [sparkLimiter](https://github.com/MiaAI-Lab/sparkLimiter).
 

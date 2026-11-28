@@ -18,9 +18,9 @@ Then, one step at a time, checking each works before the next:
    every ACTION line. Prove it reaches this session.
 4. Start the alarms (scripts/alert-watch.sh and scripts/idle-alarm.sh) with your
    background-task feature, and re-arm each one every time it wakes you.
-5. Set up [Cursor agent CLI / Codex CLI] as a builder with scripts/run-build.sh.
+5. Set up [Cursor agent CLI / Codex CLI / the local model at http://GPU_HOST:PORT/v1] as a builder with scripts/run-build.sh.
    I have already logged in. Run one tiny test spec.
-6. Set up [Gemini CLI / the local model at http://GPU_HOST:PORT/v1] as a reviewer
+6. Set up [Gemini via the Antigravity CLI / the local model at http://GPU_HOST:PORT/v1] as a reviewer
    with scripts/run-review.sh, using templates/review-prompt.md.
 7. Set up a full-test receipt on [STUDIO_1_HOST / LINUX_HOST] with
    scripts/receipt-remote.sh. Run it once on current main and tell me the counts.
