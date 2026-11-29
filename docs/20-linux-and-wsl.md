@@ -102,7 +102,7 @@ The owner's Linux test box is a gaming laptop running Linux under WSL. WSL is co
   Then run `wsl --shutdown` once so the setting applies.
 - **Windows Update restarts the machine.** Set active hours to cover the hours the box runs jobs, and check for pending restarts before a long night. A restart also needs ssh and your services to come back on their own.
 - **ssh must start without a login.** Enable systemd inside WSL (`[boot]` then `systemd=true` in `/etc/wsl.conf`), enable the ssh service there, and add a Windows scheduled task that starts your WSL distribution at boot so it is running when the orchestrator calls.
-- **The virtual disk only grows.** Every build makes it bigger and it never shrinks by itself; in the owner's lab it filled the Windows drive three times in four days and once made WSL read-only mid-build. Clean old build folders after every merge, refuse runs below 30 GB free, and see [12 · Recovery runbook](12-recovery-runbook.md#a-wsl-build-box-filled-its-disk) to shrink it.
+- **The virtual disk only grows.** Every build makes it bigger and it never shrinks by itself; in the owner's lab it filled the Windows drive three times in four days and once made WSL read-only mid-build. Clean old build folders after every merge, refuse runs below 30 GB free, and see [12 · Recovery runbook](12-recovery-runbook.md#a-wsl-build-box-filled-its-disk) to shrink it. Better: let [scripts/space-keeper.sh](../scripts/space-keeper.sh) run that shrink by itself whenever the Windows drive drops under 60 GB free.
 - **Probe it with ssh, not ping.** Windows often blocks ping, so a healthy box can look down.
 
 ## A Linux orchestrator host

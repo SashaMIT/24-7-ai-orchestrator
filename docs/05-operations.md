@@ -177,6 +177,14 @@ The guard is a safety net, not the plan. Day to day, keep the disk healthy by ha
 
 > **Your choice:** the floor (`DISK_FLOOR_GB` in `lab.env`, 40 by default, shared by the heartbeat and the disk guard) should be larger than your biggest single build plus a margin. Report-only mode is safer to start with; switch to clean mode once you trust its folder pattern.
 
+## Space keeper: every machine, not just the orchestrator
+
+The disk guard only watches the host it runs on. Build and test boxes fill too, and a Windows box that builds in WSL2 is the worst case: cleaning inside Linux frees space for Linux but never gives it back to Windows, because the WSL disk file only grows. When Windows' drive fills, WSL goes read-only mid-build.
+
+[scripts/space-keeper.sh](../scripts/space-keeper.sh) runs in the background and checks every machine you list in `lab.env` every 30 minutes. It cleans old build output on remote build hosts, shrinks the WSL disk on a Windows box when its drive runs low, and runs the daily worktree archive. Have the heartbeat raise an ACTION line when it is not running.
+
+> **Lesson:** our Linux test box ran out of disk three times in a week, and each time the lab waited hours for a "yes" to the same proven fix. Once a cleanup has a reviewed script and the owner's standing OK, the orchestrator runs it by itself and only reports the result.
+
 ## Rotating logs, worktrees and outputs
 
 Everything the lab writes keeps growing: the alert log, reviews, receipts, briefs, finished worktrees and their branches. Left alone they fill the disk and slow every search. Rotate them on purpose:
