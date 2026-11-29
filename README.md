@@ -224,4 +224,6 @@ This lab is how [Elacity Labs](https://github.com/Elacity) ([elacitylabs.com](ht
 
 Local inference by [TensorFold](https://github.com/ashhart/TensorFold), maintained by [ashhart](https://github.com/ashhart). Spark tools: [sparkDash](https://github.com/MiaAI-Lab/sparkDash) and [sparkLimiter](https://github.com/MiaAI-Lab/sparkLimiter).
 
+Thanks to readers who improved it: Aakash ([@aakashH242](https://x.com/aakashH242)) suggested watching for finished steps and repeating lines, not just a quiet log, to catch jobs stuck in a retry loop ([docs/05](docs/05-operations.md)).
+
 Licensed under MIT. See [LICENSE](LICENSE).

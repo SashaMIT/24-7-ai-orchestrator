@@ -27,6 +27,11 @@ ALARMS="${ALARMS:-alert-watch idle-alarm}"              # alarms that must be ru
 DISK_FLOOR_GB="${DISK_FLOOR_GB:-40}"
 STUCK_MIN="${STUCK_MIN:-45}"            # job log unchanged this long = stuck
 SKIP_STUCK="${SKIP_STUCK:-}"            # space-separated job names that wait by design
+# A job can keep writing while it makes no progress (a retry loop). So also watch for
+# finished steps and for the same line repeating (idea credited to Aakash, @aakashH242).
+STEP_MARK="${STEP_MARK:-^(exit=|=== |BUILD: |VERDICT: |test result: )}"   # a line that means a step finished or started
+STALL_MIN="${STALL_MIN:-90}"            # no new step line this long, while the log still grows = stalled
+REPEAT_MAX="${REPEAT_MAX:-20}"          # one line seen this often in the last 200 = looping
 REPO_SLUG="${REPO_SLUG:-}"              # e.g. YOUR_ORG/YOUR_REPO to check main's CI with gh
 # Commands that must succeed for the lab to be safe, for example a heat guard that is
 # running and a GPU clock cap that is set (docs/16). One per line; each failure is an ACTION.
@@ -50,9 +55,20 @@ for f in "$OFFICE/running/"*.pid; do
   fi
   case " $SKIP_STUCK " in *" ${job#*__} "*) continue ;; esac
   case "$job" in guard__*) continue ;; esac   # PR watchers wait by design
-  if [ -n "${log:-}" ] && [ -n "$(find "$log" -mmin +"$STUCK_MIN" 2>/dev/null)" ]; then
-    act "stuck-job: $job log unchanged for over $STUCK_MIN min"
+  [ -n "${log:-}" ] && [ -f "$log" ] || continue
+  if [ -n "$(find "$log" -mmin +"$STUCK_MIN" 2>/dev/null)" ]; then
+    act "stuck-job: $job log unchanged for over $STUCK_MIN min"; continue
   fi
+  # Progress, not just output: remember how many step lines the log had and when that number last changed.
+  steps=$(grep -cE "$STEP_MARK" "$log" 2>/dev/null || true); now=$(date +%s)
+  sf="$OFFICE/state/progress.$job"; read -r last_steps since < "$sf" 2>/dev/null || { last_steps=-1; since=$now; }
+  if [ "$steps" != "$last_steps" ]; then since=$now; fi
+  [ "$peek" = 1 ] || echo "$steps $since" > "$sf"
+  [ $(( (now - since) / 60 )) -ge "$STALL_MIN" ] && act "stalled-job: $job still writing but no new step for $(( (now - since) / 60 )) min (a retry loop?)"
+  # The same line over and over (numbers ignored, so changing counters and times still match).
+  top=$(tail -n 200 "$log" | sed -E 's/[0-9]+/N/g' | grep -v '^[[:space:]]*$' | sort | uniq -c | sort -rn | head -1)
+  n=$(echo "$top" | awk '{print $1}')
+  [ -n "$n" ] && [ "$n" -ge "$REPEAT_MAX" ] && act "looping-job: $job repeats one line ${n} times in its last 200: $(echo "$top" | sed -E 's/^ *[0-9]+ //' | cut -c1-80)"
 done
 
 # 2. Idle families, skipping lanes paused on purpose.

@@ -61,11 +61,15 @@ Alarms catch events, but some problems are not events: a worker that never start
 ACTION idle-worker: deepseek has no running job
 ACTION alarm-down: idle-alarm is not running
 ACTION stuck-job: codex__search-r3 log unchanged for over 45 min
+ACTION stalled-job: deepseek__review-r2 still writing but no new step for 95 min (a retry loop?)
+ACTION looping-job: codex__build-r4 repeats one line 37 times in its last 200: retry N: connection refused
 ACTION dead-job: cursor__login-r2 (pid 4412 gone, no ended line?)
 ACTION disk-low: 23 GB free (floor 40)
 ACTION unhandled-alerts: 3 lines not yet delivered
 ACTION main-ci-red: latest main run is failure
 ```
+
+A quiet log is not the only sign of a stuck job. A job stuck in a retry loop keeps writing, so its log never goes quiet. The heartbeat therefore also tracks progress: it counts the lines that mark a finished or started step (`exit=`, `=== `, `BUILD:`, `VERDICT:`, `test result:`; set your own with `STEP_MARK`) and flags a job whose count has not moved for `STALL_MIN` minutes, and it flags one line (numbers ignored) repeating `REPEAT_MAX` times in the last 200. This idea came from a reader, Aakash ([@aakashH242](https://x.com/aakashH242)).
 
 The orchestrator treats every ACTION line as a task for this turn, not a note. Restarting a missing alarm comes first, because without it the next event wakes nobody.
 
