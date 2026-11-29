@@ -387,4 +387,8 @@ What we do now: the heartbeat scans recent builder logs for "usage limit" and ra
 What happened: the orchestrator typed a raw delete command to free disk space at 4 am. The harness asked the owner to approve it, the owner was asleep, and the orchestrator waited five hours while finished builds sat unreviewed.
 What we do now: routine upkeep (clearing build output, archiving old folders) lives in small reviewed scripts that refuse anything outside their one job, and the orchestrator never types commands that are likely to need approval. If a step truly needs the owner, it is noted for the morning and everything else keeps moving.
 
+**Two test machines on one network can answer each other's tests.**
+What happened: one networking test failed now and then on the big test machines and passed alone. It was not load. Test nodes used fixed keys and still announced themselves on the local network, so when both machines ran the same test at once, one machine's test talked to the other's node. The data matched, but the counts the test checked did not.
+What we do now: test nodes turn local-network discovery off and reach peers only through the addresses the test hands them. When a test flakes only during busy periods, check what else on the network is running the same test before raising timeouts.
+
 Next: [08 · Beyond code](08-beyond-code.md)
