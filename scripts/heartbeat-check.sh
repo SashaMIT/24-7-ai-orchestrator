@@ -29,7 +29,7 @@ STUCK_MIN="${STUCK_MIN:-45}"            # job log unchanged this long = stuck
 SKIP_STUCK="${SKIP_STUCK:-}"            # space-separated job names that wait by design
 # A job can keep writing while it makes no progress (a retry loop). So also watch for
 # finished steps and for the same line repeating (idea credited to Aakash, @aakashH242).
-STEP_MARK="${STEP_MARK:-^(exit=|=== |BUILD: |VERDICT: |test result: )}"   # a line that means a step finished or started
+STEP_MARK="${STEP_MARK:-^(exit=|=== |BUILD: |VERDICT: |test result: |test .* \.\.\. (ok|FAILED|ignored))}"   # a line that means a step (or one test) finished or started
 STALL_MIN="${STALL_MIN:-90}"            # no new step line this long, while the log still grows = stalled
 REPEAT_MAX="${REPEAT_MAX:-20}"          # one line seen this often in the last 200 = looping
 REPO_SLUG="${REPO_SLUG:-}"              # e.g. YOUR_ORG/YOUR_REPO to check main's CI with gh
