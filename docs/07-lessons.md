@@ -383,4 +383,8 @@ What we do now: one job per GPU box, a cooling gate before each job, and a clock
 What happened: one frontier builder hit its weekly limit overnight. Every queued job for it "ended" within a minute with an empty verdict, and the alert log made that look like normal endings.
 What we do now: the heartbeat scans recent builder logs for "usage limit" and raises an action; an empty verdict always means read the log first; and a pause file with an end date stops the idle alarm from nagging about a lane that is out until its reset, while the work moves to another builder.
 
+**One approval prompt at night stops the whole lab.**
+What happened: the orchestrator typed a raw delete command to free disk space at 4 am. The harness asked the owner to approve it, the owner was asleep, and the orchestrator waited five hours while finished builds sat unreviewed.
+What we do now: routine upkeep (clearing build output, archiving old folders) lives in small reviewed scripts that refuse anything outside their one job, and the orchestrator never types commands that are likely to need approval. If a step truly needs the owner, it is noted for the morning and everything else keeps moving.
+
 Next: [08 · Beyond code](08-beyond-code.md)
