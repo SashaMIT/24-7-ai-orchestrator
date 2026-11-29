@@ -392,3 +392,6 @@ What happened: one networking test failed now and then on the big test machines 
 What we do now: test nodes turn local-network discovery off and reach peers only through the addresses the test hands them. When a test flakes only during busy periods, check what else on the network is running the same test before raising timeouts.
 
 Next: [08 · Beyond code](08-beyond-code.md)
+
+### A fix you have run twice is a script, not a question
+Our Linux test box ran out of disk three times in a week. Each time the fix was the same (clean old build output, trim, compact the virtual disk), and each time the lab waited hours for a human "yes" that had already been given. Now one background keeper checks every machine's free space every 30 minutes and runs the proven fix by itself. Rule: once a cleanup has a reviewed script and the owner's standing OK, the orchestrator runs it automatically and only reports the result.
