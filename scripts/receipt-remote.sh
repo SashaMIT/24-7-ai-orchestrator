@@ -89,12 +89,18 @@ cd "$1" || exit 97
 clock() { python3 -c 'import time; print("clock steady=%.0f wall=%.0f" % (time.monotonic(), time.time()))' 2>/dev/null || echo "clock wall=$(date +%s)"; }
 clock   # steady vs wall clock at start and end: if they disagree, timing failures are suspect
 T=$(command -v timeout || command -v gtimeout || true)
-if [ -n "$T" ]; then "$T" --kill-after=60 "${3}m" bash -c "$2"; rc=$?
+# The tests run as a background job with job control on, so they get their own process
+# group. When they end, anything still in that group is killed: a test that leaves a child
+# behind (a mock server, a spinning helper) would otherwise keep this ssh session's output
+# open and the receipt would wait for ever. We lost hours to exactly that.
+set -m
+if [ -n "$T" ]; then "$T" --kill-after=60 "${3}m" bash -c "$2" & tp=$!; wait "$tp"; rc=$?
 else   # no timeout tool: a background timer stops the run and its children
   bash -c "$2" & tp=$!
-  ( sleep $(( $3 * 60 )); pkill -TERM -P "$tp"; kill -TERM "$tp" ) 2>/dev/null & kp=$!
+  ( sleep $(( $3 * 60 )); kill -TERM -- -"$tp" ) 2>/dev/null & kp=$!
   wait "$tp"; rc=$?; kill "$kp" 2>/dev/null
 fi
+kill -KILL -- -"$tp" 2>/dev/null || true   # leftovers in the test's process group
 if [ "$rc" -eq 124 ] || [ "$rc" -eq 143 ]; then echo "CUT-OFF after $3 min (on the test machine)"; fi
 clock; exit "$rc"
 EOF

@@ -7,14 +7,14 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [run-build.sh](run-build.sh) | Starts one builder (cloud or local) on one spec, in its own git worktree, with a time cap |
 | [on-round-done.sh](on-round-done.sh) | When a build round ends with committed work, starts the reviews from other AI families and the full test runs at that exact commit |
 | [run-review.sh](run-review.sh) | Sends one brief to one reviewer, never from the office folder, and writes exactly one verdict line |
-| [receipt-remote.sh](receipt-remote.sh) | Runs the full test suite for one exact commit on a test machine (or locally) and records the result |
+| [receipt-remote.sh](receipt-remote.sh) | Runs the full test suite for one exact commit on a test machine (or locally) and records the result; kills anything a test leaves behind so a run always ends |
 | [guard-pr.sh](guard-pr.sh) | Walks one pull request from green CI to merged, stopping on any failure |
 | [push-branch.sh](push-branch.sh) | The one way the orchestrator pushes: refuses main, force pushes and private or security branches |
 | [heartbeat-check.sh](heartbeat-check.sh) | One pass over the lab: prints an ACTION line for anything idle, stuck, down or low on disk |
 | [alert-watch.sh](alert-watch.sh) | Wakes the orchestrator the moment a new alert line arrives, and never loses one |
 | [idle-alarm.sh](idle-alarm.sh) | Checks every minute for idle workers and wakes the orchestrator if one stays idle |
 | [disk-guard.sh](disk-guard.sh) | Keeps free space above a floor by removing build outputs, never repositories or folders in use |
-| [queue-lock.sh](queue-lock.sh) | Runs a command while holding a named lock, so heavy jobs never pile onto one machine |
+| [queue-lock.sh](queue-lock.sh) | Runs a command while holding a named lock, so heavy jobs never pile onto one machine; a hold flag pauses a machine's queue and a cleanup can jump it |
 | [lab-ctl.sh](lab-ctl.sh) | The small routine actions the orchestrator takes overnight without approval prompts: pause a lane, git in a worktree, tidy worktrees, probe a host, pull a PR from the merge queue |
 | [launch.sh](launch.sh) | Starts a long job (build, review, receipt, PR watcher) detached, so it survives a session restart and never blocks a turn |
 - **space-keeper.sh**: background keeper for every lab machine: cleans old build output on remote hosts, shrinks a WSL disk when Windows runs low, runs the daily worktree archive.

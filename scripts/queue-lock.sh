@@ -39,6 +39,15 @@ touch "$lock"
 
 echo "queue-lock: waiting for '$name' (pid $$): $*" >&2
 
+# Two flags let the orchestrator pause a machine's queue without killing anything:
+#   $LOCKDIR/<name>.hold         every job waits (machine broken, disk full, maintenance)
+#   $LOCKDIR/<name>.shrink-wanted ordinary jobs wait so a disk cleanup can go next;
+#                                 run the cleanup with QUEUE_LOCK_PRIORITY=1
+# Remove the flag to let the queue move again. Check a flag's age if a queue seems stuck.
+while [ -e "$LOCKDIR/$name.hold" ] || { [ -e "$LOCKDIR/$name.shrink-wanted" ] && [ "${QUEUE_LOCK_PRIORITY:-0}" != 1 ]; }; do
+  sleep 20
+done
+
 if command -v lockf >/dev/null 2>&1; then
   # macOS / BSD: -k keeps the lock file after the command ends; waits by default.
   exec lockf -k "$lock" "$@"
