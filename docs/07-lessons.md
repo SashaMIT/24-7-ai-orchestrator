@@ -395,3 +395,9 @@ Next: [08 · Beyond code](08-beyond-code.md)
 
 ### A fix you have run twice is a script, not a question
 Our Linux test box ran out of disk three times in a week. Each time the fix was the same (clean old build output, trim, compact the virtual disk), and each time the lab waited hours for a human "yes" that had already been given. Now one background keeper checks every machine's free space every 30 minutes and runs the proven fix by itself. Rule: once a cleanup has a reviewed script and the owner's standing OK, the orchestrator runs it automatically and only reports the result.
+
+### A test run that never ends may be held open by one leftover child
+Our Linux test runs over SSH sometimes never finished, and once one sat stuck for 12 hours. The tests themselves were done. One test had started a small helper program that outlived the test, and that helper still held the run's output open, so the SSH session waited forever for it to close. Now each remote step runs in its own session, and when the step ends the runner kills anything still left in that session, keeping the step's exit code. Rule: when a remote run's log stops growing but no test is running, look at the process tree for orphans before calling the machine stuck, and make your runner clean up its own session after every step.
+
+### A heat or power pause makes timing tests fail on that machine
+One build machine pauses running tests (SIGSTOP) while its GPU is busy, to keep it cool. Tests that wait on real time (a 45-second window, a 5-second clock tolerance) then fail there, and fail again on rerun, while the same tests pass on a machine with no pause. Rule: if a machine can pause work, treat its timing failures as unconfirmed until a machine without pauses reproduces them, and run flake-rate loops only on the no-pause machine.
