@@ -14,6 +14,7 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [alert-watch.sh](alert-watch.sh) | Wakes the orchestrator the moment a new alert line arrives, and never loses one |
 | [idle-alarm.sh](idle-alarm.sh) | Checks every minute for idle workers and wakes the orchestrator if one stays idle |
 | [disk-guard.sh](disk-guard.sh) | Keeps free space above a floor by removing build outputs, never repositories or folders in use |
+| [design-preflight.sh](design-preflight.sh) | Before a build, gets a checked best implementation from a different-family reviewer and writes a ready-to-build spec |
 | [queue-lock.sh](queue-lock.sh) | Runs a command while holding a named lock, so heavy jobs never pile onto one machine; a hold flag pauses a machine's queue and a cleanup can jump it |
 | [lab-ctl.sh](lab-ctl.sh) | The small routine actions the orchestrator takes overnight without approval prompts: pause a lane, git in a worktree, tidy worktrees, probe a host, pull a PR from the merge queue |
 | [launch.sh](launch.sh) | Starts a long job (build, review, receipt, PR watcher) detached, so it survives a session restart and never blocks a turn |

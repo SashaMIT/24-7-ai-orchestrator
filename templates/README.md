@@ -11,6 +11,7 @@ Starting files to copy into your own office folder and adapt. Fill in the parts 
 | [lab.env](lab.env) | Every setting the scripts read, with defaults (no keys: those stay out of files) |
 | [claude-settings.json](claude-settings.json) | Claude Code permissions that let routine work run overnight without prompts, while pushes and deletions stay gated |
 | [spec-template.md](spec-template.md) | One builder job: the goal, the rules, the rows that must go red without the fix, how to report |
+| [design-preflight.md](design-preflight.md) | Before a build: a different-family reviewer writes the best implementation, which goes into the spec |
 | [builder-preflight.md](builder-preflight.md) | The checklist every builder runs before it reports done |
 | [review-prompt.md](review-prompt.md) | The strict review prompt: claims, break attempts, findings by severity, one verdict line |
 | [grader-prompt.md](grader-prompt.md) | Grading whether a milestone check is truly closed |
