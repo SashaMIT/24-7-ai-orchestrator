@@ -13,7 +13,16 @@ warnings, unpinned dependency drift) before any code was written.
 Design pre-flight. Read-only: write no files. A builder will implement the task below next,
 possibly a smaller model. Give it the best implementation so it gets it right the first time.
 
-Answer with file:line on this tree:
+Deeper, not bigger: do not widen the scope. First answer briefly:
+- What would a top engineer in this area do here that the task does not ask for? (Only if it
+  changes the result.)
+- What raw material would they read first instead of this summary: exact files, failing log
+  lines, upstream source?
+- Which specific methods and tools would they use: tests, planted faults, loops, tracing?
+- What independent check, other than the builder or you, would show the result is right: a test
+  that goes red without the fix, a CI job, a second machine?
+
+Then answer with file:line on this tree:
 1. Is the task (or plan) correct and complete? Name every missed file, caller, manifest,
    lockfile, feature flag or test the change must also touch.
 2. The best implementation: exact edits, in order, with the commands to run (for example the
