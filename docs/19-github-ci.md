@@ -82,6 +82,21 @@ Two pull requests can each pass CI alone and break main together, because each w
 
 One subtlety: re-running a pull request's CI reuses the old merge ref, so it does not test against the newest main. To test against the newest main, merge main into the branch first.
 
+### Pace the queue, or it jams
+
+Our queue jammed overnight about ten times. Every guard enqueued its pull request the moment CI went green, so up to 14 entries sat in the queue at once. The queue was set to build 5 groups in parallel, each group needs a full CI run, and all of them shared the same small pool of runners (our scarcest were the macOS runners: about five at once, each lab job 5 to 35 minutes). The entry at the front could not get runners before the 150-minute limit, was thrown out, and went to the back. Re-adding entries by hand only fed the same jam.
+
+What fixed it, and what we do now:
+
+- **Build fewer groups at once and wait longer.** We set the queue to build 2 groups and to wait up to 360 minutes for checks.
+- **One pacer, not many enqueuers.** Guards no longer enqueue. They add their pull request to a wanted list in priority order, and one small loop ([mq-feeder.sh](../scripts/mq-feeder.sh)) keeps at most 3 entries in the real queue. It re-adds dropped entries, and removes ones that merged, changed or now conflict.
+- **A re-armed guard replaces its old line.** When a refreshed pull request asked again with its new commit, our list kept the old line; the pacer saw "head changed", dropped it, and silently killed the new guard. The `want` step now replaces the line.
+- **Put what books a milestone first.** The wanted list is in priority order, so the change that closes a check is never stuck behind test-only fixes.
+
+### Landing a long-lived branch
+
+A big branch (for us, a sync from the parent project) can chase main all day. Each time it is tested and reviewed, other pull requests merge and it is behind again, with new conflicts. After the fifth catch-up we stopped feeding the queue: the entries already in it finished, main stood still, the branch caught up once, passed its tests and reviews, and merged on its own. Then the pacer restarted. A short freeze is cheaper than an endless chase.
+
 ## Building on a fork
 
 A fork that drifts far from its parent project turns the next sync into a pile of conflicts. A weekly read-only drift check prevents the surprise: it counts commits ahead and behind the parent, and lists the files that would conflict, without changing anything. Then syncs happen while they are still small.

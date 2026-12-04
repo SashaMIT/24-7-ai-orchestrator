@@ -17,5 +17,6 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [design-preflight.sh](design-preflight.sh) | Before a build, gets a checked best implementation from a different-family reviewer and writes a ready-to-build spec |
 | [queue-lock.sh](queue-lock.sh) | Runs a command while holding a named lock, so heavy jobs never pile onto one machine; a hold flag pauses a machine's queue and a cleanup can jump it |
 | [lab-ctl.sh](lab-ctl.sh) | The small routine actions the orchestrator takes overnight without approval prompts: pause a lane, git in a worktree, tidy worktrees, probe a host, pull a PR from the merge queue |
+| [mq-feeder.sh](mq-feeder.sh) | Paces the merge queue: guards add their pull request to a wanted list, and one loop keeps only a few in the real queue so the front always gets runners |
 | [launch.sh](launch.sh) | Starts a long job (build, review, receipt, PR watcher) detached, so it survives a session restart and never blocks a turn |
 - **space-keeper.sh**: background keeper for every lab machine: cleans old build output on remote hosts, shrinks a WSL disk when Windows runs low, runs the daily worktree archive.

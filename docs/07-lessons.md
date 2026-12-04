@@ -415,3 +415,26 @@ Our Linux test box had 341 GB freed one evening and was full again 15 hours late
 Most of our retries came from builders improvising a design and reviewers finding the faults afterwards, one full round at a time. Now a strong reviewer from a different family reads the task and the code first and writes down the best implementation: exact edits, order, traps, and the tests that prove it. That answer goes into the builder's spec. On its first use it caught one High and three Mediums in a written dependency-upgrade plan (a missed manifest that would have broken CI, a change that weakened where production keys get their randomness, leftover imports that fail strict warnings, unpinned dependency drift), plus a real interoperability risk to test, all before a line of code. Rule: design pre-flight first (`scripts/design-preflight.sh`, `templates/design-preflight.md`), then build, then a different-family review. It costs one reviewer call and saves whole rounds, and it matters most when the builder is a smaller local model.
 
 - **Ask for deeper, not bigger (30 Nov 2026).** The design pre-flight now starts with four short questions: what a top engineer would do that the task does not ask for, the raw material they would read instead of a summary, the methods and tools they would use, and what independent check would show the result is right. It keeps the reviewer from widening the task while pushing the builder toward the evidence that settles it.
+
+### Builds leave a second, bigger folder behind
+Our office Mac fell from 48 GB free to 4 GB in an afternoon. Our build setting sends compiler work to one folder, and our cleaner emptied that folder. But the compiler still writes the finished programs to its default folder as well, 5 to 7 GB per work folder, and nothing cleaned that. Fifteen work folders held about 80 GB of it. Each pull request also kept its build folder for an hour or more while its long test runs happened on other machines that never used it.
+What we do now: the cleaner empties both folders, and a pull request's build folder is freed the moment its tests move to the test machines.
+
+### A sandboxed builder cannot touch git's own files
+Our builder runs in a sandbox that may write the work folder but not git's shared metadata. Asked to merge main or rebase, it stopped every time with "operation not permitted" on a git file, after spending a full turn.
+What we do now: the orchestrator does every fetch, merge and rebase itself, then hands the builder only the conflicted files to resolve.
+
+### The builder never reviews its own work, even by accident
+When we copied a review step from one job to another, the reviewer we copied was the same AI family that had built the new piece. The rule is that a builder's family never reviews its own round.
+What we do now: before starting reviews, check which family built the round and swap in a different one.
+
+### Rule on known environment failures once, in writing
+New tests from the parent project failed on our Linux test machine only because it lacks a browser setup and one runtime; every one of them passed on the Mac. Treating each run as a new failure stopped the pipeline twice.
+What we do now: compare against the main branch's own failure list, check that the extra failures are exactly the known environment gaps and pass on another machine, write the ruling into the pull request with that evidence, and continue. If anything else appears, it is a real failure.
+
+### An honest proof that fails is good news
+We built a runner to prove a whole feature end to end on a real installed system before booking it. Both reviewers showed that five of its eight steps could not pass yet, because the product was not finished. The runner was right to fail rather than fake a pass.
+What we do now: when the proof fails honestly, we turn its gaps into the next product slices, get a design for each, and only then run the proof again.
+
+### A long-lived branch never catches up while others merge
+See [19 · GitHub CI: landing a long-lived branch](19-github-ci.md#landing-a-long-lived-branch). Freeze the queue briefly, let the branch catch up once, then resume.
