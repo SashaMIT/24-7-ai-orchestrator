@@ -416,6 +416,10 @@ Most of our retries came from builders improvising a design and reviewers findin
 
 - **Ask for deeper, not bigger (30 Nov 2026).** The design pre-flight now starts with four short questions: what a top engineer would do that the task does not ask for, the raw material they would read instead of a summary, the methods and tools they would use, and what independent check would show the result is right. It keeps the reviewer from widening the task while pushing the builder toward the evidence that settles it.
 
+### A rule that lives in a side script fades: wire it into the one path every build takes
+We added a design pre-flight on 30 November and it worked, but it lived in its own script, used for one kind of builder. Our main build path, written later for bigger work, never called it. A week on, our reviewer sent back 50 of 70 rounds in a single day, and one change needed 18 rounds. Most of those findings could have been named before any code was written.
+What we do now: the build runner itself refuses a spec that has not been through the pre-flight, so no builder can start without it. The same reviewer who will judge the round writes the plan first, ending with "I will hold if...": each failure case it will check later. The builder aims at that bar from the start. The only way around it is an explicit flag for a one-line mechanical fix.
+
 ### Builds leave a second, bigger folder behind
 Our office Mac fell from 48 GB free to 4 GB in an afternoon. Our build setting sends compiler work to one folder, and our cleaner emptied that folder. But the compiler still writes the finished programs to its default folder as well, 5 to 7 GB per work folder, and nothing cleaned that. Fifteen work folders held about 80 GB of it. Each pull request also kept its build folder for an hour or more while its long test runs happened on other machines that never used it.
 What we do now: the cleaner empties both folders, and a pull request's build folder is freed the moment its tests move to the test machines.

@@ -33,5 +33,10 @@ Then answer with file:line on this tree:
 4. The tests that prove the change is right and that nothing else moved.
 5. A simpler path, if one exists.
 
+6. I will HOLD if: you are also the reviewer of this round once it is built, so list every
+   failure case you will check then (two things at once, a crash between two steps, older or
+   newer stored data, other operating systems, size and time limits, the exact error names),
+   one line each. The builder aims at your review bar from the start.
+
 Keep it concrete enough for a smaller model to follow.
 End with exactly one line: VERDICT: PASS (plan ready to build, as amended) or VERDICT: HOLD (n, what must change first).

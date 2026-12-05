@@ -43,6 +43,12 @@ slot="${1:-}"; job="${2:-}"; spec="${3:-}"
 fam="${slot%%:*}"; kind="${slot#*:}"
 ended() { echo "$(date '+%Y-%m-%d %H:%M') ended: BUILD ${job:-?} ${fam:-?} $*" >> "$ALERTS"; }
 [ -n "$spec" ] || { ended "REFUSED (usage: run-build.sh <family>[:<kind>] <job> <spec> [base-ref])"; exit 1; }
+# The design pre-flight is part of the one path every build takes, not a step to remember:
+# a spec that has not been through scripts/design-preflight.sh is refused. SKIP_DESIGN=1 only
+# for a tiny mechanical fix (formatting, one lint line) the orchestrator has already checked.
+if [ "${SKIP_DESIGN:-0}" != 1 ] && ! grep -q '^## DESIGN PRE-FLIGHT' "$spec"; then
+  ended "REFUSED (no design pre-flight in the spec: run scripts/design-preflight.sh first)"; exit 1
+fi
 base_given=0; [ -n "${4:-}" ] && base_given=1; base="${4:-origin/main}"
 if [[ "$job" =~ ^(.+)-r[0-9]+$ ]]; then wt="$WORKTREES/${BASH_REMATCH[1]}"; else wt="$WORKTREES/$job"; fi
 log="$OFFICE/logs/build-$job.log"

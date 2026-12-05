@@ -44,7 +44,7 @@ The diagram draws the full test suite after the reviews, because that is the rul
 
 ### Small checks between the gates
 
-Before a builder starts, a strong reviewer from a different family runs a design pre-flight ([scripts/design-preflight.sh](../scripts/design-preflight.sh)): it reads the task and the code and writes the best implementation into the spec, so the builder implements a checked design instead of improvising one.
+Before a builder starts, a strong reviewer from a different family runs a design pre-flight ([scripts/design-preflight.sh](../scripts/design-preflight.sh)): it reads the task and the code and writes the best implementation into the spec, so the builder implements a checked design instead of improvising one. The reviewer who will judge the round writes it, and ends with the failure cases it will check, so the builder aims at the review bar from the start. [scripts/run-build.sh](../scripts/run-build.sh) refuses a spec without it, so it cannot be forgotten.
 
 A reviewer's time is wasted on code that does not compile, and a builder's summary is not evidence. Builders work through [templates/builder-preflight.md](../templates/builder-preflight.md) before they report, which catches most of what reviewers would otherwise find. Then four small checks keep the expensive gates honest:
 
