@@ -76,6 +76,24 @@ Caches make builds fast, but a cache written by an untrusted run can slip bad fi
 - **The engine cache key is the hash of its build recipe,** so a changed recipe always builds fresh.
 - **External archives are pinned by SHA-256,** so a changed download is refused instead of trusted.
 
+## The 16 GB memory wall
+
+GitHub's free Linux runners have 16 GB of memory and 4 CPUs. A very large Rust crate's test build can come close to that in a single compiler process, and then the runner does not fail cleanly.
+
+**What it looks like**
+- The job stops with exit code 143 or is cancelled at its time limit, often while compiling, with no test failure in the log.
+- If the workflow cancels everything after the first failure, every other job shows as cancelled too.
+- A cancelled job may leave no log at all.
+
+**How to measure it.** Rebuild the step on a Linux VM inside a memory-capped unit that matches the runner, for example a systemd user unit with `MemoryMax=16G MemorySwapMax=0 CPUQuota=400%` and the same environment and flags as the workflow. Every few seconds, sample the cgroup's `memory.current`, `memory.peak` and `memory.events` (the `max` count shows how often the cap was hit), plus the largest compiler and linker processes. Cap the unit a little lower (15 GB, 14.5 GB) to see where the step starts to fail: the runner's own processes use part of the 16 GB.
+
+**What helped, in order**
+1. **Turn off test debug info:** `[profile.test] debug = false`. In our case it cut the overlapped workspace build from 17.7 GB to 14.5 GB, with no test removed. If any test builds the project again inside itself and expects to reuse what `cargo test` built, set `[profile.dev] debug = false` as well, so the two profiles stay identical.
+2. **Stop compiling the whole test crate when a step runs only a few tests.** One step built the entire library test crate (a single 14+ GB compiler process) just to run one test. Moving that test into its own integration test (`tests/<name>.rs`) and running `cargo test --test <name>` brought the step's peak from the 16 GB cap down to 9 GB. It still runs the same test, with the same flags and the same pass check.
+3. **The lasting fix** is a smaller test crate. Moving large test modules out is a bigger job; first check that no CI step loses coverage and that the moved tests need no new access to private code.
+
+Measure before and after each change, and keep the numbers in the pull request, so reviewers can check that the fit is real.
+
 ## The merge queue
 
 Two pull requests can each pass CI alone and break main together, because each was tested against a main that did not include the other. The merge queue tests each pull request again against the latest main, plus anything ahead of it in the queue, before it lands. That closes the gap.

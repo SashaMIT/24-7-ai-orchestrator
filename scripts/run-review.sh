@@ -135,7 +135,7 @@ case "$kind" in
 esac
 
 if [ "$grade" = 1 ]; then   # the grader's last line decides: GRADE: BOOK or GRADE: DO-NOT-BOOK (...)
-  last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`')
+  last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`' | sed -E 's/^[#[:space:]]+//')
   case "$last" in
     "GRADE: BOOK"*)        ended "BOOK" ;;
     "GRADE: DO-NOT-BOOK"*) ended "${last#GRADE: }" ;;
@@ -145,8 +145,9 @@ if [ "$grade" = 1 ]; then   # the grader's last line decides: GRADE: BOOK or GRA
 fi
 
 # The verdict is the LAST non-empty line. Reviewers often echo the prompt, which
-# itself contains "VERDICT: PASS", so never grep the whole file for it.
-last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`')
+# itself contains "VERDICT: PASS", so never grep the whole file for it. Markdown
+# around it (bold, backticks, a "## VERDICT: PASS" heading) is stripped first.
+last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`' | sed -E 's/^[#[:space:]]+//')
 case "$last" in
   "VERDICT: PASS"*) v=PASS
      # A PASS that still lists a High or a changed-line Medium counts as HOLD.

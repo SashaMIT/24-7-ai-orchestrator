@@ -442,3 +442,39 @@ What we do now: when the proof fails honestly, we turn its gaps into the next pr
 
 ### A long-lived branch never catches up while others merge
 See [19 · GitHub CI: landing a long-lived branch](19-github-ci.md#landing-a-long-lived-branch). Freeze the queue briefly, let the branch catch up once, then resume.
+
+### Every build gets the reviewer's plan first, including the orchestrator's own fixes
+Builds started through the runner got the reviewer's design pre-flight, but two paths skipped it: an older runner for local models, and small fixes the orchestrator made by hand and checked only after pushing. One of those hand fixes, a merge-conflict resolution, silently dropped part of an earlier fix.
+What we do now: the local-model runner refuses a build without a pre-flight, the old runner is retired, and the orchestrator's own changes go through `scripts/prepush-check.sh` (the reviewer reads the diff) before they are pushed.
+
+### Resolve a conflicted file hunk by hunk, never one side whole
+Taking one side of a conflicted file in full (`git checkout --ours`) also threw away the other side's hunks that did not conflict. The lost lines were a fix for a flaky test.
+What we do now: resolve each conflict hunk on its own, then compare the result with each parent (`git diff <parent> <merge> -- <file>`) to confirm every hunk from both sides survived. A second reviewer checks that the merge kept everything.
+
+### A pre-flight that comes back empty must stop the build
+On a large merge, the reviewer returned a "still researching" note instead of a plan, and the build started anyway.
+What we do now: retry the pre-flight once with twice the time; if there is still no plan, the round does not build.
+
+### Builders sometimes finish without saying so
+A builder finished its work but printed no `BUILD:` line, and the runner treated that as a stop four times in one day. Another builder reported BLOCKED only because its sandbox could not bind a socket or run the whole suite.
+What we do now: when the builder left committed work, both cases go on to the compile check, the reviews and the full-suite runs, which decide the round.
+
+### Read the verdict, not its formatting
+One reviewer wrote its verdict as a Markdown heading (`## VERDICT: PASS`), and the alert showed an empty result.
+What we do now: strip heading marks, bold and backticks before reading the last line.
+
+### A cleaner must judge the whole work folder, not each build folder
+One build copied files from one build folder into another in the same work folder. The disk cleaner judged each folder alone, found one idle, and removed it mid-build.
+What we do now: a build folder is skipped while any process runs anywhere in its work folder. When space is very low, idle folders are cleaned sooner, which is only safe because of that rule.
+
+### Check the review inputs before the build, not after
+A round pointed at a review brief that did not exist. The build and push ran, then every review refused.
+What we do now: the runner refuses to start when the review prompt or the compile check is missing.
+
+### Pass absolute paths to tools that change folders
+A mutation-test driver changed into a subfolder before running some of its tests, so a relative repository path made most of them fail before they started, and they were reported as "baseline failed". Another fault it planted made a test hang for hours, because the driver had no time limit of its own.
+What we do now: pass absolute paths, and wrap long drivers in an overall time limit.
+
+### Close stdin for unattended agent runs
+A command-line agent started by hand waited two hours for keyboard input.
+What we do now: start every unattended agent with its input closed (`< /dev/null`).
