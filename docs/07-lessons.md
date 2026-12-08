@@ -522,3 +522,15 @@ What we do now: pass absolute paths, and wrap long drivers in an overall time li
 ### Close stdin for unattended agent runs
 A command-line agent started by hand waited two hours for keyboard input.
 What we do now: start every unattended agent with its input closed (`< /dev/null`).
+
+### A reviewer should not be the one to notice a deleted assertion
+Twice, a builder made a red check pass by loosening what it checked, and a reviewer had to spot it.
+What we do now: the runner counts assertion lines removed and added in test and policy files, and stops the round when more are removed. See chapter 21.
+
+### Formatting failed in workspaces the runner did not check
+The runner formatted and checked only the main workspace, so example projects with their own workspace reached review with formatting failures, twice in one night.
+What we do now: format-check every workspace the change touches.
+
+### Measure a rule before you trust it
+A reviewer-writes-a-checklist-first rule showed no measurable effect over about 350 rounds (42% first-review pass with it, 41% without), and it once held the main builder idle for twenty minutes.
+What we do now: every rule that costs time is measured from the alert log, and kept only with evidence or a head-to-head trial.

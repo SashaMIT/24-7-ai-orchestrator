@@ -24,3 +24,4 @@ The full guide, in the order you will need it: ideas first, then setup, then run
 | [18 Network](18-network.md) | Switches, fixed addresses, Tailscale, links between machines |
 | [19 GitHub CI](19-github-ci.md) | One workflow, one required check, safe caches, the merge queue |
 | [20 Linux and WSL](20-linux-and-wsl.md) | Keeping a Linux or WSL test machine alive and safe unattended |
+| [21 Push judgment into determinism](21-determinism.md) | Guards before review, measuring your own rules, turning repeated findings into checks |
