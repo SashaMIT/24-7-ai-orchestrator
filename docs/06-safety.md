@@ -51,6 +51,16 @@ Every brief that leaves your machines goes to someone else's servers, and some c
 
 [scripts/run-review.sh](../scripts/run-review.sh) refuses a brief that matches a private pattern and writes a loud `REFUSED` line, so a refusal is never silent. It also runs every reviewer inside the worktree under review (or a fresh empty folder), never in the office folder, so a reviewer with file access sees the code and its callers but none of your private notes. Local models can see more, because the data stays on your machines; still give them only what the job needs.
 
+## When the orchestrator refuses a hand-off
+
+Treat a refusal as a signal, not a bug. When the orchestrator will not do or hand off a step, it is almost always irreversible or outward-facing: credentials, payments, deletes, pushes, publishing, downloads, new dependencies. Do not prompt around it. Make that step a human approval:
+
+1. The orchestrator does everything up to the risky step, then writes the request to a `pending-decisions.md` file: what, where, why, what it costs, whether it can be undone, and what waits on it.
+2. The owner answers in the session ("yes" or "not yet").
+3. The yes is recorded (a decisions log plus the orchestrator's memory), scoped exactly to what was asked, so routine repeats of the same thing do not ask again, while anything wider asks fresh.
+
+Some steps you will always approve by hand, and that is fine: those are the areas where a mistake is expensive.
+
 ## No approval-prompt commands at night
 
 When [Claude Code](https://github.com/anthropics/claude-code) waits for your approval on a command, the session takes no other turns. Alarms fire and heartbeats arrive, but nothing handles them until you answer. This froze the owner's orchestrator for six hours. So before you sleep or travel:

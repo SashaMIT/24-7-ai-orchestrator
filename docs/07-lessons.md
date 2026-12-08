@@ -126,6 +126,14 @@ What we do now: changes with no code that runs in the product merge on one revie
 
 ---
 
+### Give each split job its own review brief
+One job was split in two, and both halves kept the original brief, which named the other half's branch. Both reviewers held the second half three times for a problem that lived in the first.
+What we do now: when a job is split, each part gets its own review brief and its job file points at it.
+
+### Cloud reviewers refuse private paths in build tasks too
+A cloud builder refused a task because it named a file on the orchestrator's disk, and a reviewer could not plan because the design file was invisible to it.
+What we do now: paste the needed design text into the task and the review brief; never name a private path.
+
 ## 4. Size and convergence
 
 A lab can be busy all week and close nothing. These lessons are about why work stopped converging, and how it was made to converge again.
@@ -156,6 +164,10 @@ What happened: small additions to the trusted core of the product added up acros
 What we do now: a core-size budget. The core may only grow by raising a written budget in the same pull request, and that pull request names the plan to shrink it again. Moving code out of the core (for example OS-specific code) is its own series of small pull requests.
 
 ---
+
+### A flaky-test fix that needs product changes needs a design first
+A "fix one timing-sensitive test" job turned into six rounds: each round fixed the last findings and the reviewers found a new edge case in the same code path.
+What we do now: if a test fix needs product changes, write a short design for the whole path (every outcome, every audit record, every retry) and have the reviewer plan against it before building.
 
 ## 5. Machines and networks
 
@@ -221,6 +233,10 @@ What we do now: one watcher per pull request, always. When re-arming a watcher, 
 **A leaked test process held a remote run open for ten hours.**
 What happened: a test on the Linux machine started a deliberately endless helper process to check a refusal, and the helper outlived its test. It kept the run's output pipe open, so the run never finished and every job queued behind it waited. The heartbeat saw a job "running" and raised nothing.
 What we do now: every remote run has a per-command time cap and kills its whole process group when it ends, and the heartbeat flags any remote run whose log has not grown for an hour, then checks the machine for long-running leftovers before anything else.
+
+### One-off jobs starve behind a shared test queue
+A short measurement waited over an hour for a Linux lane, because the shared test queue took the lane back the moment each run ended, while the one-off job only checked every 15 seconds.
+What we do now: the lane lock takes a poll interval, and one-off jobs check every second, so they get the lane at the next gap.
 
 ## 7. Disks
 
@@ -311,6 +327,14 @@ What we do now: a weekly read-only drift check against the parent: commits ahead
 
 ---
 
+### The slow part of a merge may be a runner you are waiting for, not a test
+Moving the Linux test job to our own machine did not shorten the merge queue: one macOS job waited two hours for a hosted runner, because the plan's macOS limit is shared across the whole organisation and our own pull-request checks used the same slots.
+What we do now: time each merge-queue job, including its wait before it starts, and move the job that is actually waiting (here, a throwaway macOS VM on our own Mac).
+
+### "Same compiler" does not mean "same bytes" across hosts
+A WebAssembly build gave different bytes on macOS and Linux with the same pinned compiler and path remapping, because the build tool mixes the host into its internal hashes. A release step that requires one identical file from every build machine would have broken.
+What we do now: measure the output on every build host before pinning it, and build files that must be identical everywhere once, on one reference machine, with the others reusing that file.
+
 ## 10. Shell pitfalls
 
 Small shell quirks silently changed commands and left jobs that never started. These lessons are about the traps that hit more than once.
@@ -337,6 +361,14 @@ What we do now: copy to a temporary file before transforming.
 What happened: a full desktop browser run headless to turn diagrams into images popped a system keychain prompt in front of the owner.
 What we do now: render with a headless-only browser build, always with a mock keychain and a fresh profile, so nothing can ask for a password.
 
+### Never put backticks in a job file that is sourced
+A job title contained a word in backticks; the job file is read by the shell, so the word ran as a command and the job died before it started.
+What we do now: no backticks or `$()` in job files; quote titles plainly.
+
+### Search for the old text before renaming a constant by hand
+The orchestrator changed an approval message by hand, and a test elsewhere still checked for the old wording; the reviewer caught it as a High.
+What we do now: grep the whole repository for the old text before changing it.
+
 ## 11. Reporting
 
 The owner acts on reports, so a wrong report causes wrong decisions. These lessons are about keeping reports true.
@@ -350,6 +382,18 @@ What happened: a session wrote log times from estimates, not the clock, and the 
 What we do now: every time comes from `date`.
 
 ---
+
+### A status board that is not updated lies
+The board still said five checks were "waiting on" an advisor whose answers had arrived three days earlier, and the orchestrator repeated it to the owner.
+What we do now: refresh the board whenever a decision or answer arrives, and check a "waiting on" claim against the decisions log before reporting it.
+
+### Builder sign-ins expire
+A command-line builder's login had expired, so its builds failed at once.
+What we do now: the morning check confirms each builder can sign in; when one cannot, its work moves to another builder while the owner signs it back in.
+
+### A builder that ends with its own wording still finished
+A builder ended with a free-text status line ("all local checks passed") instead of DONE, and the runner stopped a finished round.
+What we do now: only an explicit BLOCKED or FAILED stops a round; any other ending with a real change goes on to the compile check and the reviews.
 
 ## 12. Running local models as coders and reviewers
 
