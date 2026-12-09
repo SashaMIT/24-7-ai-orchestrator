@@ -147,7 +147,15 @@ fi
 # The verdict is the LAST non-empty line. Reviewers often echo the prompt, which
 # itself contains "VERDICT: PASS", so never grep the whole file for it. Markdown
 # around it (bold, backticks, a "## VERDICT: PASS" heading) is stripped first.
-last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | tr -d '*`' | sed -E 's/^[#[:space:]]+//')
+norm() { tr -d '*`' | sed -E 's/^[#[:space:]]+//; s/^[Vv]erdict:?[[:space:]]*/VERDICT: /; s/^VERDICT: (PASS|HOLD)[.]?/VERDICT: \1/'; }
+last=$(grep -v '^[[:space:]]*$' "$out" | tail -1 | norm)
+# Some reviewers lead with the verdict instead ("## Verdict: PASS", or a bare
+# "**PASS.**" as the first line). Accept that only from the first 3 lines,
+# where an echoed prompt does not sit.
+case "$last" in "VERDICT: "*) ;; *)
+  first=$(grep -v '^[[:space:]]*$' "$out" | head -3 | norm \
+    | sed -E 's/^(PASS|HOLD)([.[:space:]]|$)/VERDICT: \1\2/' | grep -E '^VERDICT: (PASS|HOLD)' | head -1)
+  [ -n "$first" ] && last=$first ;; esac
 case "$last" in
   "VERDICT: PASS"*) v=PASS
      # A PASS that still lists a High or a changed-line Medium counts as HOLD.
