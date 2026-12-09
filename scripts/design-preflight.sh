@@ -13,10 +13,13 @@
 # If the verdict is HOLD, no designed spec is written: fix the spec first.
 # Why: catching design faults before code is written avoids whole build/review rounds.
 # Cost: one reviewer call per build; worth it whenever a fix round costs more than that.
+# When: only for builds that change core or security code. Our measurement found no first-review
+#   gain on routine rounds (42% vs 41%), so a job marked KIND=refresh|test|examples|docs skips it.
 # =====================================================================
 set -euo pipefail
 OFFICE="${OFFICE:-$HOME/office}"; [ -f "$OFFICE/lab.env" ] && . "$OFFICE/lab.env"
 [ $# -eq 4 ] || { echo "usage: $0 <family>:<kind> <job> <spec.md> <worktree>" >&2; exit 2; }
+case "${KIND:-core}" in refresh|test|examples|docs) echo "design pre-flight skipped: KIND=$KIND (not core code)"; cp "$3" "${3%.md}.designed.md"; exit 0;; esac
 who=$1 job=$2 spec=$3 wt=$4; fam=${who%%:*}
 brief="$OFFICE/briefs/preflight-$job.md"; mkdir -p "$OFFICE/briefs"
 { cat "$OFFICE/templates/design-preflight.md"; printf '\n---\nTASK:\n\n'; cat "$spec"; } > "$brief"
