@@ -550,3 +550,31 @@ What we do now: when a reviewer finds one member of a class, the next round audi
 ### A push does not queue the long test runs by itself
 A fix round pushed and went to review, but its full-suite runs on the test machines never started, because the queue only runs what is listed for it.
 What we do now: after every round that changes core code, add it to the test list in the same step as the push alert.
+
+### Test local network access from the app
+After the orchestrator moved to a new Mac, the system's Local Network privacy setting blocked every LAN address for the app with "No route to host". Internet and VPN access still worked. The test queues claimed and failed sixteen jobs in seconds.
+What we do now: test LAN access from the orchestrator app itself, not from Terminal. A test queue refuses to claim jobs when its test machine is unreachable.
+
+### Check what did not move with the orchestrator
+The new machine had an older shell with no associative arrays. A desktop app kept processes with the same name as the build command, so the serial queue waited forever. An empty "already seen" file made the guard raise an alarm for every old log line. Offline checks failed on missing packages, and a build tool refused output and work paths under a symlinked home folder. Helper scripts and the heat watcher lived outside the synced folder.
+What we do now: check the shell's features and track the build process itself, not just its name. Carry over the guard's seen state, the helper scripts, and the heat watcher. Fill the package cache from another test machine, never by downloading. Pass real paths for work and output.
+
+### Put background waiters in script files
+An inline background waiter searched for a pattern that also appeared in its own command text. It found itself and kept waiting.
+What we do now: put waiters in script files so the search pattern is not in the command that starts them.
+
+### Remove the first broken change from the merge queue
+One queued change could not compile. Every change stacked behind it failed too.
+What we do now: when a queued change fails, read the first failed job, remove the change that caused it, and re-queue the rest.
+
+### Date test sources in the past
+A test machine dated changed sources in the future to guard against its clock stepping back. Nested build tools then saw the sources as newer than fresh outputs, so the "no rebuild" test always failed.
+What we do now: clean the build outputs and date the sources in the past before running the test.
+
+### Give reviewers evidence they can read
+A reviewer without shell access could not run git. A test-file path was wrong from the folder where the job ran, and a failure comparison reported old failures as new without checking their results in the baseline log.
+What we do now: give the reviewer the diff as a file. Write test-file paths relative to the folder where the job runs. Check each reported failure by name in the baseline log before calling it new.
+
+### Give workers, alarms, and watchers different lifetimes
+An orchestrator restart exposed three kinds of jobs with different needs. Workers needed to keep running, an alarm needed its exit to wake the session, and the heat watcher needed to run even when the orchestrator was down.
+What we do now: start long worker loops so they outlive the orchestrator session. Keep wake-up alarms as session jobs so their exit wakes the session. Run safety watchers such as the heat watcher as their own system services.
