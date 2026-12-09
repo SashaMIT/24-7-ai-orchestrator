@@ -534,3 +534,19 @@ What we do now: format-check every workspace the change touches.
 ### Measure a rule before you trust it
 A reviewer-writes-a-checklist-first rule showed no measurable effect over about 350 rounds (42% first-review pass with it, 41% without), and it once held the main builder idle for twenty minutes.
 What we do now: every rule that costs time is measured from the alert log, and kept only with evidence or a head-to-head trial.
+
+### Trim the harness when the models outgrow it
+Structure that once covered for weaker models now costs more than it saves. In one day we saw three kinds of it: a reviewer planning every round, even a plain merge of main into an example branch; small follow-up fixes checked one at a time, three checks for what one check at the end would have covered; and the orchestrator woken for every routine alert, which spent its own weekly allowance on turns that only re-armed a watcher.
+What we do now: the up-front plan runs only for rounds that change core or security code (a job marks itself refresh, test, examples or docs to skip it). Small fixes on one change are made and tested first, then checked once together. A hand fix outside the core goes to a cheaper reviewer family. The alert watcher holds routine lines for up to 15 minutes and wakes at once only for urgent ones. Reviews of finished work stay: on the same day they caught a real key-leak path and a test that checked 3 of 18 blocked calls.
+
+### Read every quota from the tools before you plan around it
+The orchestrator told the owner a reviewer's weekly quota could not be read from the command line, and guessed the reset day wrong. One slash command in that tool's own CLI printed both.
+What we do now: check each model family's remaining quota and reset time from its own CLI before setting the day's pace, and keep the command in the lab's notes.
+
+### A deny list keeps growing; audit the whole class at once
+A key-holding helper was confined with a deny list of system calls. Each final review found one more call that takes no file path, so the file-access rules never saw it: shared memory, then message queues, then kernel keyrings.
+What we do now: when a reviewer finds one member of a class, the next round audits the whole class, blocks every member it does not need, and adds a test per blocked call, instead of fixing the one that was named.
+
+### A push does not queue the long test runs by itself
+A fix round pushed and went to review, but its full-suite runs on the test machines never started, because the queue only runs what is listed for it.
+What we do now: after every round that changes core code, add it to the test list in the same step as the push alert.

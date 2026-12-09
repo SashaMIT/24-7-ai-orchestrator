@@ -11,7 +11,7 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [guard-pr.sh](guard-pr.sh) | Walks one pull request from green CI to merged, stopping on any failure |
 | [push-branch.sh](push-branch.sh) | The one way the orchestrator pushes: refuses main, force pushes and private or security branches |
 | [heartbeat-check.sh](heartbeat-check.sh) | One pass over the lab: prints an ACTION line for anything idle, stuck, down or low on disk |
-| [alert-watch.sh](alert-watch.sh) | Wakes the orchestrator the moment a new alert line arrives, and never loses one |
+| [alert-watch.sh](alert-watch.sh) | Wakes the orchestrator for new alert lines (urgent ones at once, routine ones batched up to 15 minutes), and never loses one |
 | [idle-alarm.sh](idle-alarm.sh) | Checks every minute for idle workers and wakes the orchestrator if one stays idle |
 | [disk-guard.sh](disk-guard.sh) | Keeps free space above a floor by removing build outputs, never repositories or folders in use |
 | [prepush-check.sh](prepush-check.sh) | Sends the orchestrator's own hand change (a fix, a merge resolution) to a reviewer before it is pushed, so no path skips the reviewer |
