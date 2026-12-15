@@ -23,4 +23,5 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [test-strength-guard.sh](test-strength-guard.sh) | Runs on a builder's change before the push: stops when test or policy files lose more assertions than they gain, and format-checks every touched Rust workspace (chapter 21) |
 | [repeat-findings.py](repeat-findings.py) | Lists finding phrases that recur across a week of review reports, so the repeated ones become tools instead of reviewer work (chapter 21) |
 | [measure-rule.py](measure-rule.py) | Measures whether a process rule changes the first-review pass rate, from your alert log (chapter 21) |
+| [gh-cache-guard.sh](gh-cache-guard.sh) | Hourly: warns before the GitHub Actions cache reaches its 10 GB limit, prunes older duplicate entries, and raises an alarm when the same CI job fails on two pushes to main in a row |
 - **space-keeper.sh**: background keeper for every lab machine: cleans old build output on remote hosts, shrinks a WSL disk when Windows runs low, runs the daily worktree archive.

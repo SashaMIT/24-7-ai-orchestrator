@@ -75,6 +75,7 @@ Caches make builds fast, but a cache written by an untrusted run can slip bad fi
 - **Pull request and merge-queue runs only read them,** so an untrusted run cannot poison a cache.
 - **The engine cache key is the hash of its build recipe,** so a changed recipe always builds fresh.
 - **External archives are pinned by SHA-256,** so a changed download is refused instead of trusted.
+- **A cache is never the only copy of anything.** GitHub keeps 10 GB of cache per repository and silently deletes the least-recently-used entries when you go over. Keep every pinned binary as a release asset too, which CI downloads and checks by SHA-256; the cache then only saves the download. [gh-cache-guard.sh](../scripts/gh-cache-guard.sh) warns at 8 GB, prunes older duplicates, and raises an alarm when the same job fails on main twice in a row.
 
 ## The 16 GB memory wall
 
