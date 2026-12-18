@@ -113,6 +113,10 @@ if [ -n "$REPO_SLUG" ] && command -v gh >/dev/null; then
   case "$c" in failure|cancelled|timed_out) act "main-ci-red: latest main run is $c" ;; esac
 fi
 
+# Flow checks (see flow-check.sh): busy machines are not enough; also check that work moves between steps.
+if [ -x "$(dirname "$0")/flow-check.sh" ]; then
+  while IFS= read -r l; do out+=("$l"); done < <(perl -e 'alarm 240; exec @ARGV' bash "$(dirname "$0")/flow-check.sh" 2>/dev/null)
+fi
 for line in "${out[@]+"${out[@]}"}"; do
   echo "$line"
   [ "$to_alerts" = 1 ] && echo "$(date '+%Y-%m-%d %H:%M') heartbeat $line" >> "$ALERTS"

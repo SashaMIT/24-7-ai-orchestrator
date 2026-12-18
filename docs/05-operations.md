@@ -227,6 +227,10 @@ The orchestrator does it in four moves:
 
 > **Your choice:** see the daily-share note in [01 · Concepts](01-concepts.md). A reserve for late-week emergencies is a sensible variation.
 
+## Busy is not flowing
+
+The idle alarm asks whether each machine is busy. That is not enough: a lab can have every machine busy and still lose hours between steps, for example test machines waiting for a slow second review, or stale merge-queue runs holding your own runners. Run [flow-check.sh](../scripts/flow-check.sh) from the heartbeat. It checks the hand-offs between steps (review to test, test to queue, queue to merge, build slots) and prints ACTION lines; stale queue runs are cancelled automatically. See the "Busy is not flowing" lesson in chapter 7.
+
 ## Count goals reached, not machines busy
 
 Busy machines feel like progress, but a lab can run every machine all week and close nothing. In one bad week the owner's lab ran about 110 builds and closed few goals. Progress is milestones or checks closed: things that were open and are now done and proven.

@@ -24,4 +24,6 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [repeat-findings.py](repeat-findings.py) | Lists finding phrases that recur across a week of review reports, so the repeated ones become tools instead of reviewer work (chapter 21) |
 | [measure-rule.py](measure-rule.py) | Measures whether a process rule changes the first-review pass rate, from your alert log (chapter 21) |
 | [gh-cache-guard.sh](gh-cache-guard.sh) | Hourly: warns before the GitHub Actions cache reaches its 10 GB limit, prunes older duplicate entries, and raises an alarm when the same CI job fails on two pushes to main in a row |
+| [flow-check.sh](flow-check.sh) | Runs from the heartbeat: checks that work flows, not just that machines are busy. Cancels stale merge-queue runs; flags idle self-hosted runners with waiting jobs, a merge queue below its size, no merge for hours, and full build slots |
+| [account-pacer.sh](account-pacer.sh) | Runs a CLI AI tool on whichever of several subscription accounts can best afford the call (allowance left per hour until its own reset), so every account is used up evenly and none expires unused |
 - **space-keeper.sh**: background keeper for every lab machine: cleans old build output on remote hosts, shrinks a WSL disk when Windows runs low, runs the daily worktree archive.

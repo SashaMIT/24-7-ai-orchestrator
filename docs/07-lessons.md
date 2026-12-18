@@ -582,3 +582,31 @@ What we do now: start long worker loops so they outlive the orchestrator session
 ### A cache is not storage
 CI pinned a small engine binary by its SHA-256, and the only copy of the accepted build lived in the GitHub Actions cache. GitHub keeps 10 GB of cache per repository. When new build caches pushed the total over, GitHub deleted the entries used longest ago, including the engine. A rebuild from the same source gave different bytes, because the operating system's compiler packages had been updated since. Every run then refused the engine, and no change could merge for hours. It took three hours to reach the orchestrator, because a red main looked like one more failing change.
 What we do now: keep a permanent copy of every pinned binary (a release asset that CI downloads and checks by SHA-256), and use the cache only to make it faster. Pin the build tools too, so a rebuild gives the same bytes. Run [gh-cache-guard.sh](../scripts/gh-cache-guard.sh) every hour: it warns before the cache reaches its limit, deletes older duplicate entries, and raises an alarm when the same job fails on two pushes to main in a row.
+
+### Busy is not flowing
+For a whole day every machine reported busy, and the idle alarm stayed quiet, yet hours were lost between steps: test machines waited for a second reviewer, old merge-queue runs held our runners, fix rounds waited for a review of a version that was already rejected, and the slowest CI job used one of two idle runners.
+What we do now: the heartbeat also runs flow checks ([flow-check.sh](../scripts/flow-check.sh)): stale merge-queue runs are cancelled automatically, and idle self-hosted runners with waiting jobs, a merge queue below its size, no merge for three hours, and full build slots each print an ACTION line.
+
+### Taking a PR out of the merge queue does not stop its run
+We removed PRs from the merge queue to let an urgent fix go first. Their old queue runs kept going and held both of our self-hosted runners for over an hour, so the urgent fix waited behind work that could never merge.
+What we do now: after any dequeue, cancel that PR's merge-queue runs. The flow check does this automatically.
+
+### Act on the first reviewer's rejection at once
+Each change gets two reviews from different AI families. The second reviewer is a local model that takes one to two hours. When the fast first reviewer rejected a change, its fix still waited for the slow review of a version that had to change anyway.
+What we do now: when the first reviewer holds, drop the slow review of that version and start the fix round immediately; the slow reviewer reviews the fix. A hold queues its own fix round with both reviewers' findings, so no hold waits for a person.
+
+### Start tests when the first reviewer passes
+Test machines only started a full suite after both reviews passed, to avoid testing versions that would be rejected. With a slow second reviewer, that left the test machines idle for hours.
+What we do now: a pass from the first reviewer starts the full test runs, so they overlap the second review.
+
+### Never two rounds in one worktree
+Two trackers watched the same rejected round and both queued a fix in the same folder.
+What we do now: a fix round refuses to start if another round already runs in its folder. Hand-handling a hold that an automatic tracker also handles makes duplicates, so let the automatic path do it.
+
+### Pace several subscriptions to their own resets
+With a second subscription for the same reviewer, "use the account with the most left" would drain the new account and let the old one's last allowance expire at its reset.
+What we do now: each call goes to the account with the most allowance per hour left until its own reset ([account-pacer.sh](../scripts/account-pacer.sh)), so both run out together and nothing is wasted. The same idea gives each builder account its own number of build slots, sized to its allowance.
+
+### Find the slowest job before buying faster machines
+Merges felt slow and paid CI machines looked like the answer. Timing one merge-queue run showed the slowest job ran on our own runner while our second runner sat idle, and the queue size was set lower than CI could carry.
+What we do now: time each job in a merge-queue run and find which one finishes last. Split that job across the runners you already own, and raise the queue size, before paying for anything. Scale the queue back down if flaky tests start ejecting whole groups.
