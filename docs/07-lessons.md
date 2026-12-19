@@ -666,3 +666,11 @@ What we do now: before planning a big memory user, read the truly free figure an
 ### Do the pace arithmetic every day
 The lab merged a steady stream of pieces and every dashboard was green, while the deadline needed more than double that rate. Nobody had divided what was left by the days left.
 What we do now: the daily report puts three numbers side by side: pieces merged per day, pieces still open or not started, and the rate needed to finish on time. If the needed rate is above the real one, say so plainly that day.
+
+### A change to where CI jobs run tests itself on your runners
+We keep some self-hosted runners for merge-queue jobs only: a guard refuses any other job before it starts, and an audit after each job pauses every such runner if a non-queue job was assigned. A pull request that moved more CI jobs onto those runners sent its own pull-request job to them. The guard refused it and no code ran, but the audit then paused all merge runners for 27 minutes.
+What we do now: a change to which runners a workflow asks for is developed with its pull request closed, or its trigger switched off by a repository variable, until the runner-side guard and audit have been changed on purpose. When an audit pauses the runners, read what the job actually did before clearing it: a refused job is the guard working, not a glitch to wave through.
+
+### Shared locks must be writable from inside a builder's sandbox
+A limiter capped heavy compiles on the orchestrator with lock files in the office folder. A sandboxed builder cannot write there, so every heavy compile it tried failed and its builds ended "blocked" within minutes. The limiter had never run together with that builder before.
+What we do now: any lock or log a builder touches lives where a sandboxed builder can write, and a tool that cannot take its lock says so and carries on, instead of failing the build. Each time a builder family comes back or a shared tool changes, watch one build end to end before trusting the lane.
