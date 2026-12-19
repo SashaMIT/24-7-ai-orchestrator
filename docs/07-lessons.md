@@ -610,3 +610,59 @@ What we do now: each call goes to the account with the most allowance per hour l
 ### Find the slowest job before buying faster machines
 Merges felt slow and paid CI machines looked like the answer. Timing one merge-queue run showed the slowest job ran on our own runner while our second runner sat idle, and the queue size was set lower than CI could carry.
 What we do now: time each job in a merge-queue run and find which one finishes last. Split that job across the runners you already own, and raise the queue size, before paying for anything. Scale the queue back down if flaky tests start ejecting whole groups.
+
+### Never edit a script that is running
+The orchestrator fixed a pipeline script while a dozen copies of it were in the middle of a run. Bash reads a script from disk as it goes, so each running copy carried on at its old position in the new text and ran lines it was never meant to run. Finished builds died before their push, a false "folder busy" message stopped fix rounds, and more than a dozen pieces of finished work sat untouched, some for half a day.
+What we do now: a running script is replaced, never edited. Write the new version beside it, syntax-check it, then move it over the old name ([swap-script.sh](../scripts/swap-script.sh)). Running copies keep the old file; new runs get the new one. Any round that was running across an old in-place edit gets a watcher that resumes it if it dies.
+
+### An alarm that cannot see is worse than no alarm
+The heartbeat had a check for rounds that stopped half-way. Its pattern for round names allowed only lower-case letters and digits. Fix rounds are named with a hyphen, so the check never saw one of them, reported "all OK", and six finished builds waited 9 to 13 hours.
+What we do now: when a naming scheme changes, test every alarm against a real name of each kind. The heartbeat now also counts "build finished, nothing after it" as stranded (check 8 in [heartbeat-check.sh](../scripts/heartbeat-check.sh)). Once a week, plant one fault per alarm and confirm it fires.
+
+### A silent fallback hides a broken path
+Builders' compiles were meant to run on the big test machines. The redirect fell back to the orchestrator's own small machine whenever the remote one could not be reached, and said nothing. It fell back every time, for a day. The small machine ran out of memory while the big ones sat at a quarter of their load.
+What we do now: every fallback writes one line with its reason to a log, and the heartbeat counts compilers on the orchestrator machine and raises an action above a small limit (check 10).
+
+### Agent tools may be barred from your own network
+Two causes, one symptom. On macOS, a command-line agent can be refused access to other machines on the local network ("host is down") while the same command typed in your own shell works. And a builder that runs in a sandbox has no network at all. See also "Test local network access from the app" above.
+What we do now: the orchestrator's shell, which is allowed, keeps one persistent SSH connection open to each build machine ([ssh-masters.sh](../scripts/ssh-masters.sh)), and builder commands reuse it through its local control socket. Open the master with `ControlMaster=yes` only: asking for master mode twice turns on confirm-each-use, and every reuse is then refused. A sandboxed builder that still cannot connect compiles locally, capped at a few jobs.
+
+### Route at the tool, not the search path
+We put a wrapper early on the PATH so builders' compile commands would go to the test machines. The agent tool restored its own saved copy of the shell environment before each command, so our PATH entry was gone and the wrapper never ran.
+What we do now: make the command itself the wrapper, wherever the builder finds it, and have it pass everything it does not handle straight to the real tool. Re-check it after a toolchain update, which may put the original back; the heartbeat checks that too.
+
+### Keep builder slots full by machine, not by memory
+Half the builder slots sat empty for hours. Fix rounds only start when a review comes back, so when reviews ran slow nothing new started, and nobody noticed until the owner asked.
+What we do now: a feeder keeps a floor of builders busy from a short list of ready units ([unit-feeder.sh](../scripts/unit-feeder.sh)). The heartbeat raises an action when busy slots fall below the floor or the ready list is empty (check 9). The orchestrator's job is to keep that list stocked with units that depend on nothing unmerged.
+
+### More load is not more speed
+To use idle test machines we doubled the test runs on them. Within the hour two timing tests failed in the merge queue, whose jobs share those machines, and a pull request that had passed everything else lost its place.
+What we do now: merge-queue jobs come first on shared machines. Extra work runs at low priority and drops to one light job while a queue job is running there. After any change that raises load, count merge-queue failures for the next few hours and step back if they rise. Roll back within the hour; do not wait for a pattern.
+
+### Re-run a flaky queue run; do not drop the pull request
+A queue run failed on one known timing flake. The pacer dropped the pull request and added it again at the back. Dropping an entry makes the queue rebuild every group behind it, so five pull requests lost hours of finished checks, and the old runs kept holding runners.
+What we do now: when a queue run fails only on cancelled jobs or on tests in a short known-flakes list, the pacer re-runs the failed jobs once and leaves the entry where it is ([mq-feeder.sh](../scripts/mq-feeder.sh)). A second failure, or any other failure, still drops it. Every name on the known-flakes list is a debt with a fix in progress, not a permanent excuse.
+
+### Cancel CI for a version a reviewer has rejected
+Every push to a pull request started a full CI run. Six of ten first reviews came back with a real finding, so most of those runs tested versions that were about to change, and they held the shared runners the merge queue needed. The orchestrator cancelled them by hand three times in one morning.
+What we do now: the step that starts a fix round also cancels that branch's unfinished pull-request runs. It never touches merge-queue runs.
+
+### Turn a day of rejections into a builder checklist
+In one day reviewers held 42 rounds with 114 serious findings. Sorted, they fell into ten kinds. The top one, a claimed safeguard with no test that fails when the safeguard is removed, was in 20 of the 42. Most holds were on second or later rounds, with the same kind coming back.
+What we do now: sort a day's serious findings into kinds, write one checkable line per kind, and append the list to every build task ([builder-preflight.md](../templates/builder-preflight.md)). Measure the first-review pass rate before and after ([measure-rule.py](../scripts/measure-rule.py)), and refresh the list from new holds each week ([repeat-findings.py](../scripts/repeat-findings.py)).
+
+### A review with no verdict is a stall, not a result
+A reviewer stopped part-way and its report ended with no pass or hold line. The follower waited over an hour for a verdict that would never come, while every machine looked busy.
+What we do now: "no verdict" is its own outcome. Flag it at once and run the review again; never wait on it.
+
+### A follower must wait for a new result, not read the last one
+After a stopped round was resumed, its follower read the log, found the earlier "stopped" line and quit. The same happened when a failed test run was repeated: the follower read the old failure and gave up.
+What we do now: a follower counts the matching lines when it starts and waits until there is one more.
+
+### Free memory is not what the summary says
+The memory summary on a test machine said 90% free, so we tried to load a large local model there. It refused: only a quarter was truly free. Virtual machines held a third, and the file-change tracker had grown to tens of gigabytes because thousands of old test folders had piled up.
+What we do now: before planning a big memory user, read the truly free figure and the top memory holders. Prune old scratch folders on test machines, not only their build output.
+
+### Do the pace arithmetic every day
+The lab merged a steady stream of pieces and every dashboard was green, while the deadline needed more than double that rate. Nobody had divided what was left by the days left.
+What we do now: the daily report puts three numbers side by side: pieces merged per day, pieces still open or not started, and the rate needed to finish on time. If the needed rate is above the real one, say so plainly that day.

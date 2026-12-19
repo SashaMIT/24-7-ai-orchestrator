@@ -113,6 +113,43 @@ if [ -n "$REPO_SLUG" ] && command -v gh >/dev/null; then
   case "$c" in failure|cancelled|timed_out) act "main-ci-red: latest main run is $c" ;; esac
 fi
 
+# 8. Stranded rounds: a build that ended DONE with no round line after it (reviews never started,
+#    and nothing said why). The job name is matched as a whole field, so names with hyphens, dots
+#    or capitals count too: our first version allowed only [a-z0-9]+, never saw a "-r2" fix round,
+#    and six finished builds waited half a day behind an "all OK" (docs/07).
+STRAND_MIN="${STRAND_MIN:-30}"
+if [ -f "$ALERTS" ] && [ "${AUTO_ROUND:-1}" = 1 ]; then
+  cutoff=$(perl -MPOSIX -e 'print strftime("%Y-%m-%d %H:%M", localtime(time - 60 * $ARGV[0]))' "$STRAND_MIN")
+  while IFS= read -r j; do
+    [ -n "$j" ] && act "stranded-round: $j ended BUILD DONE over $STRAND_MIN min ago and nothing followed: resume it at its checks"
+  done < <(tail -n 3000 "$ALERTS" | awk -v c="$cutoff" '
+    $3 == "ended:" && $4 == "BUILD" { if ($7 == "DONE") t[$5] = $1 " " $2; else delete t[$5]; next }
+    $3 == "ended:" && $4 == "ROUND" { delete t[$5] }
+    END { for (j in t) if (t[j] < c) print j }')
+fi
+
+# 9. Builder slots: fewer live builds than the floor, or nothing ready to start (unit-feeder.sh).
+#    0 = off. Idle-worker (check 2) asks "is each family doing anything"; this asks "are enough building".
+BUILDER_FLOOR="${BUILDER_FLOOR:-0}"
+if [ "$BUILDER_FLOOR" -gt 0 ]; then
+  nb=0
+  for fam in ${BUILDER_FAMILIES:-cursor codex}; do
+    for f in "$OFFICE/running/${fam}__"*.pid; do
+      [ -e "$f" ] && kill -0 "$(cut -d' ' -f1 "$f")" 2>/dev/null && nb=$((nb+1))
+    done
+  done
+  [ "$nb" -ge "$BUILDER_FLOOR" ] || act "builders-below-floor: $nb of $BUILDER_FLOOR builders busy (is unit-feeder.sh running, and is the ready list stocked?)"
+  [ -s "$OFFICE/ready-units.txt" ] || act "ready-list-empty: ready-units.txt has no unit to start; add the next ones that depend on nothing unmerged"
+fi
+
+# 10. Compilers on the orchestrator machine. If builds are meant to compile elsewhere (ssh-masters.sh),
+#     a pile of compilers here means the redirect fell back silently. 0 = off.
+ORCH_COMPILER_MAX="${ORCH_COMPILER_MAX:-0}"
+if [ "$ORCH_COMPILER_MAX" -gt 0 ]; then
+  nc=$(pgrep -x "${COMPILER_NAME:-rustc}" 2>/dev/null | wc -l | tr -d ' ')
+  [ "$nc" -le "$ORCH_COMPILER_MAX" ] || act "orchestrator-compiling: $nc ${COMPILER_NAME:-rustc} processes here (limit $ORCH_COMPILER_MAX): builders are compiling on the orchestrator; check the connections to the build machines"
+fi
+
 # Flow checks (see flow-check.sh): busy machines are not enough; also check that work moves between steps.
 if [ -x "$(dirname "$0")/flow-check.sh" ]; then
   while IFS= read -r l; do out+=("$l"); done < <(perl -e 'alarm 240; exec @ARGV' bash "$(dirname "$0")/flow-check.sh" 2>/dev/null)

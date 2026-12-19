@@ -231,6 +231,24 @@ The orchestrator does it in four moves:
 
 The idle alarm asks whether each machine is busy. That is not enough: a lab can have every machine busy and still lose hours between steps, for example test machines waiting for a slow second review, or stale merge-queue runs holding your own runners. Run [flow-check.sh](../scripts/flow-check.sh) from the heartbeat. It checks the hand-offs between steps (review to test, test to queue, queue to merge, build slots) and prints ACTION lines; stale queue runs are cancelled automatically. See the "Busy is not flowing" lesson in chapter 7.
 
+## Keep builder slots full
+
+Fix rounds start when a review comes back, so slow reviews quietly empty the builder slots. Run [unit-feeder.sh](../scripts/unit-feeder.sh): it starts the next unit from `ready-units.txt` whenever fewer than `BUILDER_FLOOR` builds are running. The orchestrator keeps that list stocked with units that depend on nothing unmerged. The heartbeat raises an action when the floor is missed or the list is empty, so an empty slot is found by a machine within minutes, not by the owner hours later.
+
+## Change scripts by swapping, never in place
+
+Bash reads a script from disk while it runs. Editing a pipeline script in place breaks every copy that is running: each one carries on at its old position in the new text. Use [swap-script.sh](../scripts/swap-script.sh): `begin` gives you a copy to edit, `commit` syntax-checks it, keeps a backup and moves it over the old name. Running copies keep the old file and finish normally.
+
+## Compile on the big machines, and prove it
+
+If builders run on the orchestrator machine but should compile on the test machines, three things have to hold, and each failed for us once:
+
+1. **The route is the command itself.** A wrapper on the PATH can vanish when an agent tool restores its own saved environment. Make the compile command the wrapper, and pass everything else through to the real tool.
+2. **The connection is opened by the orchestrator's shell.** Agent tools can be barred from the local network. [ssh-masters.sh](../scripts/ssh-masters.sh) keeps one connection per build machine open, and builder commands reuse its local socket.
+3. **Every fallback is logged, and counted.** The wrapper writes one line each time it runs locally and why. Heartbeat check 10 counts compilers on the orchestrator and raises an action above `ORCH_COMPILER_MAX`.
+
+Give merge-queue jobs priority on shared machines: run extra compiles at low priority, and count queue failures for a few hours after any change that adds load.
+
 ## Count goals reached, not machines busy
 
 Busy machines feel like progress, but a lab can run every machine all week and close nothing. In one bad week the owner's lab ran about 110 builds and closed few goals. Progress is milestones or checks closed: things that were open and are now done and proven.

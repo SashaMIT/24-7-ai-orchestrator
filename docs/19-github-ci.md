@@ -111,6 +111,8 @@ What fixed it, and what we do now:
 - **One pacer, not many enqueuers.** Guards no longer enqueue. They add their pull request to a wanted list in priority order, and one small loop ([mq-feeder.sh](../scripts/mq-feeder.sh)) keeps at most 3 entries in the real queue. It re-adds dropped entries, and removes ones that merged, changed or now conflict.
 - **A re-armed guard replaces its old line.** When a refreshed pull request asked again with its new commit, our list kept the old line; the pacer saw "head changed", dropped it, and silently killed the new guard. The `want` step now replaces the line.
 - **Put what books a milestone first.** The wanted list is in priority order, so the change that closes a check is never stuck behind test-only fixes.
+- **Re-run a flaky queue run; do not drop the entry.** Dropping one entry makes the queue rebuild every group behind it. When a queue run fails only on cancelled jobs or on tests in a short known-flakes list, the pacer re-runs the failed jobs once and the entry keeps its place. A second failure, or any other failure, removes it and cancels its run.
+- **Cancel CI for a version a reviewer rejected.** A held version is about to change, so its pull-request run only holds runners the queue needs. The step that starts a fix round cancels that branch's unfinished pull-request runs, never merge-queue runs.
 
 ### Landing a long-lived branch
 

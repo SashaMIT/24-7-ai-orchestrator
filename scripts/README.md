@@ -26,4 +26,7 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [gh-cache-guard.sh](gh-cache-guard.sh) | Hourly: warns before the GitHub Actions cache reaches its 10 GB limit, prunes older duplicate entries, and raises an alarm when the same CI job fails on two pushes to main in a row |
 | [flow-check.sh](flow-check.sh) | Runs from the heartbeat: checks that work flows, not just that machines are busy. Cancels stale merge-queue runs; flags idle self-hosted runners with waiting jobs, a merge queue below its size, no merge for hours, and full build slots |
 | [account-pacer.sh](account-pacer.sh) | Runs a CLI AI tool on whichever of several subscription accounts can best afford the call (allowance left per hour until its own reset), so every account is used up evenly and none expires unused |
+| [swap-script.sh](swap-script.sh) | Changes a script that may be running: edit a copy, syntax-check it, move it over the old name. Never edit a running script in place |
+| [ssh-masters.sh](ssh-masters.sh) | Keeps one open SSH connection per build machine from the orchestrator's shell, so builder tools that are barred from the local network can still compile there |
+| [unit-feeder.sh](unit-feeder.sh) | Keeps a floor of builders busy from a short ready list, so slots never sit empty waiting for a review to come back |
 - **space-keeper.sh**: background keeper for every lab machine: cleans old build output on remote hosts, shrinks a WSL disk when Windows runs low, runs the daily worktree archive.
