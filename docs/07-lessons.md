@@ -674,3 +674,85 @@ What we do now: a change to which runners a workflow asks for is developed with 
 ### Shared locks must be writable from inside a builder's sandbox
 A limiter capped heavy compiles on the orchestrator with lock files in the office folder. A sandboxed builder cannot write there, so every heavy compile it tried failed and its builds ended "blocked" within minutes. The limiter had never run together with that builder before.
 What we do now: any lock or log a builder touches lives where a sandboxed builder can write, and a tool that cannot take its lock says so and carries on, instead of failing the build. Each time a builder family comes back or a shared tool changes, watch one build end to end before trusting the lane.
+
+## 13. Finishing goals, and tools that lie
+
+These come from the days in which we moved from many merged pieces to finished goals. The method itself is in [22 · From busy to done](22-from-busy-to-done.md), with some of the stories: [three of six test places dead for an hour beside seven waiting jobs](22-from-busy-to-done.md#5-order-work-by-the-scarcest-thing), [two faults on main that each blocked the other's fix](22-from-busy-to-done.md#5-order-work-by-the-scarcest-thing), [the same nine failures on three branches](22-from-busy-to-done.md#1-one-owner-per-goal), [list-keeping tests that a focused selection misses](22-from-busy-to-done.md#3-a-test-must-be-able-to-say-no), and [correcting a wrong number where you gave it](22-from-busy-to-done.md#7-ask-stop-and-own-mistakes). What follows is not told there, or only in one line.
+
+### A build tool can repeat yesterday's answer
+Our wrapper copied the code to a build machine and then waited for a free place. Whoever kept editing during the wait had files that looked older than the last build, so the build tool compiled nothing and repeated its last result. For two hours "all green" said nothing about the code it was printed for.
+What we do now: wait first, then copy, compare by content, and let changed files get the build machine's own time ([remote-build.sh](../scripts/remote-build.sh)). To test your own wrapper, put an error into a file while a build waits, and see it turn red.
+
+### An empty answer aimed a deleting copy at the wrong folder
+A script asked the remote machine for its home folder and used the answer as the start of the target path. The connection dropped, the answer was empty, and a copy that deletes extra files was aimed at a folder at the root of the disk. Nothing was harmed, only because that part of the disk was read-only. That was luck.
+What we do now: the target is worked out locally and checked against one fixed pattern on the line before the copy. The script also leaves a marker in every folder it makes, and touches no other. An empty answer from a remote command is an error, never a value.
+
+### Build folders on a memory disk
+Builds on two large machines wrote to a disk in memory, which looked like free speed. After some time both machines crawled. The dashboards still showed free memory. The machines had run out of file handles and of the kind of memory a dashboard does not count.
+What we do now: build folders stay on a normal disk. The early signs are worth knowing: listing files fails, or a forced save (`sync`) takes seconds. Have the heartbeat time both on every build machine.
+
+### The older copy of a tool missed the repair
+A shared tool existed twice. We repaired one copy, and hours later the same fault cost a build through the other.
+What we do now: one copy. Every other place holds one line that calls it. Before repairing a tool, search for its name everywhere.
+
+### A time limit that only hurt when the cache was cold
+A CI job ran into its time limit on some days and not on others. It fitted only when the compile cache was filled. The nightly run that fills the cache had been cancelled by hand, to free machines.
+What we do now: write down which run fills which cache, and never cancel that one. Set a job's time limit from a measured run with an empty cache, plus a margin.
+
+### A second account asked for a password again and again
+We gave a command-line tool a second account by starting it with another home folder. On macOS it then looked for a keychain in that folder, found none, and opened a password window for each attempt.
+What we do now: extra accounts get the tool's file-based sign-in storage, in a folder only that account reads. Nobody types a password into such a window or clicks it away before they know which program asks, and why.
+
+### The same ACTION line three times is one fault, not three
+The heartbeat named one finished change after another that nothing was moving. Each was pushed on by hand. They all had the same cause, and nobody asked, because each case was so quickly solved.
+What we do now: when the same kind of ACTION line appears for the third time, stop handling cases and find the cause.
+
+### A tool that cancels needs a keep list, and a way back
+That cause was one of our own tools. To free CI machines it cancelled runs that seemed unimportant. It knew the important ones by the name of a helper process, and some helpers had other names. Reviewed changes lost their runs, and nothing started them again.
+What we do now: a tool that cancels work reads a written list of what it must leave alone, and has a partner that restores what it cancelled. The same goes for error handling: when a step fails, the branch the script falls into must never be the one that deletes or cancels.
+
+### A provider may refuse security work
+A builder ended two rounds with "no change". Its log showed that the provider's safety filter had stopped the task because of what it was about.
+What we do now: read the log whenever a round ends without a change. Do not reword a task to get past the filter. Give it to another family that may do it, or to a person.
+
+### "This model cannot run commands" was our own rule
+For two weeks our wrapper told one model that it had no shell, and we judged it as a weak builder because it never compiled anything. A test of two lines (make a file with random content, ask the model for its checksum) showed that it could run commands all along.
+What we do now: probe an ability before writing a rule about it, and probe again after every update of the tool. A limit in our own prompt is the first suspect.
+
+### Our private-word check had never looked
+The list of patterns that keeps private paths out of review briefs contained a small quoting mistake. On macOS `grep` rejected the whole pattern, the script took the error for "nothing found", and every brief passed. We found it only when a new test asked the check to say no.
+What we do now: one shared list ([private-words.sh](../scripts/private-words.sh)), a test that feeds it one of each kind, and a refusal when the pattern itself does not work. If you copied `run-review.sh` before this entry was written, take the new one. More generally: a check that could not look has not passed.
+
+### A builder cut off by its quota has not finished
+An account reached its weekly limit with many builds running. Our runner saw changed files and no final line, took that for a builder with its own way of saying "done", and sent half-written work on towards the push until we stopped it by hand.
+What we do now: a message about a usage limit, or an empty output, always stops the round, whatever is in the folder. The rule about [builders that end with their own wording](#a-builder-that-ends-with-its-own-wording-still-finished) comes after that test, not before it.
+
+### A new rule that the running loops never read
+We corrected a rule in a script, moved the new version into place, and saw the old behavior for hours. Loops that run for days had started with the old text and kept it.
+What we do now: after swapping a script, list the loops that still run the old one. If the rule has to hold now, restart them now and say so.
+
+### Load for a test needs an end
+A test plan told builders to prove a repair "with every core busy". One of them started endless loops for that and ended without stopping them. The shared machine stayed overloaded, and the jobs of others failed.
+What we do now: every instruction that makes load on a shared machine says how the load stops by itself, for example with a time limit on each loop. The heartbeat looks for busy loops that nobody owns.
+
+### A waiter that waits for something nobody started
+A repeat of a test was requested, and a waiter stood by for its result. The queue had quietly skipped the request, because that name had already run once. Three hours passed.
+What we do now: ten minutes after starting any waiter, check that the thing it waits for has begun. Every loop that work depends on goes on the heartbeat's required list the day it is first started.
+
+### The night run still expected the old gap
+A finished goal closed a known gap. One test that runs only at night had been written to confirm that the gap was there, and main turned red a day later.
+What we do now: whoever closes a gap searches all tests for the old behavior, including those that run only at night, and changes them in the same pull request. Reviewers get that as a standing question.
+
+### "Already repaired on main" needs one look
+A failing job looked like a fault that main had already repaired, so we waited for the branch to catch up. A run that contained the repair had failed in the same way.
+What we do now: before calling a failure "already repaired", find one run that contains the repair and is green.
+
+### A test of our own tool filled the process table
+We tested the script that runs builds on other machines, with a stand-in for ssh, on the Mac that runs the lab. A loop then cut out one protecting line at a time and ran the tests again, with nobody watching. One of these variants started about 2,000 processes within seconds. The Mac reached its process limit, and for a few minutes nothing in the lab could start anything.
+
+Two faults came together. The time limit was a second process, a long `sleep` beside the build, and it could outlive the run. And the helper shell read its script straight from a file. Such a shell shares its place in the file with the processes it starts, can jump back, and runs lines again. All tests were green before that, because none of them asked what was still running.
+What we do now:
+- A test of a script that starts background work runs under a process limit (`ulimit -u`, the present number plus a small margin).
+- Every such test ends with the question "is anything of it still running?", and fails if the answer is yes ([scripts/tests/lab_case.py](../scripts/tests/lab_case.py)).
+- It never runs in an unwatched loop on the machine that runs the lab. Cut protecting lines out by hand, one run each, and count processes before and after.
+- A time limit lives inside the command's own process (`perl -e 'alarm shift @ARGV; exec @ARGV or die' SECONDS command`), so there is no timer to clean up. A script for another shell travels as an argument or through a pipe. We repaired [receipt-remote.sh](../scripts/receipt-remote.sh) in the same way: on machines without `timeout` it had left one sleeping timer behind per run.
