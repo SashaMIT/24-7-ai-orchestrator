@@ -756,3 +756,17 @@ What we do now:
 - Every such test ends with the question "is anything of it still running?", and fails if the answer is yes ([scripts/tests/lab_case.py](../scripts/tests/lab_case.py)).
 - It never runs in an unwatched loop on the machine that runs the lab. Cut protecting lines out by hand, one run each, and count processes before and after.
 - A time limit lives inside the command's own process (`perl -e 'alarm shift @ARGV; exec @ARGV or die' SECONDS command`), so there is no timer to clean up. A script for another shell travels as an argument or through a pipe. We repaired [receipt-remote.sh](../scripts/receipt-remote.sh) in the same way: on machines without `timeout` it had left one sleeping timer behind per run.
+
+### "Busy" is not "working": test programs that nobody waited for
+The owner asked a simple question about the two big test machines: are both working, and is anything wrong? Looking properly, we found 14 test programs on one of them that nobody was waiting for. Three had run for 13 to 15 hours and kept about two processor cores busy. Eleven more were left over from runs of the day before; one of those alone had burned 11 processor hours.
+Why nobody saw it:
+- Our check for orphans looked only at the machine that runs the lab, not at the machines that do the work.
+- It looked for compilers and build tools, not for the test programs they start.
+- It looked for programs that do nothing. These did a lot, for nobody. On the dashboard the machine looked pleasantly busy.
+- They were there because stopping a command over ssh ends your side only. The program on the other side goes on.
+
+What we do now:
+- Remote work starts through [with-owner.pl](../scripts/with-owner.pl). It ends everything a run started when the run is over, takes too long, or has lost its caller.
+- [stale-procs.py](../scripts/stale-procs.py) looks at every test machine every 10 minutes. A test program without a parent, or older than three times the longest honest one, is ended, and the alert says how many processor hours it burned.
+- The heartbeat reports when that loop itself is down.
+- We ask of every busy machine: which job is this for, and who is waiting for it? A load without a name is waste.

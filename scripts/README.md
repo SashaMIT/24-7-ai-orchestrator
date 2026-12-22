@@ -21,6 +21,8 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [queue-lock.sh](queue-lock.sh) | Runs a command while holding a named lock, so heavy jobs never pile onto one machine; a hold flag pauses a machine's queue and a cleanup can jump it |
 | [place-lock.sh](place-lock.sh) | The same for a machine that can carry several jobs: N places, never two for one work folder, and a dead job frees its place by itself; `--status` shows who holds what and who waits |
 | [remote-build.sh](remote-build.sh) | Runs a build or test of a work folder on a bigger machine: waits first, then copies by content, never aims at an unchecked folder, never builds locally in silence |
+| [with-owner.pl](with-owner.pl) | Put it in front of any command you start on another machine: when the run is over, too long, or its caller is gone, everything it started ends too |
+| [stale-procs.py](stale-procs.py) | Every 10 minutes: finds test programs on every test machine that nobody waits for any more, ends them, and writes down how many processor hours they burned |
 | [lab-ctl.sh](lab-ctl.sh) | The small routine actions the orchestrator takes overnight without approval prompts: pause a lane, git in a worktree, tidy worktrees, probe a host, pull a PR from the merge queue |
 | [mq-feeder.sh](mq-feeder.sh) | Paces the merge queue: guards add their pull request to a wanted list, and one loop keeps only a few in the real queue so the front always gets runners |
 | [launch.sh](launch.sh) | Starts a long job (build, review, receipt, PR watcher) detached, so it survives a session restart and never blocks a turn |
