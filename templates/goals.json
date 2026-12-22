@@ -1,0 +1,17 @@
+{
+  "main": "origin/main",
+  "systems": ["macos", "linux"],
+  "goals": [
+    {
+      "id": "sign-in",
+      "title": "A new person can sign in, and out again",
+      "test_file": "acceptance/sign-in.sh"
+    },
+    {
+      "id": "menu-bar",
+      "title": "The app can be opened from the menu bar",
+      "test_file": "acceptance/menu-bar.sh",
+      "systems": ["macos"]
+    }
+  ]
+}

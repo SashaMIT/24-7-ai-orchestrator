@@ -1,0 +1,16 @@
+{
+  "goal": "sign-in",
+  "system": "linux",
+  "commit": "0000000000000000000000000000000000000000",
+  "test_file": "acceptance/sign-in.sh",
+  "test_blob": "0000000000000000000000000000000000000000",
+  "result": "FAIL",
+  "reason": "After signing out, the old page could still be opened.",
+  "facts_expected": 3,
+  "facts": [
+    {"name": "a wrong password is refused", "answer": "right"},
+    {"name": "the right password opens the first page", "answer": "right"},
+    {"name": "after signing out, the page is refused", "answer": "wrong", "note": "it was still shown"}
+  ],
+  "finished": "2026-01-31T03:52:00Z"
+}
