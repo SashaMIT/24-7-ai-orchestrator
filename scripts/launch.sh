@@ -20,8 +20,8 @@ OFFICE="${OFFICE:-$HOME/office}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 name="${1:-}"
 case "$name" in
-  run-build.sh|run-review.sh|on-round-done.sh|receipt-remote.sh|guard-pr.sh|disk-guard.sh) ;;
-  *) echo "launch: only run-build, run-review, on-round-done, receipt-remote, guard-pr and disk-guard can be launched" >&2; exit 1 ;;
+  run-build.sh|run-review.sh|on-round-done.sh|receipt-remote.sh|remote-build.sh|guard-pr.sh|disk-guard.sh) ;;
+  *) echo "launch: only run-build, run-review, on-round-done, receipt-remote, remote-build, guard-pr and disk-guard can be launched" >&2; exit 1 ;;
 esac
 shift
 mkdir -p "$OFFICE/logs"
