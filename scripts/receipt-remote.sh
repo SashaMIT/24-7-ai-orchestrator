@@ -82,7 +82,9 @@ start=$(date +%s)
 # as arguments ($1, $2, $3). The tests run AND are capped on the test machine, so a cut
 # connection or a local kill cannot leave them running there for ever.
 set -m
-on_host "bash -l -s -- $(printf '%q ' "$rdir" "$TEST_CMD" "$RECEIPT_MAX_MIN")" >> "$log" 2>&1 <<'EOF' &
+# "cat |" because a shell that reads its script straight from a file shares its place in that
+# file with the processes it starts, and can jump back and run lines again (docs/07).
+on_host "cat | bash -l -s -- $(printf '%q ' "$rdir" "$TEST_CMD" "$RECEIPT_MAX_MIN")" >> "$log" 2>&1 <<'EOF' &
 set -o pipefail
 ulimit -n 10240 2>/dev/null || true   # macOS ssh sessions start with a low open-files limit
 cd "$1" || exit 97
@@ -95,13 +97,13 @@ T=$(command -v timeout || command -v gtimeout || true)
 # open and the receipt would wait for ever. We lost hours to exactly that.
 set -m
 if [ -n "$T" ]; then "$T" --kill-after=60 "${3}m" bash -c "$2" & tp=$!; wait "$tp"; rc=$?
-else   # no timeout tool: a background timer stops the run and its children
-  bash -c "$2" & tp=$!
-  ( sleep $(( $3 * 60 )); kill -TERM -- -"$tp" ) 2>/dev/null & kp=$!
-  wait "$tp"; rc=$?; kill "$kp" 2>/dev/null
+else   # no timeout tool (macOS): an alarm inside the command's own process. A timer beside it
+       # ("sleep 14400 &") used to survive every run.
+  perl -e 'alarm shift @ARGV; exec @ARGV or die' $(( $3 * 60 )) bash -c "$2
+exit \$?" & tp=$!; wait "$tp"; rc=$?
 fi
 kill -KILL -- -"$tp" 2>/dev/null || true   # leftovers in the test's process group
-if [ "$rc" -eq 124 ] || [ "$rc" -eq 143 ]; then echo "CUT-OFF after $3 min (on the test machine)"; fi
+if [ "$rc" -eq 124 ] || [ "$rc" -eq 142 ] || [ "$rc" -eq 143 ]; then echo "CUT-OFF after $3 min (on the test machine)"; fi
 clock; exit "$rc"
 EOF
 sp=$!
