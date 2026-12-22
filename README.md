@@ -83,6 +83,8 @@ flowchart TB
 
 Two things wake the orchestrator: a heartbeat every 15 minutes, and the alert log, which gets one line the moment any job ends. Each time it wakes it reads what happened, starts the next job, restarts anything that is down and tells you where things stand.
 
+Every goal also has one owner: an agent that joins the pieces the builders make and stays with the goal until the installed product does it. Without that, our lab was busy for weeks and finished nothing. How it works: [22 · From busy to done](docs/22-from-busy-to-done.md).
+
 ---
 
 ## Who does what
@@ -169,20 +171,22 @@ The docs follow the order you will need them: ideas first, then setup, then runn
 | [18 Network](docs/18-network.md) | Router, fast switch, [Tailscale](https://tailscale.com), fixed addresses, and when to upgrade |
 | [19 GitHub CI](docs/19-github-ci.md) | One workflow, one required check, safe caches, the merge queue, and saving time without losing tests |
 | [20 Linux and WSL](docs/20-linux-and-wsl.md) | Linux host equivalents (systemd, power-on after AC loss, ufw, disk unlock) and keeping a WSL build box alive |
+| [21 Determinism](docs/21-determinism.md) | Guards before review, measuring your own rules, turning repeated findings into checks |
+| [22 From busy to done](docs/22-from-busy-to-done.md) | One owner per goal, proof on the installed product, tests that can say no, reviews that end |
 
-**Templates:** [lab.env](templates/lab.env) (every script setting), [STATE.md](templates/STATE.md), [NEXT-UP.md](templates/NEXT-UP.md), [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [spec-template.md](templates/spec-template.md), [design-preflight.md](templates/design-preflight.md), [builder-preflight.md](templates/builder-preflight.md), [review-prompt.md](templates/review-prompt.md), [claude-settings.json](templates/claude-settings.json), [checks-ledger.md](templates/checks-ledger.md), [grader-prompt.md](templates/grader-prompt.md), [ci-workflow.yml](templates/ci-workflow.yml)
+**Templates:** [lab.env](templates/lab.env) (every script setting), [STATE.md](templates/STATE.md), [NEXT-UP.md](templates/NEXT-UP.md), [STANDING-BRIEF.md](templates/STANDING-BRIEF.md), [first-prompt.md](templates/first-prompt.md), [owner-brief.md](templates/owner-brief.md), [spec-template.md](templates/spec-template.md), [design-preflight.md](templates/design-preflight.md), [builder-preflight.md](templates/builder-preflight.md), [review-prompt.md](templates/review-prompt.md), [claude-settings.json](templates/claude-settings.json), [checks-ledger.md](templates/checks-ledger.md), [grader-prompt.md](templates/grader-prompt.md), [goals.json](templates/goals.json), [goal-result.json](templates/goal-result.json), [ci-workflow.yml](templates/ci-workflow.yml)
 
-**Scripts (templates to adapt):** [heartbeat-check.sh](scripts/heartbeat-check.sh), [alert-watch.sh](scripts/alert-watch.sh), [idle-alarm.sh](scripts/idle-alarm.sh), [run-build.sh](scripts/run-build.sh), [run-review.sh](scripts/run-review.sh), [on-round-done.sh](scripts/on-round-done.sh), [receipt-remote.sh](scripts/receipt-remote.sh), [queue-lock.sh](scripts/queue-lock.sh), [disk-guard.sh](scripts/disk-guard.sh), [space-keeper.sh](scripts/space-keeper.sh), [guard-pr.sh](scripts/guard-pr.sh), [push-branch.sh](scripts/push-branch.sh), [lab-ctl.sh](scripts/lab-ctl.sh), [launch.sh](scripts/launch.sh)
+**Scripts (templates to adapt):** [heartbeat-check.sh](scripts/heartbeat-check.sh), [alert-watch.sh](scripts/alert-watch.sh), [idle-alarm.sh](scripts/idle-alarm.sh), [run-build.sh](scripts/run-build.sh), [run-review.sh](scripts/run-review.sh), [on-round-done.sh](scripts/on-round-done.sh), [receipt-remote.sh](scripts/receipt-remote.sh), [queue-lock.sh](scripts/queue-lock.sh), [place-lock.sh](scripts/place-lock.sh), [remote-build.sh](scripts/remote-build.sh), [goals-table.py](scripts/goals-table.py), [disk-guard.sh](scripts/disk-guard.sh), [space-keeper.sh](scripts/space-keeper.sh), [guard-pr.sh](scripts/guard-pr.sh), [push-branch.sh](scripts/push-branch.sh), [lab-ctl.sh](scripts/lab-ctl.sh), [launch.sh](scripts/launch.sh), and more in the [index](scripts/README.md)
 
 ```
 24-7-ai-orchestrator/
 ├── README.md
 ├── simple-guide.pdf     the 7-page overview, for anyone
 ├── advanced-guide.pdf   the whole blueprint in one document
-├── docs/                01 to 20, read in order
+├── docs/                01 to 22, read in order
 ├── images/              diagrams and photos
-├── templates/           standing brief, first prompt, spec, pre-flight, review and grader prompts, settings, lab.env, checks ledger, CI workflow
-└── scripts/             bash templates: heartbeat, alarms, build, review, receipts, locks, disk, PR guard, overnight helper
+├── templates/           standing brief, first prompt, owner brief, spec, pre-flight, review and grader prompts, settings, lab.env, checks ledger, CI workflow
+└── scripts/             templates: heartbeat, alarms, build, review, receipts, locks, publishing, goals table, disk, PR guard; with tests
 ```
 
 Each folder has its own index: [docs](docs/README.md) · [images](images/README.md) · [templates](templates/README.md) · [scripts](scripts/README.md).

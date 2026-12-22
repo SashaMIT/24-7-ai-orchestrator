@@ -9,7 +9,9 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [run-review.sh](run-review.sh) | Sends one brief to one reviewer, never from the office folder, and writes exactly one verdict line |
 | [receipt-remote.sh](receipt-remote.sh) | Runs the full test suite for one exact commit on a test machine (or locally) and records the result; kills anything a test leaves behind so a run always ends |
 | [guard-pr.sh](guard-pr.sh) | Walks one pull request from green CI to merged, stopping on any failure |
-| [push-branch.sh](push-branch.sh) | The one way the orchestrator pushes: refuses main, force pushes and private or security branches |
+| [push-branch.sh](push-branch.sh) | The one way anything is published: refuses protected, private and held branches, uncommitted changes, wrong authors and private words; can then open or update the pull request and start the reviews with a focus question |
+| [private-words.sh](private-words.sh) | The one list of what must never leave the lab, read by push-branch.sh and run-review.sh |
+| [goals-table.py](goals-table.py) | One table of what the installed product does, per goal and system. Closes a goal only when every system passes at one commit on main, and says when a closed goal opens again (chapter 22) |
 | [heartbeat-check.sh](heartbeat-check.sh) | One pass over the lab: prints an ACTION line for anything idle, stuck, down or low on disk |
 | [alert-watch.sh](alert-watch.sh) | Wakes the orchestrator for new alert lines (urgent ones at once, routine ones batched up to 15 minutes), and never loses one |
 | [idle-alarm.sh](idle-alarm.sh) | Checks every minute for idle workers and wakes the orchestrator if one stays idle |
@@ -17,6 +19,8 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [prepush-check.sh](prepush-check.sh) | Sends the orchestrator's own hand change (a fix, a merge resolution) to a reviewer before it is pushed, so no path skips the reviewer |
 | [design-preflight.sh](design-preflight.sh) | Before a build, gets a checked best implementation from a different-family reviewer and writes a ready-to-build spec |
 | [queue-lock.sh](queue-lock.sh) | Runs a command while holding a named lock, so heavy jobs never pile onto one machine; a hold flag pauses a machine's queue and a cleanup can jump it |
+| [place-lock.sh](place-lock.sh) | The same for a machine that can carry several jobs: N places, never two for one work folder, and a dead job frees its place by itself; `--status` shows who holds what and who waits |
+| [remote-build.sh](remote-build.sh) | Runs a build or test of a work folder on a bigger machine: waits first, then copies by content, never aims at an unchecked folder, never builds locally in silence |
 | [lab-ctl.sh](lab-ctl.sh) | The small routine actions the orchestrator takes overnight without approval prompts: pause a lane, git in a worktree, tidy worktrees, probe a host, pull a PR from the merge queue |
 | [mq-feeder.sh](mq-feeder.sh) | Paces the merge queue: guards add their pull request to a wanted list, and one loop keeps only a few in the real queue so the front always gets runners |
 | [launch.sh](launch.sh) | Starts a long job (build, review, receipt, PR watcher) detached, so it survives a session restart and never blocks a turn |
@@ -29,4 +33,9 @@ Small bash scripts the orchestrator runs. Each reads its settings from `~/office
 | [swap-script.sh](swap-script.sh) | Changes a script that may be running: edit a copy, syntax-check it, move it over the old name. Never edit a running script in place |
 | [ssh-masters.sh](ssh-masters.sh) | Keeps one open SSH connection per build machine from the orchestrator's shell, so builder tools that are barred from the local network can still compile there |
 | [unit-feeder.sh](unit-feeder.sh) | Keeps a floor of builders busy from a short ready list, so slots never sit empty waiting for a review to come back |
+
 - **space-keeper.sh**: background keeper for every lab machine: cleans old build output on remote hosts, shrinks a WSL disk when Windows runs low, runs the daily worktree archive.
+
+## Tests
+
+`python3 -m unittest discover -s scripts/tests` tests place-lock.sh, remote-build.sh, push-branch.sh and goals-table.py. It needs no packages, no network and no second machine: ssh and gh are replaced by small stand-ins. These stand-ins run real commands on the machine you test on, so set a process limit first (`ulimit -u`) and do not run the tests in an unwatched loop ([why](../docs/07-lessons.md#a-test-of-our-own-tool-filled-the-process-table)). Run it after you adapt one of them.

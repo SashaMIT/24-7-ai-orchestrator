@@ -142,7 +142,8 @@ bash scripts/queue-lock.sh GPU_HOST ./my-long-model-job.sh
 
 A lock that outlives its holder is worse than none: a folder-based lock once outlived the job that held it, and every chain waited on it from 3 a.m. to 8 a.m. That is why the script uses `lockf` on macOS and `flock` on Linux. These are kernel locks, released the moment the holder dies. The rest of the discipline:
 
-- **One lock per machine,** named after the machine.
+- **One lock per machine,** named after the machine. A large machine that can carry several jobs gets several places instead: [place-lock.sh](../scripts/place-lock.sh) uses the same kernel locks, never gives two places to one work folder, and `--status` shows who holds each place and who waits. Use one of the two scripts per machine, not both.
+- **Waiting jobs beside an idle machine mean the lock is broken,** not that the machine is too small. Compare the two at every heartbeat.
 - **Wait on a process id or a lock, never on `pgrep -f <name>`.** A name search can match other commands that merely mention the name, including the waiting command itself. Several of the owner's waiters waited forever this way.
 - **Check nothing is already running before re-running.** Kill stale copies first, then run exactly one.
 - **Stop a chain's children with the chain.** Killing the parent script can leave its build or test running as an orphan, holding locks.
@@ -233,7 +234,7 @@ The idle alarm asks whether each machine is busy. That is not enough: a lab can 
 
 ## Keep builder slots full
 
-Fix rounds start when a review comes back, so slow reviews quietly empty the builder slots. Run [unit-feeder.sh](../scripts/unit-feeder.sh): it starts the next unit from `ready-units.txt` whenever fewer than `BUILDER_FLOOR` builds are running. The orchestrator keeps that list stocked with units that depend on nothing unmerged. The heartbeat raises an action when the floor is missed or the list is empty, so an empty slot is found by a machine within minutes, not by the owner hours later.
+Fix rounds start when a review comes back, so slow reviews quietly empty the builder slots. Run [unit-feeder.sh](../scripts/unit-feeder.sh): it starts the next unit from `ready-units.txt` whenever fewer than `BUILDER_FLOOR` builds are running. The orchestrator keeps that list stocked with units that depend on nothing unmerged, and first of all with work that connects, repairs or proves an open goal: new pieces while old ones are unconnected keep builders busy and finish nothing ([22](22-from-busy-to-done.md#1-one-owner-per-goal)). The heartbeat raises an action when the floor is missed or the list is empty, so an empty slot is found by a machine within minutes, not by the owner hours later.
 
 ## Change scripts by swapping, never in place
 
@@ -246,6 +247,8 @@ If builders run on the orchestrator machine but should compile on the test machi
 1. **The route is the command itself.** A wrapper on the PATH can vanish when an agent tool restores its own saved environment. Make the compile command the wrapper, and pass everything else through to the real tool.
 2. **The connection is opened by the orchestrator's shell.** Agent tools can be barred from the local network. [ssh-masters.sh](../scripts/ssh-masters.sh) keeps one connection per build machine open, and builder commands reuse its local socket.
 3. **Every fallback is logged, and counted.** The wrapper writes one line each time it runs locally and why. Heartbeat check 10 counts compilers on the orchestrator and raises an action above `ORCH_COMPILER_MAX`.
+
+[remote-build.sh](../scripts/remote-build.sh) does the remote run itself: it waits for a place, then copies the work folder by content, runs the command, and says plainly when the machine cannot be reached. It never builds locally instead. The three rules above are about getting builders to use it.
 
 Give merge-queue jobs priority on shared machines: run extra compiles at low priority, and count queue failures for a few hours after any change that adds load.
 
@@ -260,6 +263,8 @@ The owner keeps three numbers, because each answers a different question:
 | **Overall** | How many of the goal's checks are closed, out of the total? |
 | **Real-product** | How many of those were proven on the real product path, not only in a test harness or a lab copy? |
 | **Release-blocking** | How many checks that block the next release are still open? |
+
+The second number should come from a script, not from a judgment: [goals-table.py](../scripts/goals-table.py) reads the results of the tests that ran on the installed product and closes a goal only when every system passes at one commit that is on main. Why that changed our lab: [22 · From busy to done](22-from-busy-to-done.md#2-count-only-what-the-real-product-does).
 
 Rank work by the check it will close, and report it the same way. A merged small change that closes a check beats three large ones still in review.
 

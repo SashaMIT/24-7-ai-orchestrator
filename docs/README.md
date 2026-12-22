@@ -1,6 +1,6 @@
 # Docs
 
-The full guide, in the order you will need it: ideas first, then setup, then running, protecting and fixing the lab, then reference. The same material is in one document in [advanced-guide.pdf](../advanced-guide.pdf).
+The full guide, in the order you will need it: ideas first, then setup, then running, protecting and fixing the lab, then reference. Most of it is also in one document, [advanced-guide.pdf](../advanced-guide.pdf); chapter 22 is newer than the PDF.
 
 | Chapter | What it covers |
 |---|---|
@@ -25,3 +25,4 @@ The full guide, in the order you will need it: ideas first, then setup, then run
 | [19 GitHub CI](19-github-ci.md) | One workflow, one required check, safe caches, the merge queue |
 | [20 Linux and WSL](20-linux-and-wsl.md) | Keeping a Linux or WSL test machine alive and safe unattended |
 | [21 Push judgment into determinism](21-determinism.md) | Guards before review, measuring your own rules, turning repeated findings into checks |
+| [22 From busy to done](22-from-busy-to-done.md) | One owner per goal, proof on the installed product, tests that can say no, reviews that end |

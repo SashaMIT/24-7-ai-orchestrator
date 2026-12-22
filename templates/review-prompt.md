@@ -34,6 +34,7 @@ If you cannot see the diff, say so in your first line and stop. A review of file
 - **Changed lines** are lines this diff adds or modifies, plus code whose behaviour the diff changes (for example, every caller of a changed function).
 - **Untouched code** is everything else.
 - Label every finding `[changed]` or `[untouched]`. A Medium in untouched code is a follow-up, not a blocker. A High is a High anywhere.
+- From the third review of a change on, the brief may say that a certain Medium in changed lines goes on the follow-up list. Label that one `[listed]`: it does not block. Never use the label on your own, and never for a High or for anything about keys, sign-in, permissions, other people's data, data loss, a false claim or a CI failure. If the brief lists such a thing, report it as `[changed]` and hold.
 
 ## Claims and break attempts
 
@@ -92,7 +93,7 @@ VERDICT: PASS
 
 The last line must be exactly one of:
 
-- `VERDICT: PASS` when there is no High and no Medium in changed lines (Lows and untouched Mediums are allowed). A PASS that lists a Medium in changed lines is treated as a HOLD.
+- `VERDICT: PASS` when there is no High and no Medium in changed lines (Lows, untouched Mediums and `[listed]` Mediums are allowed). A PASS that lists a Medium in changed lines is treated as a HOLD.
 - `VERDICT: HOLD (n, H1 short reason, M1 short reason, ...)` where n is the number of blocking findings.
 
 Nothing may follow the verdict line.

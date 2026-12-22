@@ -32,7 +32,11 @@ The owner sees three numbers, because each answers a different question:
 
 They appear on live dashboard pages that the orchestrator keeps current (see [15 · Virtual Office](15-virtual-office.md)). Two templates make this concrete: [templates/checks-ledger.md](../templates/checks-ledger.md) for the checks and their counters, and [templates/grader-prompt.md](../templates/grader-prompt.md) for the grader that books them. The grader runs like any reviewer, through `bash scripts/run-review.sh <family>:<kind> <check-id> <brief> --grade`, from a family that neither built nor reviewed the work; its ended line reads `GRADE ... BOOK` or `DO-NOT-BOOK (...)`.
 
+For everything a person does with the product, the evidence is a run on the installed product, on every system, at one commit on main. [scripts/goals-table.py](../scripts/goals-table.py) puts those runs into one table and refuses the ones that prove nothing. Read [22 · From busy to done](22-from-busy-to-done.md) before you cut your first check into slices: slices alone gave us many merges and no finished goal.
+
 ## 3. Turning a check into tasks
+
+Each check first gets **one owner**, who stays with it until it is proven ([templates/owner-brief.md](../templates/owner-brief.md)). The slices below are parts of the owner's work, not separate jobs that nobody joins.
 
 A check is usually too big to build in one go, and building before understanding what already exists leads to duplicate or misplaced work. So Claude first scopes it:
 

@@ -28,14 +28,17 @@ A goal you cannot test turns into endless argument. Rewrite each one until a sin
 
 ## Milestone: [name]
 
-| ID | Check (exact wording) | Release-blocking | Real-product path | Status | Booked on | Evidence | Grader |
-|---|---|---|---|---|---|---|---|
-| [M1-1] | [exact, testable statement] | yes / no | yes / no | open / in progress / booked | [date] | [PR link, receipt commit, test names] | [grader run id] |
-| [M1-2] | | | | | | | |
+| ID | Check (exact wording) | Owner | Release-blocking | Real-product path | Status | Still missing | Booked on | Evidence | Grader |
+|---|---|---|---|---|---|---|---|---|---|
+| [M1-1] | [exact, testable statement] | [one name] | yes / no | yes / no | open / in progress / booked | [one line] | [date] | [PR link, receipt commit, test names] | [grader run id] |
+| [M1-2] | | | | | | | | | |
 
 ## Rules
 
 - A check is booked only by the grader (templates/grader-prompt.md), against its exact wording. A merged pull request alone books nothing.
+- Every open check has one owner and one line that says what is still missing. A check without an owner is not in progress.
+- A check about something a person does with the product is booked only when `scripts/goals-table.py` shows its goal as closed: every system passed at one commit on main, on the installed product.
+- A booked check can open again. When the table prints `REOPENED`, change the counters the same hour and say so.
 - A check has as many legs as its wording names. List every leg; book only when all are proven.
 - If the wording turns out to be wrong, change it in a dated note below, never silently.
 

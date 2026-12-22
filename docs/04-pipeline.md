@@ -32,7 +32,7 @@ What each gate is for, and who runs it in the owner's lab:
 | **1. Spec** | Orchestrator (Claude) | A vague job. Every spec says what, why, how to prove it, and the size limit. Template: [spec-template.md](../templates/spec-template.md) |
 | **2. Build** | The builder slot: [Grok](https://x.ai) via [Cursor](https://cursor.com/cli)'s agent CLI, Codex, or a local model such as [DeepSeek](https://huggingface.co/deepseek-ai) on the Sparks or GLM on the Mac Studios | Writes the change in its own worktree and commits locally. Never pushes |
 | **3. Two reviews** | Two reviewer slots from families other than the builder's: Gemini, Codex (read-only), DeepSeek or GLM | Logic, security, missed callers, weak tests. Prompt: [review-prompt.md](../templates/review-prompt.md) |
-| **4. Fix rounds** | Builder, then reviews again | Repeat until no High and no Medium in changed lines |
+| **4. Fix rounds** | Builder, then reviews again | Repeat until no High and no Medium in changed lines. From the third review on, a [written rule](22-from-busy-to-done.md#4-reviews-that-end) says what must be fixed and what goes on a list |
 | **5. Full test suite** | Mac Studios and the Linux box | Anything that breaks elsewhere in the code, or only on one platform |
 | **6. Pull request** | GitHub CI and merge queue | The final automatic proof, run against the latest main |
 
@@ -60,7 +60,7 @@ A reviewer's time is wasted on code that does not compile, and a builder's summa
 A merge is the one step that is hard to take back, and it lands on everyone else's work. So a change merges only when all of these are true:
 
 1. Two reviews from two families other than the builder's, both on the **final** round.
-2. No High anywhere, and no Medium in the lines this change touches.
+2. No High anywhere, and no Medium in the lines this change touches. One exception, from the third review on: a Medium that is not about keys, sign-in, permissions, other people's data, data loss, a false claim or a CI failure, and is not small to fix, may be named under "Limits" and put on the follow-up list. The orchestrator decides that in writing, in the brief, and both reviewers must still pass the change.
 3. A full test-suite receipt on a Mac **and** on Linux, both at the exact commit being merged.
 4. Green CI on the pull request.
 5. The merge queue tested it against the latest main and passed.
@@ -85,6 +85,8 @@ So keep each change to about **250 lines of product code** (tests and docs not c
 - **A simpler rule before a new moving part.** When a fix needs a new background task, restart or watcher, first ask whether a static rule removes the need, because a new moving part in a fix round usually costs another round.
 - **A stop rule for fix rounds.** After about three rounds that each find new faults in the same area, stop. Simplify the design or split the change, then continue. One change went through dozens of rounds because each added machinery that created new faults.
 - **A written core-size budget.** The trusted core may only grow by raising the budget in the same pull request, and that pull request names the plan to shrink it again. Moving code out of the core is its own series of small pull requests.
+
+Small pieces need somebody who owns the whole. Our pieces all passed, and most were never connected to anything a person could reach. Now every goal has one owner who joins its pieces into one change and proves the result on the installed product: [22 · From busy to done](22-from-busy-to-done.md).
 
 > **Your choice:** 250 lines is where the owner's reviews stopped converging, not a law. A smaller limit means more pieces and more merges; a larger one means fewer pieces and more rounds each. If your rounds keep growing, lower the limit. If small changes merge in one round every time, you may raise it a little.
 
