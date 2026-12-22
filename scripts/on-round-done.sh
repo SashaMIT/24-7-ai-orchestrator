@@ -13,6 +13,8 @@
 #   bash scripts/on-round-done.sh <builder-family> <job> <worktree> [spec] [options]
 #     --delta-from <commit>   review only the changes since a head that already passed
 #     --receipts later        do not start receipts now
+#     --focus "<question>"    what the reviewers should look at hardest, and what is already
+#                             decided. Ask a question; never suggest the verdict (docs/22)
 #     --base <ref>            what this branch is stacked on (run-build.sh passes it); without
 #                             it, the branch's recorded lab base, then BASE from lab.env
 #   The family is the AI family (cursor, codex, deepseek, glm), never a kind like local-omp.
@@ -43,12 +45,13 @@ BASE="${BASE:-origin/main}"
 PROMPT="${PROMPT:-$OFFICE/templates/review-prompt.md}"
 
 DELTA_FROM="${DELTA_FROM:-}"
-pos=(); BASE_ARG=""
+pos=(); BASE_ARG=""; FOCUS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --delta-from) DELTA_FROM="${2:-}"; shift 2 2>/dev/null || shift ;;
     --receipts)   RECEIPTS="${2:-}"; shift 2 2>/dev/null || shift ;;
     --base)       BASE_ARG="${2:-}"; shift 2 2>/dev/null || shift ;;
+    --focus)      FOCUS="${2:-}"; shift 2 2>/dev/null || shift ;;
     *)            pos+=("$1"); shift ;;
   esac
 done
@@ -80,6 +83,7 @@ tmp=$(mktemp)
   cat "$PROMPT"
   printf '\n---\n\n## Change under review: %s at commit %s\n' "$job" "$head"
   [ "$from" != "$mb" ] && echo "Delta review: only changes since $from."
+  [ -n "$FOCUS" ] && printf '\n## Look hardest at this\n\n%s\n\nReview everything else as usual.\n' "$FOCUS"
   printf '\n## Spec\n\n'; cat "$spec"
   printf '\n## Commit log\n\n'; git -C "$wt" log --oneline "$from..HEAD"
   printf '\n## Diff stat\n\n'; git -C "$wt" diff --stat "$from" HEAD

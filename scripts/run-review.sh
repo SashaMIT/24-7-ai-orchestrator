@@ -48,10 +48,9 @@ GEMINI_STRONG_MODEL="${GEMINI_STRONG_MODEL:-gemini-4-carbon-high}"
 CODEX_MODEL="${CODEX_MODEL:-gpt-6-astra}"
 CODEX_REVIEW_EFFORT="${CODEX_REVIEW_EFFORT:-high}"   # builders run xhigh; reviews one step lower
 PRE_LOCAL_CMD="${PRE_LOCAL_CMD:-}"   # must pass before a local model job starts (heat, clock cap: docs/16)
-# Things that must never reach a cloud reviewer: home paths, private keys, common token
-# shapes. Case-sensitive on purpose. Add your own internal names with BRIEF_PRIVATE_EXTRA.
-BRIEF_PRIVATE_RE="${BRIEF_PRIVATE_RE:-$HOME/|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}}"
-[ -n "${BRIEF_PRIVATE_EXTRA:-}" ] && BRIEF_PRIVATE_RE="$BRIEF_PRIVATE_RE|$BRIEF_PRIVATE_EXTRA"
+# Things that must never reach a cloud reviewer: sets BRIEF_PRIVATE_RE. push-branch.sh uses the same list.
+# shellcheck source=scripts/private-words.sh
+. "$HERE/private-words.sh" || exit 1
 
 slot="${1:-}"; job="${2:-}"; brief="${3:-}"
 fam="${slot%%:*}"; kind="${slot#*:}"
@@ -83,8 +82,13 @@ fi
 [ -e "$OFFICE/superseded/$job" ] && { ended "SKIPPED (superseded)"; exit 0; }
 [ -s "$brief" ] || { ended "REFUSED (brief missing or empty)"; exit 1; }
 grep -q "$word:" "$brief" || { ended "REFUSED (brief has no $word instruction)"; exit 1; }
-if [[ "$kind" != local-* ]] && grep -Eq -- "$BRIEF_PRIVATE_RE" "$brief"; then
-  ended "REFUSED (brief contains a private pattern; scrub it before a cloud review)"; exit 1
+if [[ "$kind" != local-* ]]; then
+  grep -Eq -- "$BRIEF_PRIVATE_RE" "$brief"
+  case $? in
+    1) ;;   # looked, and found nothing
+    0) ended "REFUSED (brief contains a private pattern; scrub it before a cloud review)"; exit 1 ;;
+    *) ended "REFUSED (the private pattern does not work; check BRIEF_PRIVATE_EXTRA)"; exit 1 ;;
+  esac
 fi
 
 pidf="$OFFICE/running/${fam}__${job}.pid"
