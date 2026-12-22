@@ -45,6 +45,7 @@ The orchestrator that starts you is your only contact.
 - Do not change what a guard demands. A new row in a list is yours to add, with the truth in it.
 - No new outside packages without a yes.
 - Compile and test only on [BUILD MACHINES]. Clean up what you start there.
+- A test of anything that starts background work runs under a process limit and ends by checking that nothing of it is still running.
 - Commit on your branch. Do not push; the orchestrator publishes.
 
 **Finishing** (from the third review on)

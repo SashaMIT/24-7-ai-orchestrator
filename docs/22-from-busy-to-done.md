@@ -1,6 +1,6 @@
 # 22 · From busy to done
 
-For weeks our lab merged many good pieces a day, every machine was busy, and not one goal was finished. Then we changed how the work is owned, how it is proven and how reviews end. Within a day, goals that had stood still for weeks passed on the real product. This chapter is what changed, as rules you can copy.
+For weeks our lab merged many good pieces a day, every machine was busy, and not one goal was finished. Then we changed how the work is owned, how it is proven and how reviews end. Within a day, goals that had stood still for weeks passed on the real product, each still on its own branch. Bringing them to main one by one is the next stretch, and until then our own table says none is closed. This chapter is what changed, as rules you can copy.
 
 The short version:
 
@@ -98,7 +98,7 @@ Two reviewers from other AI families read every combined change. They are very g
 | Medium, outside that list | Fixed if small and in your own lines; otherwise named under "Limits" and put on the follow-up list |
 | Low | Fixed if it takes minutes; otherwise listed |
 
-Nothing is hidden: every finding gets an answer, *fixed*, *listed*, or *wrong, and here is the line*. Both reviewers must still pass the change. The last look covers only what changed since the look before.
+Nothing is hidden: every finding gets an answer, *fixed*, *listed*, or *wrong, and here is the line*. Both reviewers must still pass the change; a medium finding that you put on the list by a written ruling carries the label `[listed]` in their reports, so that it does not block ([review-prompt.md](../templates/review-prompt.md)). The last look covers only what changed since the look before.
 
 **When the same kind returns, change the design.** This is the most useful sentence in this chapter. Examples from one morning:
 
@@ -161,6 +161,6 @@ At any moment one thing limits the whole lab. For us it moved within a single da
 | Faults found by users or by luck | Faults found by reading a neighbour's branch |
 | A dashboard full of green | A table with honest empty rows, and a shorter list every hour |
 
-Start with one goal. Give it one owner, write "Done means" in words a customer would use, and let a script ask the real product. The rest of this chapter will follow by itself.
+Start with one goal. Give it one owner, write "Done means" in words a customer would use, and let a script ask the real product. The first honest `NOT CONNECTED` will show you what to do next.
 
 Next: back to the [README](../README.md).

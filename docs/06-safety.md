@@ -38,6 +38,8 @@ Anything an AI reads may end up in a provider's logs, in a review output or in a
 
 A worker that can push can publish a mistake before anyone reviews it. Only the orchestrator pushes, only under the rules in your brief, and only through one wrapper ([scripts/push-branch.sh](../scripts/push-branch.sh)) that refuses main, force pushes, private or security branches, branches on a hold list, uncommitted changes, wrong authors and private words, while raw `git push` stays gated. Builders commit locally in their own worktree, and never merge, force-push or touch main. A rule enforced by a hook does not depend on every prompt remembering it, so add the pre-push hook from [03 · Setup](03-setup.md), step 6.
 
+**Look at what an allowed script can start.** A permission for a script is a permission for everything it runs. [queue-lock.sh](../scripts/queue-lock.sh), [place-lock.sh](../scripts/place-lock.sh) and [remote-build.sh](../scripts/remote-build.sh) run whatever command they are given, so allowing one of them without a prompt allows any command. The settings template allows only `queue-lock.sh`, because unattended work needs it. Take it out if you do not run unattended, and add the other two only for an agent you would trust with a shell.
+
 Workers also report things that are not true. A builder once reported a commit hash that did not exist. So never take a worker's word for a commit: check it with `git cat-file -t <hash>` and look at its parents before using it.
 
 ## Briefs without private data
