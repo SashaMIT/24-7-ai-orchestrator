@@ -109,4 +109,4 @@ The owner's Linux test box is a gaming laptop running Linux under WSL. WSL is co
 
 Nothing in the pattern needs a Mac. On a Linux host, use systemd user timers instead of launch agents for the heartbeat and the disk guard, `lockf` becomes `flock` (the queue script picks whichever exists), and the steps above replace `pmset`. Claude Code's install and Remote Control are described in Anthropic's official documentation for each platform.
 
-Next: back to the [README](../README.md).
+Next: [21 · Push judgment into determinism](21-determinism.md)

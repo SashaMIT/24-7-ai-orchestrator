@@ -54,3 +54,5 @@ We already "show the test red": the builder plants the bug a test is meant to ca
 1. Add `test-strength-guard.sh` to your build runner, after the build and before the push. Treat any output as a stop.
 2. Run `measure-rule.py` on your alert log for every rule that costs time. Keep the result in your lessons file.
 3. Run `repeat-findings.py` weekly. Every pair above your threshold gets an owner and a tool, or a written reason why no tool can decide it.
+
+Next: [22 · From busy to done](22-from-busy-to-done.md)
