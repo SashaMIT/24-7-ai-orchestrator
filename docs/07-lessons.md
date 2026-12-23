@@ -770,3 +770,4 @@ What we do now:
 - [stale-procs.py](../scripts/stale-procs.py) looks at every test machine every 10 minutes. A test program without a parent, or older than three times the longest honest one, is ended, and the alert says how many processor hours it burned.
 - The heartbeat reports when that loop itself is down.
 - We ask of every busy machine: which job is this for, and who is waiting for it? A load without a name is waste.
+- The same day the same look found the opposite case: page tests that hung for 7 to 14 hours and used nothing, while a builder waited for them all night. So the check covers test scripts of node too, and we ask of every silent worker: since when does it wait, and for what?

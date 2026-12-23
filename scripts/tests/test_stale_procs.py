@@ -28,6 +28,9 @@ class StaleProcs(Lab):
                           ("5 1 05:00 0:01 " + PROGRAM, None), ("5 77 14:47:54 881:49.04 " + PROGRAM, "kill"),
                           ("5 77 01:20:00 80:00.00 " + PROGRAM, None),
                           ("5 77 09:20:00 80:00 /opt/bin/server --home /x/debug/deps/", None),
+                          ("5 7 07:14:08 0:05 /home/x/node/bin/node scripts/page.test.mjs", "kill"),
+                          ("5 7 07:14:08 0:05 node --test scripts/a.test.mjs scripts/b.test.mjs", "kill"),
+                          ("5 1 07:14:08 0:05 /opt/node/bin/node /srv/app/server.mjs", None),
                           ("5 77 04:00:00 0:01 /home/x/bin/cargo test -p a", "report"),
                           ("5 1 04:00:00 0:01 bash /home/x/run.sh /x/debug/deps/a", None)]:
             self.assertEqual(stale.judge(row)[0], want, row)

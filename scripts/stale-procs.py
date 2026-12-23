@@ -20,7 +20,8 @@ import os, re, shlex, subprocess, sys, time
 from pathlib import Path
 
 OFFICE = Path(os.environ.get("OFFICE", Path.home() / "office"))
-TEST = re.compile(r"^/\S+/(?:debug|release)/deps/\S+")
+# A program that cargo built for a test, or node running test scripts (page tests hung for 7 to 14 hours here).
+TEST = re.compile(r"^/\S+/(?:debug|release)/deps/\S+|^(?:\S*/)?node (?:--test )?(?:\S+ )*?\S*scripts/\S+\.mjs\b")
 CARGO = re.compile(r"^\S*/cargo (?:test|build|check|clippy|rustc|run)\b")
 ORPHAN, OLD, CARGO_OLD = (int(os.environ.get(name, default)) for name, default in
                           (("STALE_ORPHAN_SECS", 600), ("STALE_TEST_SECS", 5400), ("STALE_CARGO_SECS", 10800)))
