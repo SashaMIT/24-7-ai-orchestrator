@@ -21,6 +21,10 @@ Work through every item before you write `BUILD: DONE`. In your report, list eac
 4. **Keep expected values independent of the code under test.** A test that computes its expected value with the same function it tests proves nothing.
 5. **Pin every form and file covered by an "only one source" rule,** so a second copy cannot appear unnoticed.
 
+## The moment you know a cause
+
+**Write it down before you repair it.** Three sentences in the findings note that your brief names: what a user meets, the cause, and whether it is proven or likely. The lab reads that note while you go on. Somebody else may be looking for the same cause right now.
+
 ## Outcomes
 
 6. **Test every outcome:** success, refusal, failure, timeout, cancellation and drop (the caller goes away mid-way).

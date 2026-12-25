@@ -771,3 +771,26 @@ What we do now:
 - The heartbeat reports when that loop itself is down.
 - We ask of every busy machine: which job is this for, and who is waiting for it? A load without a name is waste.
 - The same day the same look found the opposite case: page tests that hung for 7 to 14 hours and used nothing, while a builder waited for them all night. So the check covers test scripts of node too, and we ask of every silent worker: since when does it wait, and for what?
+
+### The cause was written down, and nobody was told
+After an update, one app of the product stayed closed in 4 of 10 tries. CI showed only "did not open". An agent that worked on something nearby found the cause, proved it, and wrote it into its note, as it was told to. Then it went on with its repair. The orchestrator would have heard of it when the job ended.
+
+For half an hour the orchestrator went on looking for the same cause. It read logs, wrote down a wrong suspicion ("only on one kind of processor"), told the owner so, and started a second agent on the same question. The answer was one file away.
+
+Our alerts told us when a job **ended**. Nothing told us when a job **knew something**.
+What we do now:
+- Every brief says: write the cause into `findings/<job>.md` the moment you know it, before you repair it.
+- [finding-watch.sh](../scripts/finding-watch.sh) looks at these notes once a minute. A new or longer note rings at once, with its first new line. It asks nothing of the worker beyond writing the note.
+- [failed-check.sh](../scripts/failed-check.sh) starts a read-only agent for each CI check that fails, within a minute ([chapter 19](19-github-ci.md#a-first-look-at-every-failure-by-itself)).
+- Before the orchestrator starts a second agent on a question, it reads the notes of those that run already.
+
+The first real case came one minute after we switched it on. Three and a half minutes later we had the cause: a browser test waited in a way that a hidden page never answers. The agent proved it with a small script. It also found that we had repaired the same thing six days before, on a branch that was never merged. That is why the questions include "known already, also as a repair that was never merged?".
+
+### A flag that nobody took away
+One machine was closed to builds for a measurement, with a flag file. The measurement ended two hours later. The flag stayed for 13 hours, and 1,759 builds went to the other machine, which was overloaded.
+What we do now: a flag that closes something ends by itself, after 90 minutes unless it is renewed or the job that needs it still holds its lock. The question "may I use this machine?" also asks the machine whether it can start a program at all.
+
+### A rule against deleting filled the disk
+Builders on shared test machines had one strict rule: delete nothing outside your folder. So they left up to 26 GB of compiled output each. One disk lost 45 GB in 90 minutes, and tests on it then failed for reasons that had nothing to do with the code.
+What we do now: the rule has one exact exception. Before it ends, a builder empties the build output that it made itself, with the build tool's own clean command and the full path, and keeps logs and pictures.
+

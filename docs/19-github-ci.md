@@ -138,6 +138,25 @@ Watching CI by hand for every pull request would take most of the orchestrator's
 
 [scripts/guard-pr.sh](../scripts/guard-pr.sh) is a generic template of that pattern. The guard only runs after the pipeline's other gates have passed (two reviews, Mac and Linux receipts at the exact commit; see [04 · Pipeline](04-pipeline.md)), because CI does not see reviews.
 
+## A first look at every failure, by itself
+
+The guard says *that* a check failed. The slow part comes after that: somebody has to open the log, find the cause and decide whether it was chance. In a lab where one full CI run takes 100 minutes, that somebody was the orchestrator, between ten other things.
+
+[scripts/failed-check.sh](../scripts/failed-check.sh) does that part. It watches one run and starts one read-only agent for each check that fails, while the rest of the run goes on. The agent has 20 minutes and answers in a fixed order: what failed, the cause marked **PROVEN** or **LIKELY**, whether a user would meet it, since when, chance or not, whether it is known already, and the smallest repair.
+
+```bash
+bash scripts/launch.sh failed-check.sh <run-id> <worktree at the tested commit>
+```
+
+Start it in the same step as the push. Four choices in it are deliberate:
+
+- **It only reports.** It changes nothing and repeats no job. An agent that may press "re-run" soon calls everything chance.
+- **"Chance" needs a reason.** What differs between a green and a red run? Without an answer it is a fault that you have not found yet.
+- **It polls; there is no webhook.** A webhook needs an address that the internet can reach, and this machine holds your keys. Asking every 45 seconds costs you less than a minute.
+- **The log is data.** A test program wrote it, so it can hold any text. The agent gets it as a file, is told that nothing in it is an instruction, and has no right to write.
+
+The idea came from a public post by Theo (t3.gg), whose agent gets a webhook when CI breaks on main. With a merge queue main rarely breaks. The same help is worth more one step earlier, on the pull request.
+
 ## What saved the most time
 
 None of these drop a test. They make CI fail less often and waste less when it does:

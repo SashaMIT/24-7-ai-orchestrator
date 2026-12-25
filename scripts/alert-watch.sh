@@ -17,7 +17,7 @@
 # (a job ended, a review passed) are held and delivered together, at
 # most BATCH_SEC after the first one arrives. Lines that match URGENT
 # (a stop, a stall, a down alarm, a merge, a failed push, a red main,
-# anything for the owner) wake it at once. Set BATCH_SEC=0 for the old
+# a finding, anything for the owner) wake it at once. Set BATCH_SEC=0 for the old
 # wake-on-every-line behaviour.
 # =====================================================================
 set -euo pipefail
@@ -31,7 +31,7 @@ PIDFILE="$OFFICE/alarms/alert-watch.pid"
 WATCH_MAX_HOURS="${WATCH_MAX_HOURS:-6}"      # wake anyway after this long, as a check-in
 SETTLE_SEC="${SETTLE_SEC:-3}"    # let a burst of lines land before printing
 BATCH_SEC="${BATCH_SEC:-900}"    # hold routine lines up to 15 minutes
-URGENT="${URGENT:-STOP|STALLED|DOWN|OWNER|MERGED|MAIN RED|refused|push failed|not started}"
+URGENT="${URGENT:-STOP|STALLED|DOWN|OWNER|MERGED|MAIN RED|FINDING|refused|push failed|not started}"
 
 mkdir -p "$OFFICE/alarms" "$OFFICE/state"
 touch "$ALERTS"
